@@ -1,16 +1,15 @@
 package com.fa.baiboly.ui;
 
 import android.content.Context;
-import android.content.pm.PackageManager;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.menu.MenuBuilder;
 
-import com.fa.baiboly.R;
+import com.fa.baiboly.ui.about.AboutActivity;
 
 /**
  * Utilitaires partagés par les toolbars de toutes les activités :
@@ -20,8 +19,8 @@ import com.fa.baiboly.R;
  *    on applique la teinte couleur de texte du thème pour qu'elles
  *    restent visibles en mode clair ET sombre.
  *
- * 2) Dialog "Mombamomba" (à propos) partagé par les menus de toutes
- *    les activités (avant : un simple Toast placeholder).
+ * 2) Ouverture de la page "Mombamomba" (à propos), partagée par les
+ *    menus de toutes les activités.
  */
 public final class MenuHelper {
 
@@ -78,28 +77,10 @@ public final class MenuHelper {
     }
 
     /**
-     * Dialog "Mombamomba" : nom, version et objet de l'application.
+     * Ouvre la page "Mombamomba" : présentation, fonctions, contact et
+     * version de l'application.
      */
-    public static void showAbout(Context context) {
-
-        String version = "";
-        try {
-            PackageManager pm = context.getPackageManager();
-            String v = pm.getPackageInfo(context.getPackageName(), 0).versionName;
-            if (v != null && !v.isEmpty()) version = "  ·  v" + v;
-        } catch (Exception ignored) {
-        }
-
-        new AlertDialog.Builder(context)
-                .setTitle("Mombamomba")
-                .setIcon(R.drawable.ic_info)
-                .setMessage(
-                        "Baiboly Malagasy" + version + "\n\n"
-                                + "Vakio ny Baiboly amin'ny teny malagasy : "
-                                + "Mofonaina, perikopa, fandaharana ara-potoana, "
-                                + "fihirana, fanekempinoana, mofonaina, ary IA hanazavana "
-                                + "ny andininy sy ny teny sarotra.")
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+    public static void openAbout(Context context) {
+        context.startActivity(new Intent(context, AboutActivity.class));
     }
 }

@@ -10,6 +10,7 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.dictionary.DictionaryService;
 import com.fa.baiboly.databinding.ActivityDictionaryOccurrencesBinding;
@@ -73,7 +74,7 @@ public class DictionaryOccurrencesActivity extends AppCompatActivity {
     }
 
     private void loadOccurrences(int dictId) {
-        binding.textOccurrenceCount.setText("Miandry…");
+        binding.textOccurrenceCount.setText(R.string.common_miandry_2);
 
         executor.execute(() -> {
             final List<DictionaryOccurrence> occurrences =
@@ -87,7 +88,8 @@ public class DictionaryOccurrencesActivity extends AppCompatActivity {
                 boolean empty = occurrences.isEmpty();
                 binding.recyclerOccurrences.setVisibility(empty ? View.GONE : View.VISIBLE);
                 binding.textOccurrenceEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-                binding.textOccurrenceCount.setText(occurrences.size() + " andininy");
+                binding.textOccurrenceCount.setText(
+                        getString(R.string.common_verses_count, occurrences.size()));
             });
         });
     }

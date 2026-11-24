@@ -9,6 +9,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
+import com.fa.baiboly.R;
+
 /**
  * Réglages des surfaces translucides de l'application : le verre flouté du
  * champ de saisie ({@link GlassSurfaceDrawable}) et le fond des lignes à
@@ -41,32 +43,32 @@ public final class GlassCardHelper {
         /** Saturation du fond réfracté (le verre avive les couleurs). */
         public final float saturation;
 
-        Config(boolean night) {
-            this.night = night;
+        Config(Context context) {
+            this.night = isNight(context);
             if (night) {
                 // ÉTAPE 1 : transparence seule. Aucune couleur, aucun fond
                 // opaque : on doit voir la photo de l'écran à travers le verre.
-                tintColor = 0x1A000000;
-                fallbackColor = 0x00000000;
-                borderColor = 0x66FFFFFF;
-                borderColorEnd = 0x14FFFFFF;
-                highlightColor = 0x26FFFFFF;
-                shadeColor = 0x33000000;
-                rowColor = 0x14FFFFFF;
-                rowEmphasizedColor = 0x26FFFFFF;
-                rowBorderColor = 0x1FFFFFFF;
+                tintColor = ContextCompat.getColor(context, R.color.glass_night_tint);
+                fallbackColor = ContextCompat.getColor(context, R.color.transparent);
+                borderColor = ContextCompat.getColor(context, R.color.glass_night_border);
+                borderColorEnd = ContextCompat.getColor(context, R.color.glass_night_border_end);
+                highlightColor = ContextCompat.getColor(context, R.color.glass_night_highlight);
+                shadeColor = ContextCompat.getColor(context, R.color.glass_night_shade);
+                rowColor = ContextCompat.getColor(context, R.color.glass_night_row);
+                rowEmphasizedColor = ContextCompat.getColor(context, R.color.glass_night_row_emphasized);
+                rowBorderColor = ContextCompat.getColor(context, R.color.glass_night_row_border);
                 saturation = 1.25f;
             } else {
                 // ÉTAPE 1 : transparence seule, sans couleur.
-                tintColor = 0x14FFFFFF;
-                fallbackColor = 0x00000000;
-                borderColor = 0x8CFFFFFF;
-                borderColorEnd = 0x1FFFFFFF;
-                highlightColor = 0x38FFFFFF;
-                shadeColor = 0x14000000;
-                rowColor = 0x46FFFFFF;
-                rowEmphasizedColor = 0x40FFFFFF;
-                rowBorderColor = 0x33FFFFFF;
+                tintColor = ContextCompat.getColor(context, R.color.glass_light_tint);
+                fallbackColor = ContextCompat.getColor(context, R.color.transparent);
+                borderColor = ContextCompat.getColor(context, R.color.glass_light_border);
+                borderColorEnd = ContextCompat.getColor(context, R.color.glass_light_border_end);
+                highlightColor = ContextCompat.getColor(context, R.color.glass_light_highlight);
+                shadeColor = ContextCompat.getColor(context, R.color.glass_light_shade);
+                rowColor = ContextCompat.getColor(context, R.color.glass_light_row);
+                rowEmphasizedColor = ContextCompat.getColor(context, R.color.glass_light_row_emphasized);
+                rowBorderColor = ContextCompat.getColor(context, R.color.glass_light_row_border);
                 saturation = 1.4f;
             }
             borderWidth = 1f;
@@ -85,7 +87,7 @@ public final class GlassCardHelper {
 
     @NonNull
     public static Config config(Context context) {
-        return new Config(isNight(context));
+        return new Config(context);
     }
 
     /**
@@ -105,9 +107,12 @@ public final class GlassCardHelper {
         int borderColor;
         if (solid) {
             color = emphasized
-                    ? (config.night ? 0x1FFFFFFF : 0x14000000)
-                    : (config.night ? 0x14FFFFFF : 0x0D000000);
-            borderColor = config.night ? 0x1FFFFFFF : 0x1F000000;
+                    ? ContextCompat.getColor(context, config.night
+                            ? R.color.glass_solid_row_dark : R.color.glass_solid_row_light)
+                    : ContextCompat.getColor(context, config.night
+                            ? R.color.glass_solid_row_dark_soft : R.color.glass_solid_row_light_soft);
+            borderColor = ContextCompat.getColor(context, config.night
+                    ? R.color.glass_solid_border_dark : R.color.glass_solid_border_light);
         } else {
             color = emphasized ? config.rowEmphasizedColor : config.rowColor;
             borderColor = config.rowBorderColor;
@@ -115,8 +120,8 @@ public final class GlassCardHelper {
 
         GradientDrawable background = new GradientDrawable();
         background.setColor(color);
-        background.setCornerRadius(dp(context, 14f));
-        background.setStroke(Math.max(1, Math.round(dp(context, 0.7f))), borderColor);
+        background.setCornerRadius(UiUtils.dp(context, 14f));
+        background.setStroke(Math.max(1, Math.round(UiUtils.dp(context, 0.7f))), borderColor);
         row.setBackground(background);
 
         // Le retour tactile (ripple) est conservé même si le fond est remplacé.

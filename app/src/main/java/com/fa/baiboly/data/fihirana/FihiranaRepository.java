@@ -16,7 +16,7 @@ public class FihiranaRepository {
     }
 
     // =========================
-    // 🎵 ALL SONGS
+    // ALL SONGS
     // =========================
     public Cursor getAllSongs() {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -30,7 +30,7 @@ public class FihiranaRepository {
     }
 
     // =========================
-    // 🎵 SONG BY CATEGORY
+    // SONG BY CATEGORY
     // =========================
     public Cursor getSongsByCategory(String category) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -44,7 +44,7 @@ public class FihiranaRepository {
         );
     }
     // =========================
-// 🎵 SONG BY NUMBER + CATEGORY
+// SONG BY NUMBER + CATEGORY
 // =========================
     public Cursor getSongByNumberAndCategory(int number, String category) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -61,7 +61,7 @@ public class FihiranaRepository {
     }
 
     // =========================
-    // 🎶 VERSES OF SONG
+    // VERSES OF SONG
     // =========================
     public Cursor getSongVerses(String songId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -76,7 +76,7 @@ public class FihiranaRepository {
     }
 
     // =========================
-    // 👤 AUTHORS
+    // AUTHORS
     // =========================
     public Cursor getAuthors(String songId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -90,7 +90,7 @@ public class FihiranaRepository {
         );
     }
     // =========================
-// 📂 CATEGORIES (types chants)
+// CATEGORIES (types chants)
 // =========================
     public Cursor getCategories() {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -102,7 +102,7 @@ public class FihiranaRepository {
     }
 
 // =====================================================
-// 🔍 SEARCH (FTS5 + fallback LIKE si module indisponible)
+// SEARCH (FTS5 + fallback LIKE si module indisponible)
 // =====================================================
 
     public Cursor search(String query) {

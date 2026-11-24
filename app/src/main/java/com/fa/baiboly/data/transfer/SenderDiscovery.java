@@ -26,10 +26,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 🔍 Découverte des senders sur le réseau local (côté récepteur) :
+ * Découverte des senders sur le réseau local (côté récepteur) :
  *
  * 1. Annonce UDP (rapide) : "BAIBOLY_PING" en broadcast → les senders
- *    d'ici répondent avec infos (port, nom, 🔒/🔓).
+ * d'ici répondent avec infos (port, nom, /).
  * 2. Secours TCP : scan des ports de {@link TransferActivity} plage
  *    hook :PORT_MIN..PORT_MAX sur le sous-réseau, puis GET /q sans token
  *    : 200 = ouvert, 403 = sécurisé (QR nécessaire).

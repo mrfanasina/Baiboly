@@ -1,5 +1,9 @@
 package com.fa.baiboly.models;
 
+/**
+ * Résultat de la recherche globale : type de contenu, titre, extrait,
+ * référence et objet source à ouvrir (verset, chant, fanekena, mot...).
+ */
 public class GlobalSearchResult {
 
     public enum Type {

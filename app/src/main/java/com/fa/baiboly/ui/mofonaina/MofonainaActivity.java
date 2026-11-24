@@ -8,7 +8,6 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.text.LineBreaker;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Layout;
@@ -43,6 +42,7 @@ import com.fa.baiboly.models.ReflectionSection;
 import com.fa.baiboly.models.Song;
 import com.fa.baiboly.ui.common.AppBackgrounds;
 import com.fa.baiboly.ui.common.EdgeBars;
+import com.fa.baiboly.ui.common.ReadingTypography;
 import com.fa.baiboly.ui.fihirana.SongDetailActivity;
 import com.fa.baiboly.ui.verses.VerseBottomSheetFragment;
 import com.fa.baiboly.ui.verses.VersesActivity;
@@ -67,7 +67,7 @@ public class MofonainaActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
 
         super.onCreate(savedInstanceState);
 
@@ -141,18 +141,7 @@ public class MofonainaActivity extends AppCompatActivity {
      * teinte.
      */
     private void setupEdgeToEdge() {
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        boolean light = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -161,69 +150,10 @@ public class MofonainaActivity extends AppCompatActivity {
         });
         ViewCompat.requestApplyInsets(binding.getRoot());
     }
-
-    private void applyGlobalTheme() {
-
-        SharedPreferences prefs =
-                getSharedPreferences(
-                        PREFS_NAME,
-                        Context.MODE_PRIVATE
-                );
-
-        int savedMode =
-                prefs.getInt(
-                        KEY_THEME,
-                        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                );
-
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
-    // =========================================================
-    // JUSTIFICATION — CONFIGURATION "À LA SOURCE"
-    // =========================================================
-
-    /**
-     * FIX JUSTIFICATION (Android 10+) :
-     *
-     * Le bug historique n'est pas que justificationMode soit mal réglé,
-     * mais QUAND il est réglé. Si on attend la fin de updateUI() pour
-     * l'appliquer via une passe récursive (comme avant), le TextView a
-     * déjà un texte + un Layout construits, et sur beaucoup d'appareils
-     * (notamment Android 10 et certains OEM), changer justificationMode
-     * après coup est silencieusement ignoré même avec requestLayout()/
-     * invalidate().
-     *
-     * La solution fiable : régler breakStrategy + hyphenation +
-     * justificationMode DÈS LA CRÉATION de la TextView, AVANT setText().
-     * Cette méthode doit donc être appelée juste après `new TextView(this)`,
-     * jamais après.
-     */
-    private void configureJustificationEngine(TextView tv, boolean justified) {
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-
-            tv.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY);
-            tv.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-
-            tv.setJustificationMode(
-                    justified
-                            ? LineBreaker.JUSTIFICATION_MODE_INTER_WORD
-                            : LineBreaker.JUSTIFICATION_MODE_NONE
-            );
-        }
-    }
-
     /**
      * Applique la taille de texte et la justification à un TextView déjà
      * affiché (cas du toggle en direct dans les Settings). Contrairement à
-     * configureJustificationEngine(), on force ici un re-setText() pour
+     * ReadingTypography.applyJustification(), on force ici un re-setText() pour
      * contourner la mise en cache du Layout sur Android 10 / certains OEM :
      * requestLayout()/invalidate() seuls ne suffisent pas toujours à faire
      * reconstruire le StaticLayout avec le nouveau justificationMode.
@@ -234,7 +164,7 @@ public class MofonainaActivity extends AppCompatActivity {
             return;
         }
 
-        configureJustificationEngine(tv, justified);
+        ReadingTypography.applyJustification(tv, justified);
 
         // Sécurité largeur : la justification a besoin de toute la largeur
         // disponible pour avoir de l'espace à répartir entre les mots.
@@ -284,7 +214,7 @@ public class MofonainaActivity extends AppCompatActivity {
      * changement de réglage EN DIRECT, ex. depuis SettingsFragment).
      *
      * Pour la création initiale des TextView, préférer
-     * configureJustificationEngine() appelée avant setText() — voir
+     * ReadingTypography.applyJustification() appelée avant setText() — voir
      * updateUI(). Cette méthode reste nécessaire pour re-synchroniser
      * l'ensemble de l'arbre quand l'utilisateur change un réglage
      * pendant que l'écran est déjà affiché.
@@ -374,7 +304,7 @@ public class MofonainaActivity extends AppCompatActivity {
         // Mombamomba
         if (item.getItemId() == R.id.about) {
 
-            com.fa.baiboly.ui.MenuHelper.showAbout(this);
+            com.fa.baiboly.ui.MenuHelper.openAbout(this);
 
             return true;
         }
@@ -463,7 +393,7 @@ public class MofonainaActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 this,
-                                "Tsy nandeha ny fampitahana",
+                                R.string.mofonaina_tsy_nandeha_ny_fampitahana,
                                 Toast.LENGTH_SHORT
                         ).show();
                     }
@@ -502,7 +432,7 @@ public class MofonainaActivity extends AppCompatActivity {
         binding.reflectionContainer.removeAllViews();
 
         // Lu une seule fois ici : sert à configurer chaque TextView dès sa
-        // création (voir configureJustificationEngine), AVANT setText().
+        // création (voir ReadingTypography.applyJustification), AVANT setText().
         boolean isJustified =
                 preferences.getBoolean(KEY_JUSTIFICATION, true);
 
@@ -514,8 +444,8 @@ public class MofonainaActivity extends AppCompatActivity {
 
             TextView mainTitle = new TextView(this);
 
-            // Justification réglée AVANT setText() : voir configureJustificationEngine().
-            configureJustificationEngine(mainTitle, isJustified);
+            // Justification réglée AVANT setText() : voir ReadingTypography.applyJustification().
+            ReadingTypography.applyJustification(mainTitle, isJustified);
 
             // Titre cliquable : les références du jour ("and12-13", "Jao 3:16"...)
             // y sont détectées et ouvertes au tap, comme dans les paragraphes.
@@ -558,7 +488,7 @@ public class MofonainaActivity extends AppCompatActivity {
                     TextView sectionTitle =
                             new TextView(this);
 
-                    configureJustificationEngine(sectionTitle, isJustified);
+                    ReadingTypography.applyJustification(sectionTitle, isJustified);
 
                     // Titres de sections cliquables aussi ("and.5", "Jao 3"...)
                     setBibleLinks(
@@ -604,7 +534,7 @@ public class MofonainaActivity extends AppCompatActivity {
                         // ICI, avant que setBibleLinks() ne pose le texte
                         // (Spannable) et le MovementMethod. C'est cet ordre
                         // qui corrige le bug de justification sur Android 10+.
-                        configureJustificationEngine(paragraphView, isJustified);
+                        ReadingTypography.applyJustification(paragraphView, isJustified);
 
                         setBibleLinks(
                                 paragraphView,
@@ -643,7 +573,7 @@ public class MofonainaActivity extends AppCompatActivity {
             TextView authorView =
                     new TextView(this);
 
-            configureJustificationEngine(authorView, isJustified);
+            ReadingTypography.applyJustification(authorView, isJustified);
 
             authorView.setText(data.getAuthor());
 
@@ -708,7 +638,7 @@ public class MofonainaActivity extends AppCompatActivity {
         // APPLY USER SETTINGS
         // =====================================================
         // NOTE : les TextView ont déjà été créées avec la bonne
-        // justificationMode (voir configureJustificationEngine ci-dessus).
+        // justificationMode (voir ReadingTypography.applyJustification).
         // Cet appel reste utile pour appliquer la taille de texte et pour
         // les cas où applyTextSettings() est rappelée après fermeture des
         // Settings (closeSettings()), où refreshJustification() gère alors

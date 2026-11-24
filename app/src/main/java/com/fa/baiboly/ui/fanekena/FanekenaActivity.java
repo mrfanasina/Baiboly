@@ -143,7 +143,7 @@ public class FanekenaActivity extends AppCompatActivity
         }
 
         if (item.getItemId() == R.id.about) {
-            com.fa.baiboly.ui.MenuHelper.showAbout(this);
+            com.fa.baiboly.ui.MenuHelper.openAbout(this);
             return true;
         }
 
@@ -245,18 +245,7 @@ public class FanekenaActivity extends AppCompatActivity
      * translucide) la recouvre et le texte des fanekena passe dessous.
      */
     private void setupEdgeToEdge() {
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        boolean light = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());

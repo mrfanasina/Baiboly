@@ -511,6 +511,7 @@ public class DataImportService {
         int len;
         while ((len = fis.read(buffer)) > 0) bos.write(buffer, 0, len);
         fis.close();
+
         return new String(bos.toByteArray(), StandardCharsets.UTF_8);
     }
 }

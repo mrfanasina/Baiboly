@@ -79,7 +79,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:text="Averina ny perikopa"
+                android:text="@string/litorjia_node_averina_ny_perikopa"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton

@@ -3,6 +3,10 @@ package com.fa.baiboly.data.cache;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+/**
+ * Cache local (SharedPreferences) du HTML "mofonaina" du jour : évite de
+ * refaire un appel réseau tant que la date enregistrée est celle du jour.
+ */
 public class MofonainaCache {
 
     private static final String PREF = "mofonaina_cache";

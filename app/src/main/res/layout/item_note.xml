@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 🗒️ Une note dans la liste : bandeau couleur + référence + titre +
+<!-- Une note dans la liste : bandeau couleur + référence + titre +
      extrait + horodatage. Tap = ouvrir ; tap long = menu (épingler,
      copier, partager, supprimer). -->
 <com.google.android.material.card.MaterialCardView
@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <!-- 🎨 Bandeau couleur de carte -->
+        <!-- Bandeau couleur de carte -->
         <View
             android:id="@+id/colorBar"
             android:layout_width="6dp"
@@ -54,13 +54,15 @@
                     android:maxLines="1"
                     android:ellipsize="end" />
 
-                <TextView
+                <!-- Épingle des notes épinglées (icône, pas d'emoji). -->
+                <ImageView
                     android:id="@+id/textNotePin"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
                     android:layout_marginStart="6dp"
-                    android:text="📌"
-                    android:textSize="11sp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_note_pin"
+                    android:tint="?attr/colorPrimary"
                     android:visibility="gone" />
             </LinearLayout>
 

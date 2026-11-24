@@ -16,6 +16,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 /**
@@ -57,19 +58,19 @@ import java.util.List;
 public class ServerManifestClient {
 
     // =========================================================
-    // 🌐 BASE DES FICHIERS RELATIFS
+    // BASE DES FICHIERS RELATIFS
     //    (les fichiers peuvent aussi avoir une URL absolue)
     // =========================================================
     public static final String DEFAULT_BASE_URL = "https://data.fjkm.mg/updates/";
 
     // =========================================================
-    // 📦 MISE À JOUR DE L'APP (fichier dédié, format inchangé)
+    // MISE À JOUR DE L'APP (fichier dédié, format inchangé)
     // =========================================================
     public static final String APP_UPDATE_URL =
             "https://raw.githubusercontent.com/mrfanasina/baiboly-distribution/main/update.json";
 
     // =========================================================
-    // 🗂️ CATALOGUE DES FICHIERS À TÉLÉCHARGER (lectures, etc.)
+    // CATALOGUE DES FICHIERS À TÉLÉCHARGER (lectures, etc.)
     // =========================================================
     public static final String DOWNLOADS_URL =
             "https://raw.githubusercontent.com/mrfanasina/baiboly-distribution/main/downloads.json";
@@ -99,7 +100,7 @@ public class ServerManifestClient {
     }
 
     // =========================
-    // 🗂️ CATALOGUE (downloads.json)
+    // CATALOGUE (downloads.json)
     // =========================
     /**
      * Lit downloads.json et renvoie tous les éléments activés, à plat,
@@ -159,6 +160,16 @@ public class ServerManifestClient {
             e.setPublishedAt(o.optString("published_at", ""));
             e.setCategoryTitle(categoryTitle);
 
+            JSONArray statuses = o.optJSONArray("status");
+            if (statuses != null) {
+                List<String> list = new ArrayList<>();
+                for (int s = 0; s < statuses.length(); s++) {
+                    String status = statuses.optString(s, "").trim().toLowerCase(Locale.US);
+                    if (!status.isEmpty()) list.add(status);
+                }
+                e.setStatuses(list);
+            }
+
             String dataset = emptyToNull(o.optString("dataset", ""));
             if (dataset == null) {
                 if (DownloadEntry.TYPE_PERIKOPA.equals(type)) dataset = "perikopa";
@@ -172,7 +183,7 @@ public class ServerManifestClient {
     }
 
     // =========================
-    // 📦 MISE À JOUR DE L'APP (update.json)
+    // MISE À JOUR DE L'APP (update.json)
     // =========================
     /**
      * Lit update.json et renvoie le paquet de mise à jour de l'app
@@ -212,7 +223,7 @@ public class ServerManifestClient {
     }
 
     // =========================
-    // ⬇️ TÉLÉCHARGEMENT
+    // TÉLÉCHARGEMENT
     // =========================
 
     /** Suivi de progression (appelé sur le thread de téléchargement). */
@@ -325,7 +336,7 @@ public class ServerManifestClient {
     }
 
     // =========================
-    // 📁 DOSSIERS
+    // DOSSIERS
     // =========================
     public static File downloadsDir(Context context) {
         File external = context.getExternalFilesDir(null);
@@ -350,7 +361,7 @@ public class ServerManifestClient {
     }
 
     // =========================
-    // 🔧 OUTILS
+    // OUTILS
     // =========================
     private static String resolveUrl(String base, String url) {
         if (url == null || url.isEmpty()) return "";
@@ -370,7 +381,7 @@ public class ServerManifestClient {
     }
 
     // =========================
-    // 🔧 INFRA HTTP (TLS 1.2 etc.)
+    // INFRA HTTP (TLS 1.2 etc.)
     // =========================
     private HttpURLConnection open(URL url) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();

@@ -2,11 +2,12 @@ package com.fa.baiboly.models;
 
 import java.io.Serializable;
 
+/** Andininy (couplet) d'un chant, avec l'indicateur de refrain. */
 public class SongVerse implements Serializable {
     private static final long serialVersionUID = 1L;
     private String song_id;
     private int andininy;
-    private  String tononkira;
+    private String tononkira;
     private Boolean fiverenany;
 
     public SongVerse(String song_id, int andininy, String tononkira, Boolean fiverenany) {

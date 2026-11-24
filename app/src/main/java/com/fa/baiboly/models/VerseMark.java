@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Marque d'un verset : surlignage coloré ou favori. */
 public class VerseMark {
 
     private int id;

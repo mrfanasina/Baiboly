@@ -22,7 +22,7 @@
                 android:id="@+id/toolbarTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Novakiana"
+                android:text="@string/history_manage_novakiana"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_gravity="center_vertical" />
@@ -52,7 +52,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="0 sarina"
+            android:text="@string/history_manage_0_sarina"
             android:textSize="14sp"
             android:textColor="?attr/colorOnSurface" />
 
@@ -60,7 +60,7 @@
             android:id="@+id/btnDelete"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Hamafa"
+            android:text="@string/common_hamafa"
             android:textColor="@color/orange"
             android:textStyle="bold"
             android:textSize="14sp"
@@ -77,7 +77,7 @@
         android:id="@+id/textEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Tsy mbola misy novakiana"
+        android:text="@string/history_manage_tsy_mbola_misy_novakiana"
         android:textAlignment="center"
         android:textSize="16sp"
         android:textColor="?attr/colorOnSurfaceVariant"

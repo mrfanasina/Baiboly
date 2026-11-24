@@ -28,7 +28,7 @@
             android:id="@+id/categoryName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Anaran'ny sokajy"
+            android:text="@string/category_anaran_ny_sokajy"
             android:textAllCaps="true"
             android:textAlignment="center"
             android:textSize="18sp"

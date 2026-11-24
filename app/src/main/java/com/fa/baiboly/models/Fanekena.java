@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Fanekena (commandement) : code, texte et titre affiché. */
 public class Fanekena {
     private int id;
     private String code;

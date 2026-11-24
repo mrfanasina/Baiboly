@@ -4,6 +4,10 @@ import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+/**
+ * Base SQLite des marques de versets (surlignage et favori), séparée de la
+ * base principale pour ne pas la faire évoluer à chaque ajout de marque.
+ */
 public class MarkDbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "baiboly_marks.db";

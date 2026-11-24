@@ -2,6 +2,7 @@ package com.fa.baiboly.models;
 
 import java.io.Serializable;
 
+/** Chant (fihirana) : identifiant, numéro, sokajy et titre. */
 public class Song implements Serializable {
 
     private String id;

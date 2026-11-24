@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 /**
- * 🗄️ Base des notes de lecture (séparée, comme baiboly_marks.db).
+ * Base des notes de lecture (séparée, comme baiboly_marks.db).
  */
 public class NoteDbHelper extends SQLiteOpenHelper {
 

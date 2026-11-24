@@ -32,7 +32,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
 /**
- * 📝 Écran central des notes de lecture : recherche, filtres par source
+ * Écran central des notes de lecture : recherche, filtres par source
  * (versets / chants / programmes / libres), épinglées d'abord, tap long
  * = menu (épingler, copier, partager, supprimer), FAB = note libre.
  */
@@ -51,7 +51,7 @@ public class NotesActivity extends AppCompatActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         binding = ActivityNotesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -164,7 +164,7 @@ public class NotesActivity extends AppCompatActivity
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("note", plainOf(note)));
         }
-        Toast.makeText(this, "Voakopia", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.common_voakopia, Toast.LENGTH_SHORT).show();
     }
 
     private void shareNote(Note note) {
@@ -176,28 +176,18 @@ public class NotesActivity extends AppCompatActivity
 
     private void confirmDelete(Note note) {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Ffafana ilay izy ?")
+                .setTitle(R.string.common_ffafana_ilay_izy)
                 .setMessage(note.refLabel == null
                         ? "Ny fanamarihana ho lasy tanteraka."
                         : "Ny fanamarihana amin'ny " + note.refLabel
                         + " ho lasy tanteraka.")
-                .setPositiveButton("Fafao", (d, w) -> {
+                .setPositiveButton(R.string.common_fafao, (d, w) -> {
                     noteService.delete(note.id);
                     reload();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs =
-                getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode",
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-        ColorManager.applyTheme(this);
-    }
-
     /** Entrée pratique depuis le menu principal. */
     public static void open(android.content.Context context) {
         context.startActivity(new Intent(context, NotesActivity.class));

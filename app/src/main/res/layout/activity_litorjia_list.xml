@@ -40,7 +40,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Tsy mbola misy litorjia"
+                android:text="@string/litorjia_list_tsy_mbola_misy_litorjia"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Tsindrio ny &quot;+&quot; hamorona fandaharan'ny fivoriana"
+                android:text="@string/litorjia_list_tsindrio_ny_hamorona_fandaharan_ny_fivoriana"
                 android:textSize="14sp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -70,6 +70,6 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:src="@drawable/ic_add"
-        android:contentDescription="Hamorona litorjia"
+        android:contentDescription="@string/litorjia_list_hamorona_litorjia"
         app:tint="?attr/colorOnPrimary" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

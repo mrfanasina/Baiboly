@@ -24,7 +24,7 @@
         android:padding="8dp"
         android:src="@drawable/ic_play"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Alefa/Ajanona"
+        android:contentDescription="@string/common_alefa_ajanona"
         app:tint="?attr/colorOnSurface" />
 
     <!-- Position / durée -->
@@ -53,6 +53,6 @@
         android:padding="9dp"
         android:src="@drawable/ic_close"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Hanafoana"
+        android:contentDescription="@string/common_hanafoana"
         app:tint="?attr/colorOnSurface" />
 </LinearLayout>

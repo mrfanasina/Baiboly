@@ -34,7 +34,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Widget"
+                android:text="@string/common_widget"
                 android:textColor="@color/purple"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -46,7 +46,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_close"
                 android:padding="4dp"
-                android:contentDescription="Akatona"
+                android:contentDescription="@string/common_akatona"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
@@ -54,7 +54,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Ampidiro ny widget amin'ny sehatra ofisinao mba hahitana ny mofonaina sy ny vakiteny amin'ny alalan'ny tsy manokatra ny app."
+            android:text="@string/widget_promo_ampidiro_ny_widget_amin_ny_sehatra_ofisinao_mba"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp"
             android:textColor="?attr/colorOnSurfaceVariant" />
@@ -72,7 +72,7 @@
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Mofonaina"
+                android:text="@string/common_mofonaina"
                 android:textAllCaps="false"
                 android:textSize="12sp"
                 app:icon="@drawable/book_open"

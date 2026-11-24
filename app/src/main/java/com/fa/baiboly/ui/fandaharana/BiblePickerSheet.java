@@ -113,14 +113,14 @@ public class BiblePickerSheet extends BottomSheetDialogFragment {
         btnConfirm.setVisibility(step == STEP_VERSE ? View.VISIBLE : View.GONE);
 
         if (step == STEP_BOOK) {
-            tvTitle.setText("Safidy Bibilia");
+            tvTitle.setText(R.string.bible_picker_safidy_bibilia);
             tvSelection.setVisibility(View.GONE);
         } else if (step == STEP_CHAPTER) {
             tvTitle.setText(currentBook.getLongName());
             tvSelection.setVisibility(View.GONE);
         } else {
-            tvTitle.setText(currentBook.getLongName() + " "
-                    + currentChapter.getChapterNumber());
+            tvTitle.setText(getString(R.string.bible_picker_book_chapter,
+                    currentBook.getLongName(), currentChapter.getChapterNumber()));
             tvSelection.setVisibility(View.VISIBLE);
             updateSelectionText();
         }
@@ -128,16 +128,16 @@ public class BiblePickerSheet extends BottomSheetDialogFragment {
 
     private void updateSelectionText() {
         if (startVerse == -1) {
-            tvSelection.setText("Safidio ny andininy (na maromaro)");
+            tvSelection.setText(R.string.bible_picker_safidio_ny_andininy_na_maromaro);
             btnConfirm.setEnabled(false);
         } else if (endVerse == -1) {
-            tvSelection.setText("Andininy " + startVerse
-                    + " — tsindrio ny farany (na tsindrio indray)");
+            tvSelection.setText(
+                    getString(R.string.bible_picker_verse_range_hint, startVerse));
             btnConfirm.setEnabled(false);
         } else {
             tvSelection.setText(startVerse == endVerse
-                    ? "Andininy " + startVerse
-                    : "Andininy " + startVerse + "-" + endVerse);
+                    ? getString(R.string.bible_picker_verse_one, startVerse)
+                    : getString(R.string.bible_picker_verse_range, startVerse, endVerse));
             btnConfirm.setEnabled(true);
         }
     }

@@ -388,7 +388,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (cm != null) {
             cm.setPrimaryClip(clip);
         }
-        Toast.makeText(context, "Napiesaina", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, R.string.chat_napiesaina, Toast.LENGTH_SHORT).show();
     }
 
     static class UserHolder extends RecyclerView.ViewHolder {

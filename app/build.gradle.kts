@@ -30,6 +30,25 @@ android {
             "GEMINI_API_KEY",
             "\"${localProperties.getProperty("GEMINI_API_KEY") ?: ""}\""
         )
+
+        // Coordonnées affichées dans la page "Mombamomba". Elles sont
+        // renseignées dans local.properties (ignoré par git) : aucune
+        // adresse personnelle n'est écrite dans le code source.
+        buildConfigField(
+            "String",
+            "CONTACT_EMAIL",
+            "\"${localProperties.getProperty("CONTACT_EMAIL") ?: ""}\""
+        )
+        buildConfigField(
+            "String",
+            "DEVELOPER_NAME",
+            "\"${localProperties.getProperty("DEVELOPER_NAME") ?: ""}\""
+        )
+        buildConfigField(
+            "String",
+            "WEBSITE_URL",
+            "\"${localProperties.getProperty("WEBSITE_URL") ?: ""}\""
+        )
     }
 
     buildTypes {
@@ -72,9 +91,7 @@ dependencies {
     implementation("androidx.cardview:cardview:1.0.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("org.jsoup:jsoup:1.15.4")
-    implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.webkit:webkit:1.11.0")
-    implementation("androidx.work:work-runtime:2.9.0")
     implementation("com.google.ai.client.generativeai:generativeai:0.9.0")
     implementation("androidx.viewpager2:viewpager2:1.1.0")
 // Nécessaire pour gérer les tâches asynchrones en Java si ce n'est pas déjà présent

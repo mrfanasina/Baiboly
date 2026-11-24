@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
+import com.fa.baiboly.R;
 import com.fa.baiboly.databinding.FragmentReadingBinding;
 import com.fa.baiboly.data.reading.ReadingService;
 
@@ -31,7 +32,7 @@ public class ReadingFragment extends Fragment {
     }
 
     // =========================
-    // 📅 Lecture du jour
+    // Lecture du jour
     // =========================
     private void displayTodayReading() {
 
@@ -39,7 +40,7 @@ public class ReadingFragment extends Fragment {
 
         binding.tvReadingContent.setText(reading);
 
-        binding.tvReadingTitle.setText("Mofonaina androany");
+        binding.tvReadingTitle.setText(R.string.reading_mofonaina_androany);
     }
 
     @Override

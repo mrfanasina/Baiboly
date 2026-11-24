@@ -9,7 +9,7 @@
     <color name="black">#FF000000</color>
     <color name="toolbar_bg">#AE18171A</color>
     <!-- Barre plus transparente des écrans Aina / Diksionera. -->
-    <color name="toolbar_bg_clear">#99000000</color>
+    <color name="toolbar_bg_clear">#E1303032</color>
     <!-- Pastille de l'onglet actif de la bottom nav : proche du verre, discrète. -->
     <color name="nav_indicator">#33FFFFFF</color>
     <color name="white">#FFFFFFFF</color>

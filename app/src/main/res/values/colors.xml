@@ -9,7 +9,7 @@
     <color name="blue">#256EC7</color>
     <color name="toolbar_bg">#CCFFFFFF</color>
     <!-- Barre plus transparente des écrans Aina / Diksionera. -->
-    <color name="toolbar_bg_clear">#99FFFFFF</color>
+    <color name="toolbar_bg_clear">#A0F3F4F6</color>
     <!-- Pastille de l'onglet actif de la bottom nav : proche du verre, discrète. -->
     <color name="nav_indicator">#26000000</color>
     <color name="toolbar_bg_bl">#E6FFFFFF</color>
@@ -22,6 +22,7 @@
 
     <color name="title_gray">#616161</color>
     <color name="text2">#322F2F</color>
+
     <color name="text_content">#333333</color>
     <color name="ic_launcher_background">#F2E9DF</color>
 
@@ -101,4 +102,147 @@
     <color name="lit_heading">#7B1FA2</color>
     <!-- Fond du glissement de suppression (vers la gauche) -->
     <color name="lit_swipe_delete">#7ED32F2F</color>
+
+    <!-- ============================== -->
+    <!-- Couleurs extraites du code / des layouts -->
+    <!-- (mêmes valeurs qu'avant : l'interface ne change pas) -->
+    <!-- ============================== -->
+    <color name="transparent">#00000000</color>
+    <color name="search_highlight">#FFE53935</color>
+    <color name="note_text_default">#FF1A1A1A</color>
+    <color name="note_text_red">#FFD32F2F</color>
+    <color name="note_text_blue">#FF1976D2</color>
+    <color name="note_text_green">#FF388E3C</color>
+    <color name="note_text_orange">#FFF57C00</color>
+    <color name="note_highlight_yellow">#FFFFF176</color>
+    <color name="note_highlight_green">#FFA5D6A7</color>
+    <color name="note_highlight_blue">#FF90CAF9</color>
+    <color name="note_highlight_pink">#FFF48FB1</color>
+    <color name="note_color_none">#FFBDBDBD</color>
+    <color name="note_bar_default">#FF808080</color>
+    <color name="overlay_black_13">#22000000</color>
+    <color name="overlay_black_20">#33000000</color>
+    <color name="overlay_gray_40">#66888888</color>
+    <color name="white_80">#CCFFFFFF</color>
+    <color name="white_87">#DDFFFFFF</color>
+    <color name="text_hint_gray">#6B7280</color>
+    <color name="text_placeholder">#8A8A8A</color>
+    <color name="on_light_text">#333333</color>
+    <color name="bg_scrim_light">#73FFFFFF</color>
+    <color name="bg_scrim_dark">#B3000000</color>
+    <color name="card_scrim_light">#B3FFFFFF</color>
+    <color name="card_scrim_dark">#CC000000</color>
+    <color name="card_solid_light">#FFFFFFFF</color>
+    <color name="card_solid_dark">#FF000000</color>
+    <color name="bar_scrim_light">#99FFFFFF</color>
+    <color name="bar_scrim_dark">#B3000000</color>
+    <color name="glass_night_tint">#1A000000</color>
+    <color name="glass_night_border">#66FFFFFF</color>
+    <color name="glass_night_border_end">#14FFFFFF</color>
+    <color name="glass_night_highlight">#26FFFFFF</color>
+    <color name="glass_night_shade">#33000000</color>
+    <color name="glass_night_row">#14FFFFFF</color>
+    <color name="glass_night_row_emphasized">#26FFFFFF</color>
+    <color name="glass_night_row_border">#1FFFFFFF</color>
+    <color name="glass_light_tint">#14FFFFFF</color>
+    <color name="glass_light_border">#8CFFFFFF</color>
+    <color name="glass_light_border_end">#1FFFFFFF</color>
+    <color name="glass_light_highlight">#38FFFFFF</color>
+    <color name="glass_light_shade">#14000000</color>
+    <color name="glass_light_row">#46FFFFFF</color>
+    <color name="glass_light_row_emphasized">#40FFFFFF</color>
+    <color name="glass_light_row_border">#33FFFFFF</color>
+    <color name="glass_solid_row_dark">#1FFFFFFF</color>
+    <color name="glass_solid_row_dark_soft">#14FFFFFF</color>
+    <color name="glass_solid_row_light">#14000000</color>
+    <color name="glass_solid_row_light_soft">#0D000000</color>
+    <color name="glass_solid_border_dark">#1FFFFFFF</color>
+    <color name="glass_solid_border_light">#1F000000</color>
+    <color name="program_color_purple">#7B1FA2</color>
+    <color name="program_color_blue">#1565C0</color>
+    <color name="program_color_green">#2E7D32</color>
+    <color name="program_color_red">#D32F2F</color>
+    <color name="program_color_orange">#EF6C00</color>
+    <color name="program_color_pink">#C40E5A</color>
+    <color name="program_color_slate">#455A64</color>
+    <color name="type_verse">#2E7D32</color>
+    <color name="type_song">#C40E5A</color>
+    <color name="type_fanekena">#7B1FA2</color>
+    <color name="type_prayer">#0F766E</color>
+    <color name="type_text">#374151</color>
+    <color name="type_preaching">#B45309</color>
+    <color name="type_study">#1D4ED8</color>
+    <color name="type_announcement">#6D28D9</color>
+    <color name="type_event">#BE123C</color>
+    <color name="type_image">#0891B2</color>
+    <color name="type_audio">#7C3AED</color>
+    <color name="type_video">#DC2626</color>
+    <color name="type_document">#4D7C0F</color>
+    <color name="type_link">#2563EB</color>
+    <color name="type_other">#6B7280</color>
+    <color name="ai_option_green">#2E7D32</color>
+    <color name="ai_option_brown">#B45309</color>
+    <color name="ai_option_teal">#0F766E</color>
+    <color name="ai_option_blue">#1D4ED8</color>
+    <color name="ai_option_gray">#6B7280</color>
+    <color name="ai_option_sky">#0EA5E9</color>
+    <color name="ai_option_purple">#7B1FA2</color>
+    <color name="ai_option_pink">#C40E5A</color>
+    <color name="ai_option_cyan">#0891B2</color>
+    <color name="ai_option_violet">#7C3AED</color>
+    <color name="badge_todo_text">#EF6C00</color>
+    <color name="verse_highlight_night">#3CB9AA46</color>
+    <color name="verse_highlight_green_night">#3C5AAA64</color>
+    <color name="verse_highlight_blue_night">#3C505AC8</color>
+    <color name="verse_highlight_pink_night">#3CB478A0</color>
+    <color name="verse_highlight_yellow">#FFF59D</color>
+    <color name="verse_highlight_yellow_night">#8E7A2E</color>
+    <color name="verse_highlight_text_light">#1A1A1A</color>
+    <color name="verse_highlight_text_night">#F1F1F1</color>
+    <color name="verse_favorite_text_light">#8D6E00</color>
+    <color name="verse_favorite_text_night">#FFFBE6</color>
+    <color name="transfer_qr_ink_2_4ghz">#263238</color>
+    <color name="transfer_qr_ink_5ghz">#7B1FA2</color>
+    <color name="aina_green">#2E7D32</color>
+    <color name="danger_icon">#EF4444</color>
+    <color name="danger_soft">#25EF4444</color>
+    <color name="danger_soft_bg">#26EF4444</color>
+
+    <!-- Palette des couleurs de base (Paramètres > Loko).
+         L'ordre correspond aux styles ColorPrimaryN / ColorSecondaryN
+         de color_overlays.xml. -->
+    <color name="swatch_pink">#C40E5A</color>
+    <color name="swatch_red">#E53935</color>
+    <color name="swatch_deep_orange">#D84315</color>
+    <color name="swatch_orange">#EF6C00</color>
+    <color name="swatch_light_green">#558B2F</color>
+    <color name="swatch_green">#2E7D32</color>
+    <color name="swatch_teal">#00897B</color>
+    <color name="swatch_light_teal">#33B8C4</color>
+    <color name="swatch_cyan">#0097A7</color>
+    <color name="swatch_blue">#256EC7</color>
+    <color name="swatch_dark_blue">#1565C0</color>
+    <color name="swatch_indigo">#3949AB</color>
+    <color name="swatch_purple">#8E24AA</color>
+    <color name="swatch_dark_purple">#6A1B9A</color>
+    <color name="swatch_deep_pink">#AD1457</color>
+    <color name="swatch_brown">#795548</color>
+    <integer-array name="color_swatches">
+        <item>@color/swatch_pink</item>
+        <item>@color/swatch_red</item>
+        <item>@color/swatch_deep_orange</item>
+        <item>@color/swatch_orange</item>
+        <item>@color/swatch_light_green</item>
+        <item>@color/swatch_green</item>
+        <item>@color/swatch_teal</item>
+        <item>@color/swatch_light_teal</item>
+        <item>@color/swatch_cyan</item>
+        <item>@color/swatch_blue</item>
+        <item>@color/swatch_dark_blue</item>
+        <item>@color/swatch_indigo</item>
+        <item>@color/swatch_purple</item>
+        <item>@color/swatch_dark_purple</item>
+        <item>@color/swatch_deep_pink</item>
+        <item>@color/swatch_brown</item>
+    </integer-array>
 </resources>

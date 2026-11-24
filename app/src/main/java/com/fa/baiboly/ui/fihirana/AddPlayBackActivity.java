@@ -309,10 +309,10 @@ public class AddPlayBackActivity extends AppCompatActivity
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.playback_version_label_title)
                 .setView(input)
-                .setPositiveButton("Tehirizo", (d, w) -> {
+                .setPositiveButton(R.string.add_play_back_tehirizo, (d, w) -> {
                     saveLocalFile(input.getText().toString());
                 })
-                .setNegativeButton("Hanafoana", (d, w) -> {
+                .setNegativeButton(R.string.common_hanafoana, (d, w) -> {
                     audioUri = null;
                     audioName = null;
                 })
@@ -355,10 +355,10 @@ public class AddPlayBackActivity extends AppCompatActivity
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.playback_delete)
                 .setMessage(R.string.playback_delete_confirm)
-                .setPositiveButton("Hamafa", (d, w) -> {
+                .setPositiveButton(R.string.common_hamafa, (d, w) -> {
                     playbackManager.delete(playback, ok -> updateUi());
                 })
-                .setNegativeButton("Hanafoana", null)
+                .setNegativeButton(R.string.common_hanafoana, null)
                 .show();
     }
 
@@ -485,7 +485,7 @@ public class AddPlayBackActivity extends AppCompatActivity
             if (pct >= 0) {
                 progress.setIndeterminate(false);
                 progress.setProgress(pct);
-                sub.setText(pct + " %");
+                sub.setText(getString(R.string.common_percent, pct));
             } else {
                 progress.setIndeterminate(true);
             }

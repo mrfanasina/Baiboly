@@ -1,9 +1,11 @@
 package com.fa.baiboly.ui.history;
 
-import android.os.Bundle;
-
 import androidx.appcompat.app.AppCompatActivity;
 
-public class HistoryActivity  extends AppCompatActivity {
+/**
+ * Coquille héritée, non déclarée dans le manifeste et sans contenu : l'écran
+ * d'historique utilisé par l'application est {@code HistoryManageActivity}.
+ */
+public class HistoryActivity extends AppCompatActivity {
 
 }

@@ -47,6 +47,11 @@ public class DownloadEntry {
     private String categoryTitle;
     /** Liste des nouveautés (update.json : champ "changelog"). */
     private List<String> changelog = new ArrayList<>();
+    /**
+     * Statuts publiés (downloads.json : "latest", "stable", "beta"…).
+     * Sert à distinguer la version stable d'une version de test.
+     */
+    private List<String> statuses = new ArrayList<>();
 
     /** Jeu de données importable : "perikopa", "aina"… (null si fichier simple). */
     private String dataset;
@@ -150,6 +155,23 @@ public class DownloadEntry {
 
     public void setChangelog(List<String> changelog) {
         this.changelog = changelog != null ? changelog : new ArrayList<>();
+    }
+
+    public List<String> getStatuses() {
+        return statuses;
+    }
+
+    public void setStatuses(List<String> statuses) {
+        this.statuses = statuses != null ? statuses : new ArrayList<>();
+    }
+
+    /** true si le manifeste a publié ce statut ("stable", "beta"…). */
+    public boolean hasStatus(String status) {
+        if (status == null) return false;
+        for (String s : statuses) {
+            if (status.equalsIgnoreCase(s)) return true;
+        }
+        return false;
     }
 
     public String getDataset() {

@@ -68,7 +68,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Copier"
+                android:contentDescription="@string/common_copier"
                 android:padding="10dp"
                 android:src="@drawable/ic_copy"
                 app:tint="?attr/colorControlNormal"/>
@@ -78,7 +78,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Marquer"
+                android:contentDescription="@string/verses_marquer"
                 android:padding="10dp"
                 android:src="@drawable/book_bookmark_favorite_like_star_svgrepo_com"
                 app:tint="?attr/colorControlNormal"/>
@@ -88,7 +88,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Favori"
+                android:contentDescription="@string/common_favori"
                 android:padding="10dp"
                 android:src="@drawable/ic_star_outline"
                 app:tint="?attr/colorControlNormal"/>
@@ -98,7 +98,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Note"
+                android:contentDescription="@string/verses_note"
                 android:padding="10dp"
                 android:src="@drawable/ic_note"
                 app:tint="?attr/colorControlNormal"/>
@@ -108,7 +108,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Hazavao"
+                android:contentDescription="@string/verses_hazavao"
                 android:padding="10dp"
                 android:src="@drawable/ic_ai_chat"
                 app:tint="?attr/colorControlNormal"/>
@@ -118,14 +118,14 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
-                android:background="#22000000"/>
+                android:background="@color/overlay_black_13"/>
 
             <ImageButton
                 android:id="@+id/btnFloatClose"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Fermer"
+                android:contentDescription="@string/common_fermer"
                 android:padding="10dp"
                 android:src="@drawable/ic_close"
                 app:tint="?attr/colorControlNormal"/>
@@ -179,7 +179,7 @@
                 android:layout_width="1dp"
                 android:layout_height="22dp"
                 android:layout_marginHorizontal="6dp"
-                android:background="#22000000"/>
+                android:background="@color/overlay_black_13"/>
 
             <ImageButton
                 android:id="@+id/colorRemove"

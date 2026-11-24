@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Saison liturgique (Avent, Carême, Pâques...) et sa plage de dates. */
 public class LiturgicalSeason {
 
     private int id;

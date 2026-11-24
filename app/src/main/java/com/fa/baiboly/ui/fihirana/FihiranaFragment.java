@@ -36,6 +36,10 @@ public class FihiranaFragment extends Fragment {
     private String currentInput = "";
     private String selectedCategory = "";
 
+    /** Nombre de chants de la catégorie choisie (évite une requête DB par
+     *  touche du pavé numérique). */
+    private int selectedCategoryCount;
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
@@ -51,8 +55,7 @@ public class FihiranaFragment extends Fragment {
 
         setupNumPad();
         setupRecyclerView();
-        loadCategories();
-        setupCategorySelector();
+        loadCategoriesAndSetup();
 
         // Setup click on the central number to open the song directly
         binding.tvSongNumber.setOnClickListener(v -> validateAndOpenSong());
@@ -71,7 +74,7 @@ public class FihiranaFragment extends Fragment {
                 return;
             }
 
-            int maxSongs = service.getSongCountByCategory(selectedCategory);
+            int maxSongs = selectedCategoryCount;
             int maxChars = String.valueOf(maxSongs).length();
 
             if (currentInput.length() < maxChars) {
@@ -153,7 +156,7 @@ public class FihiranaFragment extends Fragment {
         if (currentInput.isEmpty()) return;
 
         if (selectedCategory == null || selectedCategory.isEmpty()) {
-            Toast.makeText(requireContext(), "Mifidiana sokajy", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.common_mifidiana_sokajy, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -168,7 +171,7 @@ public class FihiranaFragment extends Fragment {
                 updateDisplay();
             } else {
                 showInputError();
-                Toast.makeText(requireContext(), "Tsy hita", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), R.string.common_tsy_hita, Toast.LENGTH_SHORT).show();
             }
         } catch (NumberFormatException e) {
             e.printStackTrace();
@@ -182,15 +185,53 @@ public class FihiranaFragment extends Fragment {
         }
     }
 
-    private void setupCategorySelector() {
-        List<String> categories = service.getCategories();
+    /**
+     * Charge les catégories en une seule requête de fond, puis installe la
+     * liste, la catégorie par défaut et le sélecteur. Évite plusieurs lectures
+     * DB sur le thread principal à chaque affichage de l'onglet.
+     */
+    private void loadCategoriesAndSetup() {
+        startListSkeleton();
 
-        if (categories != null && !categories.isEmpty()) {
-            int defaultIndex = Math.min(categories.size() - 1, 2);
-            selectedCategory = categories.get(defaultIndex);
-            binding.tvCategorySelected.setText(selectedCategory);
-            updateSongCount();
-        }
+        final FihiranaService backgroundService =
+                new FihiranaService(requireContext().getApplicationContext());
+
+        new Thread(() -> {
+            final List<String> categories = backgroundService.getCategories();
+            final int defaultIndex = categories == null || categories.isEmpty()
+                    ? -1 : Math.min(categories.size() - 1, 2);
+            final String defaultCategory = defaultIndex >= 0
+                    ? categories.get(defaultIndex) : "";
+            final int defaultCount = defaultCategory.isEmpty()
+                    ? 0 : backgroundService.getSongCountByCategory(defaultCategory);
+
+            if (getActivity() == null) return;
+            getActivity().runOnUiThread(() -> {
+                if (binding == null || categories == null) return;
+
+                CategoryAdapter adapter = new CategoryAdapter(categories, category -> {
+                    Intent intent = new Intent(requireContext(), SongListActivity.class);
+                    intent.putExtra("category", category);
+                    startActivity(intent);
+                });
+                binding.recyclerCategories.setAdapter(adapter);
+                stopListSkeleton();
+
+                if (!defaultCategory.isEmpty()) {
+                    selectedCategory = defaultCategory;
+                    selectedCategoryCount = defaultCount;
+                    binding.tvCategorySelected.setText(defaultCategory);
+                    binding.tvSongCount.setText(
+                            getString(R.string.common_song_count, defaultCount));
+                }
+
+                setupCategorySelector(categories);
+            });
+        }).start();
+    }
+
+    private void setupCategorySelector(List<String> categories) {
+        if (categories == null || categories.isEmpty()) return;
 
         binding.btnSelectCategory.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(requireContext(), v);
@@ -212,8 +253,9 @@ public class FihiranaFragment extends Fragment {
 
     private void updateSongCount() {
         if (!selectedCategory.isEmpty()) {
-            int count = service.getSongCountByCategory(selectedCategory);
-            binding.tvSongCount.setText("Hira misy: " + count);
+            selectedCategoryCount = service.getSongCountByCategory(selectedCategory);
+            binding.tvSongCount.setText(
+                    getString(R.string.common_song_count, selectedCategoryCount));
         }
     }
 
@@ -232,30 +274,6 @@ public class FihiranaFragment extends Fragment {
         GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), 2);
         binding.recyclerCategories.setLayoutManager(layoutManager);
         binding.recyclerCategories.setHasFixedSize(true);
-    }
-
-    private void loadCategories() {
-        startListSkeleton();
-
-        // Chargement DB sur un thread à part : le skeleton reste visible
-        // pendant la réponse, puis la liste réelle le remplace.
-        new Thread(() -> {
-            List<String> categories = service.getCategories();
-
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                if (binding == null) return;
-
-                CategoryAdapter adapter = new CategoryAdapter(categories, category -> {
-                    Intent intent = new Intent(requireContext(), SongListActivity.class);
-                    intent.putExtra("category", category);
-                    startActivity(intent);
-                });
-                binding.recyclerCategories.setAdapter(adapter);
-
-                stopListSkeleton();
-            });
-        }).start();
     }
 
     // =========================================================

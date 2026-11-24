@@ -38,7 +38,7 @@
                         android:id="@+id/lohahevitra"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Lohehevitra 2026"
+                        android:text="@string/home_lohehevitra_2026"
                         android:textStyle="bold"
                         android:textSize="24sp"
                         android:fontFamily="serif#bold"
@@ -89,7 +89,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="MOFONAINA"
+                            android:text="@string/home_mofonaina"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -110,7 +110,7 @@
                         android:id="@+id/textMofonainaTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Miandry..."
+                        android:text="@string/common_miandry"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
@@ -169,7 +169,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Vakiteny anio"
+                            android:text="@string/home_vakiteny_anio"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorSecondary"
@@ -179,7 +179,7 @@
                             android:id="@+id/textHome"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Miandry..."
+                            android:text="@string/common_miandry"
                             android:textSize="22sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface"
@@ -237,7 +237,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:letterSpacing="0.1"
-                            android:text="DIKSIONERA BAIBOLY"
+                            android:text="@string/common_diksionera_baiboly"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -247,7 +247,7 @@
                             android:layout_width="34dp"
                             android:layout_height="34dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="Hanova ny teny"
+                            android:contentDescription="@string/home_hanova_ny_teny"
                             android:padding="7dp"
                             android:src="@drawable/ic_shuffle"
                             app:tint="?attr/colorPrimary" />
@@ -259,7 +259,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:fontFamily="serif"
-                        android:text="Miandry…"
+                        android:text="@string/home_miandry"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="23sp"
                         android:textStyle="bold" />
@@ -289,7 +289,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Jereo ny fanazavana feno →"
+                        android:text="@string/home_jereo_ny_fanazavana_feno"
                         android:textColor="?attr/colorPrimary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -322,7 +322,7 @@
                         android:adjustViewBounds="true"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ina_sy_fihirany_fonony"
-                        android:contentDescription="Aina sy Fahasalamana" />
+                        android:contentDescription="@string/home_aina_sy_fahasalamana" />
 
                     <TextView
                         android:id="@+id/ainaDate"
@@ -378,7 +378,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="PERIKOPA"
+                            android:text="@string/home_perikopa"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -408,7 +408,7 @@
                         android:id="@+id/textPerikopaTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Perikopa"
+                        android:text="@string/common_perikopa"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
@@ -459,7 +459,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="NOVAKIANA FARANY"
+                            android:text="@string/home_novakiana_farany"
                             android:textColor="?attr/colorSecondary"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -520,18 +520,23 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Tianao indrindra"
+                            android:text="@string/common_tianao_indrindra"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:letterSpacing="0.1" />
 
                         <TextView
+                            android:id="@+id/btnFavoritesSeeAll"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Akisaka →"
+                            android:text="@string/home_akisaka"
                             android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="11sp" />
+                            android:textSize="11sp"
+                            android:padding="4dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true" />
                     </LinearLayout>
 
                     <!-- Carrousel : défilement horizontal, une carte par verset. -->

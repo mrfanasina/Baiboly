@@ -15,9 +15,11 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.fa.baiboly.R;
+import com.fa.baiboly.data.dictionary.DictionaryService;
 import com.fa.baiboly.data.parser.BibleRefParser;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,6 +48,29 @@ public final class ReadingLinks {
 
     public interface DictRefHandler {
         void open(int dictId);
+    }
+
+    /**
+     * Résultat d'une construction de liens, indépendant de toute vue : il
+     * peut être calculé sur un thread d'arrière-plan puis appliqué ensuite
+     * sur le thread principal.
+     */
+    public static final class Result {
+        private final Spanned text;
+        private final boolean links;
+
+        Result(Spanned text, boolean links) {
+            this.text = text;
+            this.links = links;
+        }
+
+        public Spanned getText() {
+            return text;
+        }
+
+        public boolean hasLinks() {
+            return links;
+        }
     }
 
     /** Un renvoi « Jereo … » : position du mot cible dans le texte. */
@@ -144,6 +169,10 @@ public final class ReadingLinks {
      * {@link com.fa.baiboly.data.dictionary.DictionaryService#getWordIndex()}
      * (mot normalisé -> identifiant de fiche). {@code excludeDictId} évite de
      * souligner le mot dont on lit justement la définition.
+     *
+     * <p>Le calcul est fait immédiatement, sur le thread appelant : pour un
+     * très long texte, préférer {@link #build} depuis un thread d'arrière-plan
+     * puis {@link #applyResult} sur le thread principal.</p>
      */
     public static void apply(TextView textView, String text,
                              Map<String, Integer> dictWords,
@@ -153,11 +182,29 @@ public final class ReadingLinks {
         if (textView == null) {
             return;
         }
+        applyResult(textView, build(text, dictWords, excludeDictId,
+                linkColor(textView), bibleHandler, dictHandler));
+    }
 
+    /**
+     * Construit le texte et ses liens sans toucher à aucune vue : la méthode
+     * ne lit que la chaîne, l'index du dictionnaire et la couleur fournie.
+     * Elle est donc sûre depuis un thread d'arrière-plan, ce qui permet
+     * d'afficher d'abord la définition brute puis d'ajouter les soulignements
+     * quand ils sont prêts.
+     */
+    public static Result build(String text,
+                               Map<String, Integer> dictWords,
+                               int excludeDictId,
+                               int color,
+                               BibleRefHandler bibleHandler,
+                               DictRefHandler dictHandler) {
         String source = text == null ? "" : text;
         SpannableString spannable = new SpannableString(source);
-        List<int[]> usedRanges = new ArrayList<>();
-        int color = linkColor(textView);
+        // Un booléen par caractère : la recherche de chevauchement ne dépend
+        // plus du nombre de liens déjà posés (les définitions peuvent
+        // dépasser 15 000 mots, donc des milliers de spans).
+        boolean[] used = new boolean[source.length()];
         boolean hasLinks = false;
 
         // Références bibliques d'abord : elles sont prioritaires sur un mot du
@@ -170,7 +217,7 @@ public final class ReadingLinks {
                                 () -> bibleHandler.open(detected.reference)),
                         detected.start, detected.end,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                usedRanges.add(new int[]{detected.start, detected.end});
+                mark(used, detected.start, detected.end);
                 hasLinks = true;
             }
         }
@@ -179,32 +226,56 @@ public final class ReadingLinks {
             // Renvois explicites « Jereo … » dont la cible n'apparaîtrait pas
             // comme un simple mot (ponctuation, formulation particulière).
             for (CrossRef ref : findCrossReferences(source)) {
-                if (overlaps(usedRanges, ref.start, ref.end)) {
+                if (overlaps(used, ref.start, ref.end)) {
                     continue;
                 }
                 Integer id = dictWords.get(ref.key);
-                if (id == null || id == excludeDictId) {
+                if (id == null || id == excludeDictId
+                        || !DictionaryService.isDictionaryFormAccepted(
+                                ref.key, ref.target, source, ref.start)) {
                     continue;
                 }
                 final int dictId = id;
                 spannable.setSpan(
                         new LinkSpan(color, () -> dictHandler.open(dictId)),
                         ref.start, ref.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                usedRanges.add(new int[]{ref.start, ref.end});
+                mark(used, ref.start, ref.end);
                 hasLinks = true;
             }
 
             if (addDictionaryWordSpans(spannable, source, dictWords,
-                    excludeDictId, dictHandler, color, usedRanges)) {
+                    excludeDictId, dictHandler, color, used)) {
                 hasLinks = true;
             }
         }
 
-        textView.setText(spannable);
+        return new Result(spannable, hasLinks);
+    }
 
-        if (hasLinks) {
-            installTouch(textView);
+    /** Pose un résultat déjà construit et active les clics si nécessaire. */
+    public static void applyResult(TextView textView, Result result) {
+        if (textView == null || result == null) {
+            return;
         }
+        textView.setText(result.getText());
+        if (result.hasLinks()) {
+            installTouch(textView);
+        } else {
+            clear(textView);
+        }
+    }
+
+    /**
+     * Retire les liens d'une vue, par exemple avant d'afficher un texte brut
+     * en attendant que le calcul des soulignements se termine.
+     */
+    public static void clear(TextView textView) {
+        if (textView == null) {
+            return;
+        }
+        textView.setOnTouchListener(null);
+        textView.setClickable(false);
+        textView.setFocusable(false);
     }
 
     /**
@@ -218,34 +289,53 @@ public final class ReadingLinks {
                                                   int excludeDictId,
                                                   DictRefHandler dictHandler,
                                                   int color,
-                                                  List<int[]> usedRanges) {
-        List<int[]> tokens = new ArrayList<>();
+                                                  boolean[] used) {
+        // Deux tableaux d'entiers au lieu d'une liste de int[] : un très long
+        // texte ne crée plus un objet par mot.
+        int[] starts = new int[64];
+        int[] ends = new int[64];
+        int count = 0;
+
         Matcher matcher = WORD.matcher(source);
         while (matcher.find()) {
-            tokens.add(new int[]{matcher.start(), matcher.end()});
+            if (count == starts.length) {
+                int grown = count * 2;
+                starts = Arrays.copyOf(starts, grown);
+                ends = Arrays.copyOf(ends, grown);
+            }
+            starts[count] = matcher.start();
+            ends[count] = matcher.end();
+            count++;
         }
 
         boolean added = false;
-        int index = 0;
-        while (index < tokens.size()) {
-            int start = tokens.get(index)[0];
+        StringBuilder keyBuffer = new StringBuilder(64);
+
+        for (int index = 0; index < count; index++) {
+            int start = starts[index];
             int bestEnd = -1;
             int bestId = -1;
 
-            int maxWords = Math.min(MAX_HEADWORD_WORDS, tokens.size() - index);
+            int maxWords = Math.min(MAX_HEADWORD_WORDS, count - index);
             for (int words = maxWords; words >= 1; words--) {
-                int end = tokens.get(index + words - 1)[1];
-                Integer id = dictWords.get(normalizeTarget(
-                        source.substring(start, end)));
-                if (id != null && id != excludeDictId) {
+                int end = ends[index + words - 1];
+                String key = normalizeRange(source, start, end, keyBuffer);
+                Integer id = dictWords.get(key);
+                if (id == null || id == excludeDictId) {
+                    continue;
+                }
+                // La forme brute n'est allouée que si le mot a une fiche :
+                // inutile pour l'immense majorité des mots du texte.
+                String raw = source.substring(start, end);
+                if (DictionaryService.isDictionaryFormAccepted(
+                        key, raw, source, start)) {
                     bestEnd = end;
                     bestId = id;
                     break;
                 }
             }
 
-            if (bestEnd <= start || overlaps(usedRanges, start, bestEnd)) {
-                index++;
+            if (bestEnd <= start || overlaps(used, start, bestEnd)) {
                 continue;
             }
 
@@ -253,14 +343,42 @@ public final class ReadingLinks {
             spannable.setSpan(
                     new LinkSpan(color, () -> dictHandler.open(dictId)),
                     start, bestEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            usedRanges.add(new int[]{start, bestEnd});
+            mark(used, start, bestEnd);
             added = true;
-            index++;
         }
         return added;
     }
 
-    private static int linkColor(TextView textView) {
+    /**
+     * Clé normalisée d'une plage de mots, écrite dans un buffer réutilisé :
+     * minuscules, apostrophes courbes normalisées et espaces multiples
+     * réduits à un seul. Équivalent à {@link #normalizeTarget(String)} pour
+     * une plage qui commence et finit sur un mot.
+     */
+    private static String normalizeRange(CharSequence text, int start, int end,
+                                         StringBuilder buffer) {
+        buffer.setLength(0);
+        boolean space = false;
+        for (int i = start; i < end; i++) {
+            char c = text.charAt(i);
+            if (Character.isWhitespace(c)) {
+                space = buffer.length() > 0;
+                continue;
+            }
+            if (c == '\u2019' || c == '\u2018') {
+                c = '\'';
+            }
+            if (space) {
+                buffer.append(' ');
+                space = false;
+            }
+            buffer.append(Character.toLowerCase(c));
+        }
+        return buffer.toString();
+    }
+
+    /** Couleur des liens : la couleur primaire du thème. */
+    public static int linkColor(TextView textView) {
         Context context = textView.getContext();
         TypedValue value = new TypedValue();
         if (context.getTheme().resolveAttribute(
@@ -330,13 +448,25 @@ public final class ReadingLinks {
         return false;
     }
 
-    private static boolean overlaps(List<int[]> ranges, int start, int end) {
-        for (int[] range : ranges) {
-            if (start < range[1] && end > range[0]) {
+    /** Vrai si un caractère de [start, end) est déjà couvert par un lien. */
+    private static boolean overlaps(boolean[] used, int start, int end) {
+        int from = Math.max(0, start);
+        int to = Math.min(used.length, end);
+        for (int i = from; i < to; i++) {
+            if (used[i]) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Marque [start, end) comme couvert par un lien. */
+    private static void mark(boolean[] used, int start, int end) {
+        int from = Math.max(0, start);
+        int to = Math.min(used.length, end);
+        if (from < to) {
+            Arrays.fill(used, from, to, true);
+        }
     }
 
     private static final class LinkSpan extends ClickableSpan {

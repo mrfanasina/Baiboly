@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 📝 Note de lecture : texte enrichi attaché à un verset, un chant ou un
+ * Note de lecture : texte enrichi attaché à un verset, un chant ou un
  * programme — ou note libre sans référence.
  * Le corps est sérialisé en JSON par le moteur de texte enrichi
  * ({@code com.fa.baiboly.data.notes.richtext.RichTextCodec}).

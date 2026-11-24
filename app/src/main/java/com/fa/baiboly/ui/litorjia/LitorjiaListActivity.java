@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -52,10 +51,11 @@ public class LitorjiaListActivity extends AppCompatActivity {
     private List<Program> programs = new ArrayList<>();
     private ProgramAdapter adapter;
 
+    /** Couleurs d'avatar, dans l'ordre de {@code colors.xml}. */
     private static final int[] COLORS = {
-            Color.parseColor("#7B1FA2"), Color.parseColor("#1565C0"),
-            Color.parseColor("#2E7D32"), Color.parseColor("#EF6C00"),
-            Color.parseColor("#C40E5A"), Color.parseColor("#455A64"),
+            R.color.program_color_purple, R.color.program_color_blue,
+            R.color.program_color_green, R.color.program_color_orange,
+            R.color.program_color_pink, R.color.program_color_slate,
     };
 
     public static void open(Context context) {
@@ -64,7 +64,7 @@ public class LitorjiaListActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         binding = ActivityLitorjiaListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -134,7 +134,7 @@ public class LitorjiaListActivity extends AppCompatActivity {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.lit_create_dialog_title)
                     .setMessage(R.string.lit_no_catalog)
-                    .setPositiveButton("Eny", null)
+                    .setPositiveButton(R.string.common_eny, null)
                     .show();
             return;
         }
@@ -329,7 +329,7 @@ public class LitorjiaListActivity extends AppCompatActivity {
             input.setText(dowIdx >= 0 && dowIdx < 7
                     ? dow[dowIdx] + " " + d + " " + months[m - 1] : "Fivoriana");
         } catch (Exception e) {
-            input.setText("Fivoriana");
+            input.setText(R.string.litorjia_list_fivoriana);
         }
         input.setSelection(input.getText().length());
     }
@@ -356,14 +356,6 @@ public class LitorjiaListActivity extends AppCompatActivity {
         });
         dialog.show();
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-        ColorManager.applyTheme(this);
-    }
-
     // =========================================================
     // Adapter de la liste
     // =========================================================
@@ -382,9 +374,11 @@ public class LitorjiaListActivity extends AppCompatActivity {
             Program p = programs.get(position);
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(COLORS[position % COLORS.length]);
+            int avatarColor = ContextCompat.getColor(
+                    holder.itemView.getContext(), COLORS[position % COLORS.length]);
+            circle.setColor(avatarColor);
             holder.iconBg.setBackground(circle);
-            holder.iconColor = COLORS[position % COLORS.length];
+            holder.iconColor = avatarColor;
 
             holder.textName.setText(p.title);
             StringBuilder meta = new StringBuilder();
@@ -487,13 +481,13 @@ public class LitorjiaListActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.lit_delete_title)
                 .setMessage(R.string.lit_delete_message)
-                .setPositiveButton("Eny", (d, w) -> {
+                .setPositiveButton(R.string.common_eny, (d, w) -> {
                     repo.deleteProgram(p.id);
                     Toast.makeText(this, getString(R.string.lit_delete_done),
                             Toast.LENGTH_SHORT).show();
                     loadPrograms();
                 })
-                .setNegativeButton("Tsia", null)
+                .setNegativeButton(R.string.common_tsia, null)
                 .show();
     }
 

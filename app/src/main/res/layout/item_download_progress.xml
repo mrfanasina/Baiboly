@@ -81,7 +81,7 @@
                 android:minWidth="0dp"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
-                android:text="Ajanona"
+                android:text="@string/download_progress_ajanona"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -94,7 +94,7 @@
                 android:minWidth="0dp"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
-                android:text="Afoano"
+                android:text="@string/download_progress_afoano"
                 android:textColor="@color/secondary_text"
                 android:textSize="12sp" />
         </LinearLayout>

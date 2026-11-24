@@ -1,9 +1,15 @@
 package com.fa.baiboly.ui.common;
 
+import android.app.Activity;
 import android.content.Context;
+import android.graphics.Color;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 /**
  * Petits calculs d'insets partagés par les écrans de lecture : la barre du
@@ -13,6 +19,38 @@ import android.view.ViewGroup;
 public final class EdgeBars {
 
     private EdgeBars() {
+    }
+
+    /**
+     * Rend les barres système transparentes et accorde la couleur de leurs
+     * icônes au thème clair ou sombre.
+     *
+     * <p>À appeler dans {@code onCreate()} après {@code setContentView()}. Les
+     * écrans qui ont besoin d'insets supplémentaires installent ensuite leur
+     * propre écouteur avec
+     * {@link androidx.core.view.ViewCompat#setOnApplyWindowInsetsListener}.</p>
+     */
+    public static void makeSystemBarsTransparent(Activity activity) {
+        WindowCompat.setDecorFitsSystemWindows(activity.getWindow(), false);
+        // Nécessaire pour que les couleurs de barres ci-dessous soient prises
+        // en compte à partir d'Android 5.
+        activity.getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
+        activity.getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            activity.getWindow().setStatusBarContrastEnforced(false);
+            activity.getWindow().setNavigationBarContrastEnforced(false);
+        }
+
+        boolean light = (activity.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                != android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(
+                        activity.getWindow(), activity.getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(light);
+        controller.setAppearanceLightNavigationBars(light);
     }
 
     /** Hauteur réelle de la barre d'action du thème, en pixels. */

@@ -20,7 +20,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 📶 Côté récepteur : connexion AUTOMATIQUE au réseau WiFi de transfert
+ * Côté récepteur : connexion AUTOMATIQUE au réseau WiFi de transfert
  * à partir des identifiants lus dans le QR (format WIFI:T:…;S:…;P:…;;).
  *
  * - Android 10+ : {@link WifiNetworkSpecifier} via ConnectivityManager —

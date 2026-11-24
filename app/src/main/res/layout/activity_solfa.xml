@@ -25,7 +25,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_marginEnd="16dp"
-                android:contentDescription="Mode Plein Écran"
+                android:contentDescription="@string/solfa_mode_plein_ecran"
                 android:src="@drawable/book_open"
                 app:tint="?attr/colorOnSurfaceVariant"
                 android:layout_gravity="end|center_vertical"

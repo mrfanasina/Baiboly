@@ -4,6 +4,7 @@ import android.database.Cursor;
 
 import com.fa.baiboly.models.Book;
 
+/** Convertit une ligne de la table des livres en objet {@link Book}. */
 public class BookMapper {
 
     public static Book fromCursor(Cursor c) {

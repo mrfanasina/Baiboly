@@ -7,6 +7,7 @@ import android.text.style.ClickableSpan;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import com.fa.baiboly.R;
 
 public class AnnotationClickableSpan extends ClickableSpan {
 
@@ -28,9 +29,9 @@ public class AnnotationClickableSpan extends ClickableSpan {
     public void onClick(@NonNull View widget) {
 
         new AlertDialog.Builder(context)
-                .setTitle("Annotation")
+                .setTitle(R.string.annotation_clickable_annotation)
                 .setMessage(annotation)
-                .setPositiveButton("OK", null)
+                .setPositiveButton(R.string.annotation_clickable_ok, null)
                 .show();
     }
 

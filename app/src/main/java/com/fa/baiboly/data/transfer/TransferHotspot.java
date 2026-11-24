@@ -14,7 +14,7 @@ import java.util.Random;
 import java.util.concurrent.Executor;
 
 /**
- * 📡 Création automatique du point d'accès (comme Xender) :
+ * Création automatique du point d'accès (comme Xender) :
  *
  * - Android 13+ : tentative de configuration complète (SSID, bande
  *   2,4/5 GHz, ouvert ou WPA2) via {@code SoftApConfiguration} — appelée

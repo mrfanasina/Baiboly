@@ -56,24 +56,36 @@ public class PerikopaService {
         PerikopaDay day = new PerikopaDay();
         day.setVerses(new ArrayList<>());
 
-        if (cursor != null && cursor.moveToFirst()) {
-            day.setDate(cursor.getString(0));
-            day.setName(cursor.getString(1));
-            day.setSeason(cursor.getString(2));
+        if (cursor != null) {
+            try {
+                if (cursor.moveToFirst()) {
+                    day.setDate(cursor.getString(0));
+                    day.setName(cursor.getString(1));
+                    day.setSeason(cursor.getString(2));
 
-            // Load verses for this date
-            Cursor versesCursor = repository.getPerikopaForDate(day.getDate());
-            if (versesCursor != null && versesCursor.moveToFirst()) {
-                do {
-                    String verse = versesCursor.getString(2);
-                    if (verse != null) {
-                        day.getVerses().add(verse);
+                    // Versets de cette date (curseur toujours refermé)
+                    Cursor versesCursor = repository.getPerikopaForDate(day.getDate());
+                    if (versesCursor != null) {
+                        try {
+                            if (versesCursor.moveToFirst()) {
+                                do {
+                                    String verse = versesCursor.getString(2);
+                                    if (verse != null) {
+                                        day.getVerses().add(verse);
+                                    }
+                                } while (versesCursor.moveToNext());
+                            }
+                        } finally {
+                            versesCursor.close();
+                        }
                     }
-                } while (versesCursor.moveToNext());
-                versesCursor.close();
+                } else {
+                    day.setName("Tsy misy perikopa");
+                    day.setSeason("");
+                }
+            } finally {
+                cursor.close();
             }
-
-            cursor.close();
         } else {
             day.setName("Tsy misy perikopa");
             day.setSeason("");
@@ -102,9 +114,12 @@ public class PerikopaService {
 
         Cursor c = repository.getLohahevitra(monthName, year);
 
-        if (c != null && c.moveToFirst()) {
-            theme = c.getString(0);
-            c.close();
+        if (c != null) {
+            try {
+                if (c.moveToFirst()) theme = c.getString(0);
+            } finally {
+                c.close();
+            }
         }
 
         return theme;
@@ -176,26 +191,33 @@ public class PerikopaService {
         day.setDate(date);
         day.setVerses(new ArrayList<>());
 
-        if (cursor != null && cursor.moveToFirst()) {
+        if (cursor != null) {
+            try {
+                if (cursor.moveToFirst()) {
 
-            // 🧠 metadata (répétée mais identique sur toutes les lignes)
-            day.setName(cursor.getString(0));
-            day.setSeason(cursor.getString(1));
+                    // metadata (répétée mais identique sur toutes les lignes)
+                    day.setName(cursor.getString(0));
+                    day.setSeason(cursor.getString(1));
 
-            // 📖 versets (multi lignes)
-            do {
-                String verse = cursor.getString(2);
+                    // versets (multi lignes)
+                    do {
+                        String verse = cursor.getString(2);
 
-                if (verse != null) {
-                    day.getVerses().add(verse);
+                        if (verse != null) {
+                            day.getVerses().add(verse);
+                        }
+
+                    } while (cursor.moveToNext());
+
+                } else {
+                    // fallback propre
+                    day.setName("Tsy misy perikopa");
+                    day.setSeason("");
                 }
-
-            } while (cursor.moveToNext());
-
-            cursor.close();
-
+            } finally {
+                cursor.close();
+            }
         } else {
-            // fallback propre
             day.setName("Tsy misy perikopa");
             day.setSeason("");
         }
@@ -266,7 +288,7 @@ public class PerikopaService {
     }
 
     // =========================
-    // 📅 Tous les jours de perikopa d'une année
+    // Tous les jours de perikopa d'une année
     // =========================
     public List<PerikopaDay> getAllPerikopaForYear(int year) {
 
@@ -309,7 +331,7 @@ public class PerikopaService {
     }
 
     // =========================
-    // 📅 Tous les jours de perikopa d'un mois
+    // Tous les jours de perikopa d'un mois
     // =========================
     public Map<Integer, PerikopaDay> getAllPerikopaForMonth(int year, int month) {
 

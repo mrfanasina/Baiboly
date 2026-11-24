@@ -31,7 +31,7 @@
             android:id="@+id/songTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Lohateny"
+            android:text="@string/common_lohateny"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
             android:id="@+id/songPreview"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Andininy voalohany..."
+            android:text="@string/song_andininy_voalohany"
             android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end" />

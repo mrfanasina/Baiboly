@@ -18,7 +18,7 @@ public class FihiranaService {
     }
 
     // =========================
-    // 🎵 ALL SONGS
+    // ALL SONGS
     // =========================
     public List<Song> getAllSongs() {
 
@@ -43,7 +43,7 @@ public class FihiranaService {
     }
 
     // =========================
-    // 🎵 BY CATEGORY
+    // BY CATEGORY
     // =========================
     public List<Song> getSongsByCategory(String category) {
 
@@ -68,7 +68,7 @@ public class FihiranaService {
     }
 
     // =========================
-    // 🎶 VERSES
+    // VERSES
     // =========================
     public Song getSongById(String id) {
         Cursor c = repository.getSongById();
@@ -105,7 +105,7 @@ public class FihiranaService {
     }
 
     // =========================
-    // 👤 AUTHORS
+    // AUTHORS
     // =========================
     public List<String> getAuthors(String songId) {
 
@@ -124,7 +124,7 @@ public class FihiranaService {
         return list;
     }
     // =========================
-// 📂 CATEGORIES
+// CATEGORIES
 // =========================
     public List<String> getCategories() {
 
@@ -174,7 +174,7 @@ public class FihiranaService {
 
 
     // =========================
-    // 🔍 SEARCH
+    // SEARCH
     // =========================
     public List<Song> search(String query) {
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 📝 ÉDITEUR DE NOTE enrichi façon apps modernes :
+<!-- ÉDITEUR DE NOTE enrichi façon apps modernes :
      • barre du haut : référence de la lecture + couleur de carte + sauvegarde ;
      • barre de mise en forme : B I U S̶ · textColor · surlignage ·
-       H1 · H2 · citation · listes ● 123 · checkbox ☑ ;
+       H1 · H2 · citation · listes ● 123 · checkbox ;
      • corps : RichEditText (cases à cocher tapables). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -30,7 +30,7 @@
                 android:layout_height="40dp"
                 android:layout_gravity="end|center_vertical"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Enregistrer"
+                android:contentDescription="@string/note_editor_enregistrer"
                 android:padding="8dp"
                 android:src="@drawable/ic_check" />
 
@@ -41,7 +41,7 @@
                 android:layout_gravity="end|center_vertical"
                 android:layout_marginEnd="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Couleur de la carte"
+                android:contentDescription="@string/note_editor_couleur_de_la_carte"
                 android:padding="8dp"
                 android:src="@drawable/ic_theme" />
 
@@ -52,7 +52,7 @@
                 android:layout_gravity="end|center_vertical"
                 android:layout_marginEnd="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Plus"
+                android:contentDescription="@string/note_editor_plus"
                 android:padding="8dp"
                 android:src="@drawable/ic_burger" />
 
@@ -83,7 +83,7 @@
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- 🎨 COULEUR DE CARTE : rangée de pastilles -->
+    <!-- COULEUR DE CARTE : rangée de pastilles -->
     <HorizontalScrollView
         android:id="@+id/scrollCardColors"
         android:layout_width="match_parent"
@@ -100,7 +100,7 @@
             android:paddingVertical="8dp" />
     </HorizontalScrollView>
 
-    <!-- ✍️ CORPS -->
+    <!-- CORPS -->
     <com.fa.baiboly.data.notes.richtext.RichEditText
         android:id="@+id/richBody"
         android:layout_width="match_parent"
@@ -108,7 +108,7 @@
         android:layout_weight="1"
         android:background="@null"
         android:gravity="top|start"
-        android:hint="Soratra vaovao…"
+        android:hint="@string/note_editor_soratra_vaovao"
         android:importantForAutofill="no"
         android:inputType="textMultiLine|textCapSentences"
         android:paddingHorizontal="18dp"
@@ -119,7 +119,7 @@
         android:textColorHint="?attr/colorOnSurfaceVariant"
         android:textSize="15sp" />
 
-    <!-- 🎨 PALETTE (texte ou surlignage, selon ce qui est ouvert) -->
+    <!-- PALETTE (texte ou surlignage, selon ce qui est ouvert) -->
     <HorizontalScrollView
         android:id="@+id/scrollPalette"
         android:layout_width="match_parent"
@@ -138,7 +138,7 @@
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
-    <!-- 🛠️ BARRE DE MISE EN FORME -->
+    <!-- BARRE DE MISE EN FORME -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
@@ -166,7 +166,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Couleur du texte"
+            android:contentDescription="@string/note_editor_couleur_du_texte"
             android:padding="8dp"
             android:src="@drawable/ic_text_format"
             app:tint="?attr/colorOnSurfaceVariant" />
@@ -176,7 +176,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Surligner"
+            android:contentDescription="@string/note_editor_surligner"
             android:padding="8dp"
             android:src="@drawable/ic_highlight"
             app:tint="?attr/colorOnSurfaceVariant" />

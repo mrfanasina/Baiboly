@@ -54,7 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Adikaina"
+                android:text="@string/common_adikaina"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -81,7 +81,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Manoratra"
+                android:text="@string/verse_actions_sheet_manoratra"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -109,7 +109,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Sarobidy"
+                android:text="@string/verse_actions_sheet_sarobidy"
                 android:textSize="12sp" />
         </LinearLayout>
 

@@ -1,4 +1,4 @@
-# 📖 Baiboly
+# Baiboly
 
 > *« Fa velona sy mahery ny tenin'Andriamanitra ka maranitra noho ny sabatra roa lela »*
 > — **Hebreo 4:12**
@@ -7,41 +7,41 @@ Baiboly est une application Android complète d'étude biblique en **malgache** 
 
 ---
 
-## ✨ Fonctionnalités
+## Fonctionnalités
 
-### 📜 Lecture et étude (Scripture and study)
+### Lecture et étude (Scripture and study)
 - **Lecteur biblique** (`VersesActivity`) — navigation fluide par livre et chapitre, avec parsing intelligent des références bibliques (`BibleRefParser`, `ReadingParser`).
 - **Recherche globale** (`SearchActivity`) — un seul écran pour chercher dans les **versets** et les **cantiques** (`GlobalSearchService`).
 - **Fanazavana AI** (`AiExplanationActivity`) — chat d'explication de versets propulsé par **Google Gemini** (`GeminiClient`), avec préférences dédiées (`AiPreferencesService`) et rendu Markdown.
 
-### 🎵 Culte et programmes (Worship and programs)
+### Culte et programmes (Worship and programs)
 - **Fihirana / cantiques** (`SongListActivity`, `SongDetailActivity`, `SolfaActivity`) — textes de chants et solfège (`FihiranaService`, `SongParser`).
 - **Lecture audio** — `PlaybackService` en **foreground service** (type `mediaPlayback`), piloté par `PlaybackManager` avec persistance d'état (`PlaybackStore`). L'utilisateur peut ajouter ses propres playbacks (`AddPlayBackActivity`).
 - **Fandaharana / programmes** (`FandaharanaActivity`, `ProgramDetailActivity`) — gestion des programmes, adossée à la base de données locale.
 
-### ✍️ Notes et données (Data and services)
+### Notes et données (Data and services)
 - **Fanamarihana / notes** (`NotesActivity`, `NoteEditorActivity`) — éditeur de notes enrichies encodées via `RichTextCodec`, service dédié `NoteService`.
 - **Historique de lecture** (`HistoryManageActivity`, `HistoryRepository`) — suivi des passages déjà utilisés.
 - **Base de données locale** (`DatabaseHelper`) — stockage hors ligne de toutes ces données.
 
-### 🌅 Mofonaina
+### Mofonaina
 - `MofonainaActivity`, `MofonainaCalendarActivity`, `MofonainaYearlyListActivity` — lectures quotidiennes, calendrier mensuel et liste annuelle.
 - `AinaOfDayActivity` — rubrique *Aina sy Fahasalamana*.
 - Contenu disponible **en ligne** (scraping via `MofonainaScraper` avec Jsoup) **et hors ligne** (`MofonainaRepository`, `MofonainaCache`).
 
-### 🤖 Fanekempinoana
+### Fanekempinoana
 - `FanekenaActivity` — consultation des conventions/alliances avec contenu récupéré par `FanekenaRepository` / `FanekenaService`.
 
-### 🔧 Utilitaires et partage (Utilities and sharing)
+### Utilitaires et partage (Utilities and sharing)
 - **Download center** (`DownloadCenterActivity`) — catalogue de contenus téléchargeables et **mise à jour de l'application** via `ServerManifestClient`, avec `DownloadHistoryStore`, partage des fichiers et installation d'APK directement depuis l'écran.
 - **Transferto (WiFi)** (`TransferActivity`) — transfert de données entre appareils via un **serveur HTTP embarqué NanoHttpd** (`TransferClient`, `TransferUtils`), connexion par **QR code** (ZXing, capture forcée en portrait).
 
-### 🏠 Widgets
+### Widgets
 - Deux widgets pour l'écran d'accueil : `MofonainaOnlineWidget` et `MofonainaOfflineWidget`, pour lire le texte du jour sans ouvrir l'app.
 
 ---
 
-## 🏛 Architecture
+## Architecture
 
 Vue d'ensemble (générée avec [gitdiagram](https://gitdiagram.com/mrfanasina/baiboly)) — chaque nœud correspond à un fichier source du dépôt :
 
@@ -128,7 +128,7 @@ flowchart TD
     DOWNLOAD -.-> MANIFEST
 ```
 
-## 🧱 Structure du projet
+## Structure du projet
 
 ```
 app/src/main/
@@ -170,7 +170,7 @@ app/src/main/
 
 ---
 
-## 🚀 Compilation et installation
+## Compilation et installation
 
 ### Prérequis
 - **Android Studio** récent (SDK 36)
@@ -187,6 +187,19 @@ GEMINI_API_KEY=votre_cle_api_ici
 ```
 
 Elle est injectée comme `buildConfigField` et lue au runtime via `BuildConfig.GEMINI_API_KEY`. Sans clé, la fonction d'explication IA reste inactive.
+
+### Coordonnées de la page « Mombamomba »
+
+La page *Mombamomba* (`AboutActivity`) affiche les coordonnées de contact. Elles ne sont pas écrites dans le code : elles se renseignent dans `local.properties` (fichier ignoré par git) et sont injectées à la compilation :
+
+```properties
+# local.properties — jamais commité
+CONTACT_EMAIL=mon.adresse@exemple.mg
+DEVELOPER_NAME=Mon nom
+WEBSITE_URL=https://exemple.mg
+```
+
+Chaque champ est optionnel : une ligne dont la valeur est vide est simplement masquée dans la page. Le mail ouvre l'application de messagerie avec un sujet prérempli (un appui long copie l'adresse), et le site s'ouvre dans le navigateur.
 
 ### Compiler
 
@@ -208,7 +221,7 @@ L'APK est généré dans `app/build/outputs/apk/`.
 
 ---
 
-## 🔑 Permissions Android principales
+## Permissions Android principales
 
 | Permission | Usage |
 |---|---|
@@ -221,7 +234,7 @@ L'APK est généré dans `app/build/outputs/apk/`.
 
 ---
 
-## 📚 Dépendances principales
+## Dépendances principales
 
 | Librairie | Rôle |
 |---|---|
@@ -239,14 +252,14 @@ L'APK est généré dans `app/build/outputs/apk/`.
 
 ---
 
-## 🎨 Thèmes et apparence
+## Thèmes et apparence
 
 - Par défaut, l'app suit le mode de l'appareil (`MODE_NIGHT_FOLLOW_SYSTEM`).
 - L'utilisateur peut forcer le mode clair ou sombre et choisir ses couleurs de base via `ColorManager`, appliqué globalement (y compris dès le `SplashActivity`).
 
 ---
 
-## 🏗 Stack technique
+## Stack technique
 
 - **Langage** : Java 11 (aucun Kotlin)
 - **UI** : Android Views + ViewBinding
@@ -255,7 +268,7 @@ L'APK est généré dans `app/build/outputs/apk/`.
 
 ---
 
-## 🤝 Contribuer
+## Contribuer
 
 1. **Fork** du dépôt
 2. Créez une branche (`feature/ma-fonctionnalite`)
@@ -264,7 +277,7 @@ L'APK est généré dans `app/build/outputs/apk/`.
 
 ---
 
-## 📄 Licence
+## Licence
 
 Projet à but de service — voir le dépôt [mrfanasina/baiboly](https://github.com/mrfanasina/baiboly) pour les détails de licence.
 

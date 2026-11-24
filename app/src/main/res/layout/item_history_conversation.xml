@@ -51,7 +51,7 @@
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Fafao"
+        android:contentDescription="@string/common_fafao"
         android:src="@drawable/ic_close3"
         app:tint="?attr/colorOnSurfaceVariant" />
 

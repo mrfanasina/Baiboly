@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.litorjia.NodePayloadParser;
 import com.fa.baiboly.data.litorjia.PerikopaFiller;
@@ -170,7 +171,7 @@ final class NodeEditorDialog {
         LinearLayout row4 = rowStrip(ctx);
         TextView lblLabel = labelOf(ctx, "Fanazavana :");
         final EditText inputLabel = textEdit(ctx);
-        inputLabel.setHint("Fanazavana hafa");
+        inputLabel.setHint(R.string.node_editor_fanazavana_hafa);
         inputLabel.setText(node.hymnLabel());
         row4.addView(lblLabel, lpWrap());
         row4.addView(inputLabel, new LinearLayout.LayoutParams(
@@ -238,7 +239,7 @@ final class NodeEditorDialog {
             refsBox.removeAllViews();
             if (refs.isEmpty()) {
                 TextView empty = new TextView(ctx);
-                empty.setText("Tsy mbola misy vakiteny — ampio amin'ny safidy eto ambany.");
+                empty.setText(R.string.node_editor_tsy_mbola_misy_vakiteny_ampio_amin_ny_safidy);
                 empty.setTextSize(13f);
                 empty.setAlpha(0.7f);
                 empty.setPadding(0, px(ctx, 6), 0, px(ctx, 10));
@@ -281,7 +282,7 @@ final class NodeEditorDialog {
         form.addView(refsBox);
 
         Button btnAddRef = new Button(ctx, null, android.R.attr.borderlessButtonStyle);
-        btnAddRef.setText("Hanampy vakiteny");
+        btnAddRef.setText(R.string.node_editor_hanampy_vakiteny);
         // Même principe que pour le chant : la feuille s'ouvre par-dessus le
         // dialogue, donc on ferme l'éditeur, on choisit, on enregistre puis
         // on rouvre l'éditeur avec la lecture ajoutée.
@@ -457,7 +458,7 @@ final class NodeEditorDialog {
     // =========================================================
 
     private static int px(Context ctx, int dp) {
-        return (int) (dp * ctx.getResources().getDisplayMetrics().density);
+        return UiUtils.dp(ctx, dp);
     }
 
     private static LinearLayout.LayoutParams lpWrap() {

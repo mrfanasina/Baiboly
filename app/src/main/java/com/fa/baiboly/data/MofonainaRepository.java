@@ -38,7 +38,7 @@ public class MofonainaRepository {
     public MofonainaData get(String url) throws Exception {
 
         // =========================
-        // 🔥 1. CHECK CACHE
+        // 1. CHECK CACHE
         // =========================
         String cachedHtml = cache.getHtml();
         String cachedDate = cache.getDate();
@@ -49,7 +49,7 @@ public class MofonainaRepository {
         }
 
         // =========================
-        // 🌐 2. STEP 1 : HOME PAGE
+        // 2. STEP 1 : HOME PAGE
         // =========================
         Document homeDoc = Jsoup.connect(url)
                 .timeout(10000)
@@ -61,7 +61,7 @@ public class MofonainaRepository {
         String fullUrl = link.absUrl("href");
 
         // =========================
-        // 🌐 3. STEP 2 : ARTICLE PAGE
+        // 3. STEP 2 : ARTICLE PAGE
         // =========================
         Document articleDoc = Jsoup.connect(fullUrl)
                 .timeout(10000)
@@ -70,14 +70,14 @@ public class MofonainaRepository {
         MofonainaData data = scraper.scrape(articleDoc);
 
         // =========================
-        // 💾 4. CACHE
+        // 4. CACHE
         // =========================
         cache.save(articleDoc.outerHtml(), extractDate(articleDoc));
 
         return data;
     }
     // =========================
-    // 📅 EXTRACT DATE
+    // EXTRACT DATE
     // =========================
     private String extractDate(Document doc) {
 
@@ -90,7 +90,7 @@ public class MofonainaRepository {
     }
 
     // =========================
-    // 📅 CHECK TODAY
+    // CHECK TODAY
     // =========================
     private boolean isToday(String rawDate) {
 
@@ -149,7 +149,7 @@ public class MofonainaRepository {
         );
     }
     // =========================
-    // 📅 MONTH MAP
+    // MONTH MAP
     // =========================
 
     public MofonainaData getFromCache() throws Exception {

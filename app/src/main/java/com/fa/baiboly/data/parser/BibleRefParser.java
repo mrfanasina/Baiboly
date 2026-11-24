@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  *  - résolution d'un nom/acronyme de livre vers son numéro ("Jak" -> 59, JAMAIS Mpanjaka)
  *  - détection de références dans un texte libre (liens cliquables Mofonaina, chat IA...)
  *
- * ⚠️ Aucune dépendance Android ici : la classe est testable en JVM pure.
+ * Aucune dépendance Android ici : la classe est testable en JVM pure.
  */
 public final class BibleRefParser {
 

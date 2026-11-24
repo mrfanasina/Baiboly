@@ -9,6 +9,8 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +32,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
+import com.fa.baiboly.data.download.AppUpdateNotifier;
 import com.fa.baiboly.data.download.DownloadHistoryStore;
 import com.fa.baiboly.data.download.DownloadQueue;
 import com.fa.baiboly.data.download.ServerManifestClient;
@@ -90,6 +93,20 @@ public class DownloadCenterActivity extends AppCompatActivity
     /** Entrée dont l'APK est en cours d'enregistrement vers le dossier choisi. */
     private DownloadEntry pendingSaveEntry;
 
+    /** Suivi du téléchargement de l'APK : octets, total et minuteur. */
+    private long updateStartMs;
+    private long updateBytes;
+    private long updateTotal = -1;
+    private final Handler progressHandler = new Handler(Looper.getMainLooper());
+    private final Runnable progressTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!updateDownloading) return;
+            renderUpdateProgress();
+            progressHandler.postDelayed(this, 1000);
+        }
+    };
+
     /** Sélecteur de dossier : « Alaina » enregistre l'APK où l'utilisateur veut. */
     private final ActivityResultLauncher<String> saveApkLauncher =
             registerForActivityResult(
@@ -109,7 +126,7 @@ public class DownloadCenterActivity extends AppCompatActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
 
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.preferredRefreshRate = 120.0f;
@@ -215,18 +232,8 @@ public class DownloadCenterActivity extends AppCompatActivity
         }
         networkCallbackRegistered = false;
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs =
-                getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode",
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-        ColorManager.applyTheme(this);
-    }
-
     // =========================================================
-    // 📥 DONNÉES
+    // DONNÉES
     // =========================================================
     private void loadData() {
         if (loadingData) return;
@@ -315,7 +322,7 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     // =========================================================
-    // ⬆️ MISE À JOUR DE L'APP (carte en haut)
+    // MISE À JOUR DE L'APP (carte en haut)
     // =========================================================
 
     private void applyUpdateCard() {
@@ -328,18 +335,25 @@ public class DownloadCenterActivity extends AppCompatActivity
             return;
         }
         binding.cardUpdate.setVisibility(View.VISIBLE);
+        binding.textUpdateStatus.setText(R.string.download_center_update_available);
         if (appUpdate.getVersionName() != null
                 && !appUpdate.getVersionName().isEmpty()) {
-            binding.textUpdateVersion.setText("v" + appUpdate.getVersionName());
+            binding.textUpdateVersion.setText(getString(
+                    R.string.download_center_version_prefix, appUpdate.getVersionName()));
         } else if (appUpdate.getVersionCode() > 0) {
-            binding.textUpdateVersion.setText("v" + appUpdate.getVersionCode());
+            binding.textUpdateVersion.setText(getString(
+                    R.string.download_center_version_prefix,
+                    String.valueOf(appUpdate.getVersionCode())));
         } else {
             binding.textUpdateVersion.setText("");
         }
 
+        // Version installée explicitement comparée à la version stable publiée.
         String current = installedVersionName();
-        binding.textCurrentVersion.setText("Version : "
-                + (current.isEmpty() ? "?" : "v" + current));
+        binding.textCurrentVersion.setText(getString(
+                R.string.download_center_update_versions,
+                current.isEmpty() ? "?" : "v" + current,
+                AppUpdateNotifier.versionLabel(appUpdate)));
 
         StringBuilder desc = new StringBuilder();
         List<String> notes = appUpdate.getChangelog();
@@ -356,14 +370,16 @@ public class DownloadCenterActivity extends AppCompatActivity
 
         if (appUpdate.getSize() > 0) {
             binding.textUpdateSize.setVisibility(View.VISIBLE);
-            binding.textUpdateSize.setText("Habeny : " + formatBytes(appUpdate.getSize()));
+            binding.textUpdateSize.setText(
+                    getString(R.string.download_center_size,
+                            formatBytes(appUpdate.getSize())));
         } else {
             binding.textUpdateSize.setVisibility(View.GONE);
         }
         binding.btnUpdateNow.setEnabled(!updateDownloading);
-        binding.btnUpdateNow.setText("Havaozina");
+        binding.btnUpdateNow.setText(R.string.download_center_havaozina);
         binding.btnDownloadApk.setEnabled(!updateDownloading);
-        binding.btnDownloadApk.setText("Alaina");
+        binding.btnDownloadApk.setText(R.string.common_alaina);
     }
 
     private int installedVersionCode() {
@@ -389,24 +405,27 @@ public class DownloadCenterActivity extends AppCompatActivity
     /** Télécharge l'APK depuis le serveur puis lance l'installation. */
     private void installUpdate() {
         if (appUpdate == null) return;
-        updateDownloading = true;
         binding.btnUpdateNow.setEnabled(false);
-        binding.btnUpdateNow.setText("Miandry…");
+        binding.btnUpdateNow.setText(R.string.common_miandry_2);
         binding.btnDownloadApk.setEnabled(false);
+        beginUpdateProgress();
 
         final DownloadEntry entry = appUpdate;
         new Thread(() -> {
             File apk = null;
             String error = null;
             try {
-                apk = manifestClient.download(entry);
+                apk = manifestClient.download(entry,
+                        (received, total) -> runOnUiThread(
+                                () -> onUpdateProgress(received, total)),
+                        null);
             } catch (Exception e) {
                 error = e.getMessage();
             }
             final File result = apk;
             final String msg = error;
             runOnUiThread(() -> {
-                updateDownloading = false;
+                endUpdateProgress();
                 if (result != null && result.length() > 0) {
                     historyStore.record(entry, result);
                     // L'APK sera supprimé dès que la nouvelle version est
@@ -437,16 +456,19 @@ public class DownloadCenterActivity extends AppCompatActivity
         final DownloadEntry entry = pendingSaveEntry != null ? pendingSaveEntry : appUpdate;
         if (entry == null) return;
 
-        updateDownloading = true;
         binding.btnUpdateNow.setEnabled(false);
         binding.btnDownloadApk.setEnabled(false);
-        binding.btnDownloadApk.setText("Mahandry…");
+        binding.btnDownloadApk.setText(R.string.download_center_mahandry);
+        beginUpdateProgress();
 
         new Thread(() -> {
             File apk = null;
             String error = null;
             try {
-                apk = manifestClient.download(entry);
+                apk = manifestClient.download(entry,
+                        (received, total) -> runOnUiThread(
+                                () -> onUpdateProgress(received, total)),
+                        null);
                 java.io.InputStream in = new java.io.FileInputStream(apk);
                 java.io.OutputStream out = getContentResolver().openOutputStream(uri);
                 if (out == null) throw new Exception("Tsy afaka alaina");
@@ -462,7 +484,7 @@ public class DownloadCenterActivity extends AppCompatActivity
             final File result = apk;
             final String msg = error;
             runOnUiThread(() -> {
-                updateDownloading = false;
+                endUpdateProgress();
                 if (result != null && msg == null) {
                     historyStore.record(entry, result);
                     Toast.makeText(this,
@@ -477,6 +499,67 @@ public class DownloadCenterActivity extends AppCompatActivity
                 loadData();
             });
         }, "update-save").start();
+    }
+
+    // =========================================================
+    // PROGRESSION DE L'APK (barre, % et minuteur)
+    // =========================================================
+
+    /** Démarre la barre de progression et le minuteur du téléchargement. */
+    private void beginUpdateProgress() {
+        updateDownloading = true;
+        updateStartMs = System.currentTimeMillis();
+        updateBytes = 0;
+        updateTotal = appUpdate != null && appUpdate.getSize() > 0
+                ? appUpdate.getSize() : -1;
+        binding.layoutUpdateProgress.setVisibility(View.VISIBLE);
+        renderUpdateProgress();
+        progressHandler.removeCallbacks(progressTick);
+        progressHandler.postDelayed(progressTick, 1000);
+    }
+
+    /** Arrête la barre et le minuteur (succès, échec ou annulation). */
+    private void endUpdateProgress() {
+        updateDownloading = false;
+        progressHandler.removeCallbacks(progressTick);
+        binding.layoutUpdateProgress.setVisibility(View.GONE);
+    }
+
+    private void onUpdateProgress(long received, long total) {
+        updateBytes = received;
+        if (total > 0) updateTotal = total;
+        renderUpdateProgress();
+    }
+
+    /** Barre + « 45 % · 12.3 MB / 38.9 MB · 00:12 ». */
+    private void renderUpdateProgress() {
+        int percent = updateTotal > 0
+                ? (int) Math.max(0, Math.min(100, updateBytes * 100 / updateTotal))
+                : -1;
+        binding.barUpdateProgress.setIndeterminate(percent < 0);
+        if (percent >= 0) {
+            binding.barUpdateProgress.setProgressCompat(percent, true);
+        }
+
+        StringBuilder text = new StringBuilder(percent >= 0
+                ? getString(R.string.common_percent, percent)
+                : getString(R.string.download_center_starting));
+        if (updateBytes > 0) {
+            text.append(" · ").append(formatBytes(updateBytes));
+            if (updateTotal > 0) {
+                text.append(" / ").append(formatBytes(updateTotal));
+            }
+        }
+        text.append(" · ").append(formatElapsed(
+                System.currentTimeMillis() - updateStartMs));
+        binding.textUpdateProgress.setText(text.toString());
+    }
+
+    /** « 01:07 » : temps écoulé depuis le début du téléchargement. */
+    private static String formatElapsed(long millis) {
+        long seconds = Math.max(0, millis / 1000);
+        long minutes = seconds / 60;
+        return String.format(Locale.US, "%02d:%02d", minutes, seconds % 60);
     }
 
     private static String suggestedApkName(DownloadEntry entry) {
@@ -514,7 +597,7 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     // =========================================================
-    // 🧹 APK : suppression après installation
+    // APK : suppression après installation
     // =========================================================
     private void rememberApkForCleanup(File apk, int versionCode) {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -544,7 +627,7 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     // =========================================================
-    // ⬇️ SÉLECTION & TÉLÉCHARGEMENT GROUPÉ
+    // SÉLECTION & TÉLÉCHARGEMENT GROUPÉ
     // =========================================================
     private List<DownloadEntry> selectableEntries() {
         List<DownloadEntry> list = new ArrayList<>();
@@ -585,7 +668,7 @@ public class DownloadCenterActivity extends AppCompatActivity
             }
         }
         if (toDownload.isEmpty()) {
-            Toast.makeText(this, "Tsy misy rakitra azo alaina",
+            Toast.makeText(this, R.string.download_center_tsy_misy_rakitra_azo_alaina,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -594,7 +677,7 @@ public class DownloadCenterActivity extends AppCompatActivity
             if (historyStore.isDownloaded(e)) already++;
         }
         if (already == toDownload.size()) {
-            Toast.makeText(this, "Efa ao daholo ireo rakitra ireo",
+            Toast.makeText(this, R.string.download_center_efa_ao_daholo_ireo_rakitra_ireo,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -635,7 +718,8 @@ public class DownloadCenterActivity extends AppCompatActivity
         boolean empty = tasks.isEmpty();
         binding.textQueueEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         binding.recyclerQueue.setVisibility(empty ? View.GONE : View.VISIBLE);
-        binding.chipQueue.setText(queue.activeCount() + " mandeha");
+        binding.chipQueue.setText(
+                getString(R.string.download_center_running_count, queue.activeCount()));
 
         boolean hasFailed = false;
         for (DownloadQueue.Task task : tasks) {
@@ -654,11 +738,13 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     // =========================================================
-    // ✅ VOASINTONÀ
+    // VOASINTONÀ
     // =========================================================
     private void renderDownloaded() {
-        binding.chipRecent.setText(downloadedList.size() + " voasintona");
-        binding.chipDownloaded.setText(downloadedList.size() + " rakitra");
+        binding.chipRecent.setText(
+                getString(R.string.download_center_downloaded_count, downloadedList.size()));
+        binding.chipDownloaded.setText(
+                getString(R.string.download_center_files_count, downloadedList.size()));
         boolean empty = downloadedList.isEmpty();
         binding.textDownloadedEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         binding.recyclerDownloaded.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -669,7 +755,8 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     private void renderPlayback() {
-        binding.chipPlayback.setText(playbackList.size() + " feo");
+        binding.chipPlayback.setText(
+                getString(R.string.download_center_audio_count, playbackList.size()));
         boolean empty = playbackList.isEmpty();
         binding.textPlaybackEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         binding.recyclerPlayback.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -680,7 +767,7 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     // =========================================================
-    // ⬇️ MISY HISINTONA
+    // MISY HISINTONA
     // =========================================================
     private int countDownloads() {
         int count = 0;
@@ -700,13 +787,15 @@ public class DownloadCenterActivity extends AppCompatActivity
             binding.recyclerAvailable.getAdapter().notifyDataSetChanged();
         }
         int total = selectableEntries().size();
-        binding.textSelectedCount.setText(selectedUrls.size() + " / " + total + " voasafidy");
+        binding.textSelectedCount.setText(getString(
+                R.string.download_center_selected_count, selectedUrls.size(), total));
         binding.btnDownloadAll.setEnabled(total > 0);
     }
 
     private void updateAvailableSection(boolean fromServer) {
         int count = countDownloads();
-        binding.chipAvailable.setText(count + " misy hisintona");
+        binding.chipAvailable.setText(
+                getString(R.string.download_center_available_count, count));
         binding.textAvailableEmpty.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
         if (count == 0) {
             binding.textAvailableEmpty.setText(fromServer
@@ -714,12 +803,12 @@ public class DownloadCenterActivity extends AppCompatActivity
                     : "Tsy misy réseau : ny voasintona dia tehirizina.");
         }
         if (fromServer) {
-            binding.textServerState.setText("Misy");
+            binding.textServerState.setText(R.string.download_center_misy);
             binding.textServerState.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, R.color.success));
         } else {
             // Hors ligne : on ne supprime RIEN, on le dit simplement.
-            binding.textServerState.setText("Tsy misy réseau");
+            binding.textServerState.setText(R.string.download_center_tsy_misy_reseau);
             binding.textServerState.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, R.color.orange));
         }
@@ -781,10 +870,11 @@ public class DownloadCenterActivity extends AppCompatActivity
             String state;
             switch (task.state) {
                 case DownloadQueue.STATE_RUNNING:
-                    state = task.progress() >= 0
+                    state = (task.progress() >= 0
                             ? task.progress() + " %"
-                            : "Mandeha…";
-                    holder.btnPauseResume.setText("Ajanona");
+                            : "Mandeha…")
+                            + " · " + formatElapsed(task.elapsedMillis());
+                    holder.btnPauseResume.setText(R.string.download_center_ajanona);
                     holder.bar.setIndeterminate(task.total <= 0);
                     if (task.total > 0) {
                         holder.bar.setProgressCompat(task.progress(), true);
@@ -792,31 +882,31 @@ public class DownloadCenterActivity extends AppCompatActivity
                     break;
                 case DownloadQueue.STATE_QUEUED:
                     state = "Miandry…";
-                    holder.btnPauseResume.setText("Ajanona");
+                    holder.btnPauseResume.setText(R.string.download_center_ajanona);
                     holder.bar.setIndeterminate(true);
                     break;
                 case DownloadQueue.STATE_PAUSED:
                     state = "Najanona";
-                    holder.btnPauseResume.setText("Tohizo");
+                    holder.btnPauseResume.setText(R.string.download_center_tohizo);
                     holder.bar.setIndeterminate(false);
                     holder.bar.setProgressCompat(
                             Math.max(0, task.progress()), false);
                     break;
                 case DownloadQueue.STATE_FAILED:
                     state = "Tsy nety" + (task.error == null ? "" : " : " + task.error);
-                    holder.btnPauseResume.setText("Haverina");
+                    holder.btnPauseResume.setText(R.string.download_center_haverina);
                     holder.bar.setIndeterminate(false);
                     holder.bar.setProgressCompat(
                             Math.max(0, task.progress()), false);
                     break;
                 case DownloadQueue.STATE_CANCELLED:
                     state = "Nofoanana";
-                    holder.btnPauseResume.setText("Haverina");
+                    holder.btnPauseResume.setText(R.string.download_center_haverina);
                     holder.bar.setIndeterminate(false);
                     break;
                 default:
                     state = "Vita";
-                    holder.btnPauseResume.setText("Ajanona");
+                    holder.btnPauseResume.setText(R.string.download_center_ajanona);
                     holder.bar.setIndeterminate(false);
                     break;
             }
@@ -824,10 +914,12 @@ public class DownloadCenterActivity extends AppCompatActivity
             String size = task.total > 0
                     ? formatBytes(task.bytes) + " / " + formatBytes(task.total)
                     : formatBytes(task.bytes);
-            holder.textProgressSub.setText(state + " · " + size);
+            holder.textProgressSub.setText(
+                    holder.itemView.getContext().getString(
+                            R.string.download_center_state_size, state, size));
             holder.textPercent.setText(
                     task.state == DownloadQueue.STATE_RUNNING && task.total > 0
-                            ? task.progress() + " %" : "");
+                            ? getString(R.string.common_percent, task.progress()) : "");
 
             holder.btnPauseResume.setOnClickListener(v -> {
                 if (task.state == DownloadQueue.STATE_RUNNING
@@ -893,7 +985,7 @@ public class DownloadCenterActivity extends AppCompatActivity
 
             if (entry.isImported()) {
                 // Importé dans la base : conservé pour toujours.
-                holder.textStatus.setText("Ao amin'ny base");
+                holder.textStatus.setText(R.string.download_center_ao_amin_ny_base);
                 holder.textStatus.setTextColor(
                         androidx.core.content.ContextCompat.getColor(
                                 DownloadCenterActivity.this, R.color.success));
@@ -932,19 +1024,20 @@ public class DownloadCenterActivity extends AppCompatActivity
 
     private void confirmDelete(DownloadEntry entry) {
         new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Hamafa ?")
-                .setMessage(entry.getTitle() + "\n\nHo voafafa ny rakitra voasintona.")
-                .setPositiveButton("Hamafa", (d, w) -> {
+                .setTitle(R.string.common_hamafa_2)
+                .setMessage(getString(R.string.download_center_delete_message,
+                        entry.getTitle()))
+                .setPositiveButton(R.string.common_hamafa, (d, w) -> {
                     if (historyStore.deleteByUrl(entry.getUrl(), true)) {
                         downloadedList = historyStore.getAll();
                         renderDownloaded();
                         refreshMemoryInfo();
-                        Toast.makeText(this, "Voafafa", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.common_voafafa, Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(this, "Tsy voafafa", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.common_tsy_voafafa, Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Tsia", null)
+                .setNegativeButton(R.string.common_tsia, null)
                 .show();
     }
 
@@ -973,7 +1066,7 @@ public class DownloadCenterActivity extends AppCompatActivity
             holder.textSubtitle.setText(pb.getCategory().toUpperCase(Locale.US)
                     + " " + pb.getNumber() + " · "
                     + (pb.getLabel() == null ? "Serveur" : pb.getLabel()));
-            holder.textStatus.setText("Feo");
+            holder.textStatus.setText(R.string.download_center_feo);
             holder.textStatus.setTextColor(
                     androidx.core.content.ContextCompat.getColor(
                             DownloadCenterActivity.this, R.color.secondary_text));
@@ -984,7 +1077,7 @@ public class DownloadCenterActivity extends AppCompatActivity
                     renderPlayback();
                     refreshMemoryInfo();
                     Toast.makeText(DownloadCenterActivity.this,
-                            "Voafafa ny feo", Toast.LENGTH_SHORT).show();
+                            R.string.download_center_voafafa_ny_feo, Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -1052,10 +1145,6 @@ public class DownloadCenterActivity extends AppCompatActivity
                     || "apk".equals(entry.getType());
             if (version != null && !version.isEmpty()) {
                 label = "v" + version;
-                if (isApk) {
-                    String status = versionStatus(version);
-                    if (!status.isEmpty()) label += " · " + status;
-                }
             } else if (entry.getVersionCode() > 0) {
                 label = "v" + entry.getVersionCode();
             }
@@ -1077,30 +1166,67 @@ public class DownloadCenterActivity extends AppCompatActivity
             holder.checkItem.setVisibility(selectable ? View.VISIBLE : View.GONE);
             boolean imported = historyStore.isImported(url);
             boolean done = historyStore.isDownloaded(entry);
-            holder.btnDownload.setText(imported ? "Havaozina"
-                    : done ? "Maka indray" : "Alaina");
+
+            // Téléchargement en cours pour cette ligne : barre + % + minuteur.
+            DownloadQueue.Task task = activeTaskFor(url);
+            if (task != null) {
+                bindItemProgress(holder, task);
+            } else {
+                holder.layoutProgress.setVisibility(View.GONE);
+                holder.btnDownload.setEnabled(true);
+                holder.btnDownload.setText(imported
+                        ? R.string.download_center_havaozina
+                        : done ? R.string.download_center_redownload
+                        : R.string.common_alaina);
+
+                if (isApk) {
+                    // APK du catalogue : version actuelle / stable / beta.
+                    String status = apkVersionStatus(entry);
+                    int cmp = apkVersionCmp(entry);
+                    holder.textState.setText(status);
+                    holder.textState.setTextColor(cmp > 0 || cmp == -2
+                            ? MaterialColors.getColor(holder.itemView,
+                            androidx.appcompat.R.attr.colorPrimary)
+                            : ContextCompat.getColor(DownloadCenterActivity.this,
+                            cmp == 0 ? R.color.success : R.color.orange));
+                    holder.textState.setVisibility(
+                            status.isEmpty() ? View.GONE : View.VISIBLE);
+                } else if (imported) {
+                    holder.textState.setText(R.string.download_center_ao_amin_ny_base_tsy_voafafa);
+                    holder.textState.setTextColor(
+                            ContextCompat.getColor(DownloadCenterActivity.this,
+                                    R.color.success));
+                    holder.textState.setVisibility(View.VISIBLE);
+                } else if (done) {
+                    holder.textState.setText(R.string.download_center_efa_voasintona);
+                    holder.textState.setTextColor(
+                            ContextCompat.getColor(DownloadCenterActivity.this,
+                                    R.color.secondary_text));
+                    holder.textState.setVisibility(View.VISIBLE);
+                } else {
+                    holder.textState.setVisibility(View.GONE);
+                }
+            }
+
             holder.btnDownload.setOnClickListener(v -> {
+                DownloadQueue.Task running = activeTaskFor(url);
+                if (running != null) {
+                    if (running.state == DownloadQueue.STATE_PAUSED
+                            || running.state == DownloadQueue.STATE_FAILED) {
+                        queue.resume(url);
+                        renderQueue();
+                    }
+                    return;
+                }
+                if (isApk) {
+                    confirmApkDownload(entry);
+                    return;
+                }
                 List<DownloadEntry> one = new ArrayList<>();
                 one.add(entry);
                 queue.enqueue(one, true);
                 renderQueue();
             });
-
-            if (imported) {
-                holder.textState.setText("Ao amin'ny base · tsy voafafa");
-                holder.textState.setTextColor(
-                        ContextCompat.getColor(DownloadCenterActivity.this,
-                                R.color.success));
-                holder.textState.setVisibility(View.VISIBLE);
-            } else if (done) {
-                holder.textState.setText("Efa voasintona");
-                holder.textState.setTextColor(
-                        ContextCompat.getColor(DownloadCenterActivity.this,
-                                R.color.secondary_text));
-                holder.textState.setVisibility(View.VISIBLE);
-            } else {
-                holder.textState.setVisibility(View.GONE);
-            }
 
             boolean selected = url != null && selectedUrls.contains(url);
             MaterialCardView card = (MaterialCardView) holder.itemView;
@@ -1135,8 +1261,11 @@ public class DownloadCenterActivity extends AppCompatActivity
         class VH extends RecyclerView.ViewHolder {
             ImageView itemIcon;
             TextView textTitle, textVersion, textSubtitle, textMeta, textState;
+            TextView textItemPercent;
+            View layoutProgress;
             CheckBox checkItem;
             com.google.android.material.button.MaterialButton btnDownload;
+            com.google.android.material.progressindicator.LinearProgressIndicator barProgress;
 
             VH(View view) {
                 super(view);
@@ -1146,8 +1275,11 @@ public class DownloadCenterActivity extends AppCompatActivity
                 textSubtitle = view.findViewById(R.id.textSubtitle);
                 textMeta = view.findViewById(R.id.textMeta);
                 textState = view.findViewById(R.id.textState);
+                textItemPercent = view.findViewById(R.id.textItemPercent);
+                layoutProgress = view.findViewById(R.id.layoutItemProgress);
                 checkItem = view.findViewById(R.id.checkItem);
                 btnDownload = view.findViewById(R.id.btnDownload);
+                barProgress = view.findViewById(R.id.barItemProgress);
             }
         }
 
@@ -1161,17 +1293,148 @@ public class DownloadCenterActivity extends AppCompatActivity
         }
     }
 
+    /** Tâche encore visible dans la file pour cette URL (null sinon). */
+    private DownloadQueue.Task activeTaskFor(String url) {
+        if (url == null) return null;
+        for (DownloadQueue.Task task : queue.getActiveTasks()) {
+            if (url.equals(task.url)) return task;
+        }
+        return null;
+    }
+
     /**
-     * « Actuel » si c'est la version installée, « Ancienne » si elle est
-     * plus ancienne, « Vaovao » si elle est plus récente.
+     * Barre de progression de la ligne : « Manomboka… », pourcentage,
+     * octets reçus et minuteur.
      */
-    private String versionStatus(String version) {
-        if (version == null || version.isEmpty()) return "";
+    private void bindItemProgress(AvailableAdapter.VH holder, DownloadQueue.Task task) {
+        holder.layoutProgress.setVisibility(View.VISIBLE);
+        int percent = task.progress();
+        boolean waiting = task.state == DownloadQueue.STATE_QUEUED;
+        holder.barProgress.setIndeterminate(waiting || task.total <= 0);
+        if (task.total > 0) {
+            holder.barProgress.setProgressCompat(Math.max(0, percent), true);
+        }
+
+        StringBuilder state = new StringBuilder();
+        switch (task.state) {
+            case DownloadQueue.STATE_RUNNING:
+                state.append(percent >= 0
+                        ? getString(R.string.common_percent, percent)
+                        : getString(R.string.download_center_starting));
+                break;
+            case DownloadQueue.STATE_QUEUED:
+                state.append(getString(R.string.download_center_waiting));
+                break;
+            case DownloadQueue.STATE_PAUSED:
+                state.append(getString(R.string.download_progress_ajanona));
+                if (percent >= 0) {
+                    state.append(" · ").append(getString(R.string.common_percent, percent));
+                }
+                break;
+            default:
+                state.append(getString(R.string.download_center_haverina));
+                break;
+        }
+        if (task.bytes > 0) {
+            state.append(" · ").append(task.total > 0
+                    ? formatBytes(task.bytes) + " / " + formatBytes(task.total)
+                    : formatBytes(task.bytes));
+        }
+        if (task.state == DownloadQueue.STATE_RUNNING) {
+            state.append(" · ").append(formatElapsed(task.elapsedMillis()));
+        }
+        holder.textState.setText(state.toString());
+        holder.textState.setTextColor(ContextCompat.getColor(
+                DownloadCenterActivity.this, R.color.secondary_text));
+        holder.textState.setVisibility(View.VISIBLE);
+
+        holder.textItemPercent.setText(percent >= 0
+                ? getString(R.string.common_percent, percent) : "");
+
+        boolean canResume = task.state == DownloadQueue.STATE_PAUSED
+                || task.state == DownloadQueue.STATE_FAILED;
+        holder.btnDownload.setEnabled(canResume);
+        if (task.state == DownloadQueue.STATE_PAUSED) {
+            holder.btnDownload.setText(R.string.download_center_tohizo);
+        } else if (task.state == DownloadQueue.STATE_FAILED) {
+            holder.btnDownload.setText(R.string.download_center_haverina);
+        } else if (task.state == DownloadQueue.STATE_QUEUED) {
+            holder.btnDownload.setText(R.string.common_miandry_2);
+        } else {
+            holder.btnDownload.setText(percent >= 0
+                    ? getString(R.string.common_percent, percent)
+                    : getString(R.string.download_center_starting));
+        }
+    }
+
+    /**
+     * APK du catalogue : avertit si la version téléchargée est identique ou
+     * plus ancienne que celle déjà installée, puis lance le téléchargement.
+     */
+    private void confirmApkDownload(DownloadEntry entry) {
+        String version = entry.getVersionName();
         String current = installedVersionName();
-        if (current.isEmpty()) return "";
-        int cmp = DownloadEntry.compareVersions(version, current);
-        if (cmp == 0) return "Mitovy";
-        return cmp < 0 ? "Taloha" : "Vaovao";
+        int cmp = apkVersionCmp(entry);
+
+        if (version == null || version.isEmpty() || current.isEmpty() || cmp > 0) {
+            // Version plus récente (ou indéterminée) : téléchargement direct.
+            queue.enqueue(java.util.Collections.singletonList(entry), true);
+            renderQueue();
+            return;
+        }
+
+        boolean same = cmp == 0;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(same ? R.string.download_center_apk_same_title
+                        : R.string.download_center_apk_older_title)
+                .setMessage(same
+                        ? getString(R.string.download_center_apk_same_message,
+                        entry.getTitle(), "v" + version)
+                        : getString(R.string.download_center_apk_older_message,
+                        entry.getTitle(), "v" + version, "v" + current))
+                .setPositiveButton(R.string.download_center_apk_download,
+                        (d, w) -> {
+                            queue.enqueue(java.util.Collections.singletonList(entry), true);
+                            renderQueue();
+                        })
+                .setNegativeButton(R.string.common_tsia, null)
+                .show();
+    }
+
+    /**
+     * Statut d'une version d'APK du catalogue : version actuelle (identique
+     * à la stable), version stable plus récente, ou version beta/debug
+     * lorsque la version installée la dépasse.
+     */
+    private String apkVersionStatus(DownloadEntry entry) {
+        String version = entry.getVersionName();
+        if (version == null || version.isEmpty()) return "";
+        String published = "v" + version;
+        int cmp = apkVersionCmp(entry);
+        boolean testBuild = entry.hasStatus("beta") || entry.hasStatus("debug");
+
+        if (cmp == -2) {
+            return getString(R.string.download_center_version_new_stable, published);
+        }
+        if (cmp > 0) {
+            return getString(R.string.download_center_version_new_stable, published);
+        }
+        if (cmp == 0 && !testBuild) {
+            return getString(R.string.download_center_version_current_stable);
+        }
+        return getString(R.string.download_center_version_beta_stable, published);
+    }
+
+    /**
+     * Compare la version publiée à la version installée : négatif si la
+     * version publiée est plus ancienne, 0 si identique, positif si elle est
+     * plus récente, -2 si elle est inconnue.
+     */
+    private int apkVersionCmp(DownloadEntry entry) {
+        String version = entry.getVersionName();
+        String current = installedVersionName();
+        if (version == null || version.isEmpty() || current.isEmpty()) return -2;
+        return DownloadEntry.compareVersions(version, current);
     }
 
     /** "38.0 MB · 24 Nov 2026" (morceaux disponibles seulement). */
@@ -1202,7 +1465,7 @@ public class DownloadCenterActivity extends AppCompatActivity
     }
 
     // =========================================================
-    // 🚀 OUVERTURE DEPUIS N'IMPORTE QUELLE PARTIE DE L'APP
+    // OUVERTURE DEPUIS N'IMPORTE QUELLE PARTIE DE L'APP
     // =========================================================
     public static void open(Context context) {
         context.startActivity(new Intent(context, DownloadCenterActivity.class));

@@ -46,10 +46,10 @@ public class BaibolyFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // ✅ Afficher skeleton immédiatement (perception de chargement)
+        // Afficher skeleton immédiatement (perception de chargement)
         startSkeleton();
 
-        // 🔎 Champ de référence : même verre flouté que les cartes.
+        // Champ de référence : même verre flouté que les cartes.
         // Posté : la photo de fond de l'écran est posée sur la racine juste
         // avant, et la vue doit déjà avoir sa taille pour aligner le flou.
         view.post(() -> {
@@ -59,17 +59,17 @@ public class BaibolyFragment extends Fragment {
             }
         });
 
-        // 🔍 Configuration du bouton "Check" (endIcon) du TextInputLayout
+        // Configuration du bouton "Check" (endIcon) du TextInputLayout
         binding.layoutInput.setEndIconOnClickListener(v -> {
             String reference = binding.inputReference.getText().toString().trim();
             if (!reference.isEmpty()) {
                 lancerLectureDirecte(reference);
             } else {
-                binding.layoutInput.setError("Soraty ny andininy (ohatra: Gen 1:1)");
+                binding.layoutInput.setError(getString(R.string.baiboly_error_reference));
             }
         });
 
-        // ⌨️ Lancer aussi la recherche avec la touche "Entrée" du clavier
+        // ⌨ Lancer aussi la recherche avec la touche "Entrée" du clavier
         binding.inputReference.setOnEditorActionListener((v, actionId, event) -> {
             String reference = binding.inputReference.getText().toString().trim();
             if (!reference.isEmpty()) {
@@ -78,7 +78,7 @@ public class BaibolyFragment extends Fragment {
             return true;
         });
 
-        // 📚 Charger les livres
+        // Charger les livres
         loadBooks();
     }
 
@@ -107,7 +107,7 @@ public class BaibolyFragment extends Fragment {
 
     private void loadBooks() {
         executor.execute(() -> {
-            // 📚 Chargement en background
+            // Chargement en background
             List<Book> oldTestament = bibleService.getBooks("AT", "mg");
             List<Book> newTestament = bibleService.getBooks("NT", "mg");
 
@@ -117,21 +117,21 @@ public class BaibolyFragment extends Fragment {
                 // Masque le skeleton : les vraies listes prennent le relais
                 stopSkeleton();
 
-                // 🎯 Adapters
+                // Adapters
                 BookAdapter oldAdapter = new BookAdapter(oldTestament, this::onBookSelected);
                 BookAdapter newAdapter = new BookAdapter(newTestament, this::onBookSelected);
 
-                // 📱 UI OLD TESTAMENT (Scroll indépendant géré par le layout XML sans NestedScrollView)
+                // UI OLD TESTAMENT (Scroll indépendant géré par le layout XML sans NestedScrollView)
                 binding.recyclerOld.setLayoutManager(new GridLayoutManager(requireContext(), 1));
                 binding.recyclerOld.setAdapter(oldAdapter);
                 binding.recyclerOld.setHasFixedSize(true);
 
-                // 📱 UI NEW TESTAMENT
+                // UI NEW TESTAMENT
                 binding.recyclerNew.setLayoutManager(new GridLayoutManager(requireContext(), 1));
                 binding.recyclerNew.setAdapter(newAdapter);
                 binding.recyclerNew.setHasFixedSize(true);
 
-                // ✅ Cacher loader
+                // Cacher loader
                 binding.progressBar.setVisibility(View.GONE);
             });
         });
@@ -144,7 +144,7 @@ public class BaibolyFragment extends Fragment {
         // Optionnel : masquer l'erreur si elle était affichée
         binding.layoutInput.setError(null);
 
-        // 🚀 Lancement de l'Activity comme demandé
+        // Lancement de l'Activity comme demandé
         Intent intent = new Intent(requireContext(), VersesActivity.class);
         intent.putExtra("reading", reference); // On passe la chaîne saisie (ex: "Gen 1:1")
         startActivity(intent);

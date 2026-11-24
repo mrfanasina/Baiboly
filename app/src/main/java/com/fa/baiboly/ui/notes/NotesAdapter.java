@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 🗒️ Liste des notes : bandeau couleur, référence de la lecture, titre
+ * Liste des notes : bandeau couleur, référence de la lecture, titre
  * + extrait, horodatage, épinglage. Tap = éditer, tap long = menu.
  */
 public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.VH> {
@@ -70,10 +70,11 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.VH> {
             return true;
         });
 
-        // 🎨 Bandeau couleur (défaut gris si null)
+        // Bandeau couleur (défaut gris si null)
         try {
             int argb = n.color == null
-                    ? 0xFF808080 : Color.parseColor(n.color);
+                    ? ContextCompat.getColor(h.itemView.getContext(), R.color.note_bar_default)
+                    : Color.parseColor(n.color);
             h.colorBar.getBackground().setTint(argb);
         } catch (Exception ignored) {
         }
@@ -84,7 +85,9 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.VH> {
 
         String[] ts = com.fa.baiboly.data.notes.richtext.RichTextCodec
                 .titleAndSnippet(n.bodyJson, n.isAttachable());
-        h.textNoteTitle.setText(ts[0].isEmpty() ? "Fanamarihana" : ts[0]);
+        h.textNoteTitle.setText(ts[0].isEmpty()
+                ? h.itemView.getContext().getString(R.string.notes_default_title)
+                : ts[0]);
         h.textNoteSnippet.setText(ts[1]);
         h.textNoteSnippet.setVisibility(ts[1].isEmpty() ? View.GONE : View.VISIBLE);
 
@@ -99,7 +102,8 @@ public class NotesAdapter extends RecyclerView.Adapter<NotesAdapter.VH> {
 
     class VH extends RecyclerView.ViewHolder {
         View colorBar;
-        TextView textNoteRef, textNoteTitle, textNoteSnippet, textNoteDate, textNotePin;
+        TextView textNoteRef, textNoteTitle, textNoteSnippet, textNoteDate;
+        View textNotePin;
 
         VH(@NonNull View v) {
             super(v);

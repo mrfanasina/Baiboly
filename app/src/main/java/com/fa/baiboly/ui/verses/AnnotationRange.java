@@ -1,5 +1,6 @@
 package com.fa.baiboly.ui.verses;
 
+/** Plage de caractères d'un mot annoté dans un verset. */
 public class AnnotationRange {
 
     public int start;

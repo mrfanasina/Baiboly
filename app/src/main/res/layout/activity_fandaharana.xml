@@ -22,7 +22,7 @@
                 android:id="@+id/toolbarTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Fandaharana"
+                android:text="@string/common_fandaharana"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_gravity="center_vertical" />
@@ -59,7 +59,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tsy mbola misy fandaharana"
+            android:text="@string/fandaharana_tsy_mbola_misy_fandaharana"
             android:textSize="16sp"
             android:textColor="@color/muted"
             android:textAlignment="center" />
@@ -67,7 +67,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tsindrio + hampiditra vaovao"
+            android:text="@string/fandaharana_tsindrio_hampiditra_vaovao"
             android:textSize="14sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp" />
@@ -90,7 +90,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="end|bottom"
         android:layout_margin="16dp"
-        android:text="Hampiditra vaovao"
+        android:text="@string/fandaharana_hampiditra_vaovao"
         android:textAllCaps="false"
         app:icon="@drawable/ic_add"
         app:backgroundTint="?attr/colorPrimary"

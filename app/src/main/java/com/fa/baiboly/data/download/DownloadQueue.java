@@ -46,6 +46,10 @@ public final class DownloadQueue {
         public long bytes;
         public long total = -1;
         public String error;
+        /** Temps de téléchargement déjà écoulé (hors pause), en ms. */
+        public long elapsedMs;
+        /** Début du segment en cours, 0 pendant une pause. */
+        public long segmentStart;
 
         Task(DownloadEntry entry) {
             this.entry = entry;
@@ -61,6 +65,13 @@ public final class DownloadQueue {
 
         public boolean isActive() {
             return state == STATE_QUEUED || state == STATE_RUNNING;
+        }
+
+        /** Temps total de téléchargement, pauses exclues. */
+        public long elapsedMillis() {
+            long total = elapsedMs;
+            if (segmentStart > 0) total += System.currentTimeMillis() - segmentStart;
+            return Math.max(0, total);
         }
     }
 
@@ -227,6 +238,7 @@ public final class DownloadQueue {
                 Signal s = signals.get(url);
                 if (s != null) s.cancelled = true;
                 t.state = STATE_PAUSED;
+                freezeTimer(t);
             } else if (t.state == STATE_QUEUED) {
                 t.state = STATE_PAUSED;
             } else {
@@ -262,6 +274,8 @@ public final class DownloadQueue {
             t.state = STATE_CANCELLED;
             t.bytes = 0;
             t.total = -1;
+            t.elapsedMs = 0;
+            t.segmentStart = 0;
             deletePart(t.entry);
             persist();
         }
@@ -318,6 +332,7 @@ public final class DownloadQueue {
                 if (running >= MAX_CONCURRENT) break;
                 if (t.state != STATE_QUEUED) continue;
                 t.state = STATE_RUNNING;
+                if (t.segmentStart <= 0) t.segmentStart = System.currentTimeMillis();
                 running++;
                 toStart.add(t);
             }
@@ -386,6 +401,13 @@ public final class DownloadQueue {
         }
         postNotify();
         schedule();
+    }
+
+    /** Arrête le minuteur pendant une pause (le temps déjà couru est gardé). */
+    private static void freezeTimer(Task task) {
+        if (task.segmentStart <= 0) return;
+        task.elapsedMs += System.currentTimeMillis() - task.segmentStart;
+        task.segmentStart = 0;
     }
 
     private void deletePart(DownloadEntry entry) {

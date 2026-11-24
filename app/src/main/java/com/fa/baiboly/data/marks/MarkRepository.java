@@ -5,6 +5,10 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
+/**
+ * CRUD des marques de versets : ajout/remplacement d'un surlignage ou d'un
+ * favori, suppression et lectures par chapitre ou pour toute la Bible.
+ */
 public class MarkRepository {
 
     private final MarkDbHelper dbHelper;

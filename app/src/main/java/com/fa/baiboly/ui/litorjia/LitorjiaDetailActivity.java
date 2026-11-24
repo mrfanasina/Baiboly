@@ -87,7 +87,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_litorjia_detail);
 
@@ -111,7 +111,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
         String id = getIntent().getStringExtra(EXTRA_PROGRAM_ID);
         program = repo.getProgram(id);
         if (program == null || program.root == null) {
-            Toast.makeText(this, "Fandaharana tsy hita", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.litorjia_detail_fandaharana_tsy_hita, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -248,7 +248,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
                 adapter.setEditMode(editMode);
                 repo.saveTree(program, root);
                 refreshHeader();
-                Toast.makeText(this, "Niova", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.litorjia_detail_niova, Toast.LENGTH_SHORT).show();
             }
         } catch (Exception ignored) {}
     }
@@ -284,7 +284,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
                 node.title = song.getTitle();
             }
             commit();
-            Toast.makeText(this, "Hira nosoloina", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.litorjia_detail_hira_nosoloina, Toast.LENGTH_SHORT).show();
         }, node.hymnBook(), node.hymnNumber())
                 .show(getSupportFragmentManager(), "lit_song_picker");
     }
@@ -305,7 +305,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
             node.payload = NodePayloadParser.biblePayload(refs);
             if (node.title == null || node.title.trim().isEmpty()) node.title = title;
             commit();
-            Toast.makeText(this, "Vakiteny nosoloina", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.litorjia_detail_vakiteny_nosoloina, Toast.LENGTH_SHORT).show();
         }).show(getSupportFragmentManager(), "lit_bible_picker");
     }
 
@@ -733,13 +733,13 @@ public class LitorjiaDetailActivity extends AppCompatActivity
                 .setMessage(kids > 0
                         ? getString(R.string.lit_delete_node_children, kids)
                         : getString(R.string.lit_delete_node_msg))
-                .setPositiveButton("Eny", (d, w) -> {
+                .setPositiveButton(R.string.common_eny, (d, w) -> {
                     pushUndoState();
                     ProgramNode parent = parentOf(n);
                     parent.children.remove(n);
                     commit();
                 })
-                .setNegativeButton("Tsia", null)
+                .setNegativeButton(R.string.common_tsia, null)
                 .show();
     }
 
@@ -887,7 +887,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
             input.setText(program.title);
             new AlertDialog.Builder(this)
                     .setView(v)
-                    .setPositiveButton("Eny", (d, w) -> {
+                    .setPositiveButton(R.string.common_eny, (d, w) -> {
                         String t = input.getText().toString().trim();
                         if (!t.isEmpty()) {
                             repo.renameProgram(program.id, t, null);
@@ -896,7 +896,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
                             refreshHeader();
                         }
                     })
-                    .setNegativeButton("Foana", null)
+                    .setNegativeButton(R.string.litorjia_detail_foana, null)
                     .show();
             return true;
         }
@@ -928,13 +928,13 @@ public class LitorjiaDetailActivity extends AppCompatActivity
             new AlertDialog.Builder(this)
                     .setTitle(R.string.lit_delete_title)
                     .setMessage(R.string.lit_delete_message)
-                    .setPositiveButton("Eny", (d, w) -> {
+                    .setPositiveButton(R.string.common_eny, (d, w) -> {
                         repo.deleteProgram(program.id);
                         Toast.makeText(this, getString(R.string.lit_delete_done),
                                 Toast.LENGTH_SHORT).show();
                         finish();
                     })
-                    .setNegativeButton("Tsia", null)
+                    .setNegativeButton(R.string.common_tsia, null)
                     .show();
             return true;
         }
@@ -1009,7 +1009,8 @@ public class LitorjiaDetailActivity extends AppCompatActivity
             if (json == null || json.isEmpty()) return;
             LitorjiaJsonService.Report r = LitorjiaJsonService.parse(json, repo);
             if (!r.ok || r.root == null) {
-                Toast.makeText(this, r.error == null ? "Erreur" : r.error,
+                Toast.makeText(this,
+                        r.error == null ? getString(R.string.common_error) : r.error,
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -1026,11 +1027,4 @@ public class LitorjiaDetailActivity extends AppCompatActivity
     // =========================================================
     // Thème
     // =========================================================
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-        ColorManager.applyTheme(this);
-    }
 }

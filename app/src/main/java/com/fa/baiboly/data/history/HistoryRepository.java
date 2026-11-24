@@ -10,7 +10,12 @@ import com.fa.baiboly.data.DatabaseHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-public class    HistoryRepository {
+/**
+ * Accès à la table "history" : chaque lecture ouverte est enregistrée une
+ * seule fois (clé unique sur "reading") puis remontée de la plus récente
+ * à la plus ancienne.
+ */
+public class HistoryRepository {
 
     private final DatabaseHelper dbHelper;
 
@@ -42,13 +47,15 @@ public class    HistoryRepository {
                 null
         );
 
-        if (cursor.moveToFirst()) {
-            do {
-                list.add(cursor.getString(0));
-            } while (cursor.moveToNext());
+        try {
+            if (cursor.moveToFirst()) {
+                do {
+                    list.add(cursor.getString(0));
+                } while (cursor.moveToNext());
+            }
+        } finally {
+            cursor.close();
         }
-
-        cursor.close();
         return list;
     }
 }

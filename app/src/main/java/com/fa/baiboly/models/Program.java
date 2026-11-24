@@ -3,6 +3,7 @@ package com.fa.baiboly.models;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Programme de lecture (fandaharana) : nom, date de création et items. */
 public class Program {
     private long id;
     private String name;

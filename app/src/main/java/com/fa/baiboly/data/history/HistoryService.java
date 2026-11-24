@@ -19,7 +19,7 @@
             dbHelper = new DatabaseHelper(context);
         }
 
-        // ➕ Ajouter
+        // Ajouter
         public void addHistory(String reading, String type) {
             SQLiteDatabase db = dbHelper.getWritableDatabase();
 
@@ -35,7 +35,7 @@
             );
         }
 
-        // 📤 Récupérer tout
+        // Récupérer tout
         public List<History> getAllHistory() {
             List<History> list = new ArrayList<>();
             SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -81,7 +81,7 @@
             return list;
         }
 
-        // 🗑️ Supprimer par IDs
+        // Supprimer par IDs
         public void deleteHistoryByIds(List<Integer> ids) {
             if (ids == null || ids.isEmpty()) return;
             SQLiteDatabase db = dbHelper.getWritableDatabase();

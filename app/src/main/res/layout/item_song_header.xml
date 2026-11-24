@@ -18,13 +18,13 @@
         android:paddingVertical="14dp"
         android:clickable="true"
         android:focusable="true"
-        android:contentDescription="Safidy hira">
+        android:contentDescription="@string/song_header_safidy_hira">
 
         <TextView
             android:id="@+id/headerCategory"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Fihirana"
+            android:text="@string/song_header_fihirana"
             android:paddingStart="16dp"
             android:textSize="24sp"
             android:textStyle="bold"

@@ -33,7 +33,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_event"
-                app:tint="#FFFFFF" />
+                app:tint="@color/white" />
         </FrameLayout>
 
         <LinearLayout
@@ -74,7 +74,7 @@
                 android:paddingVertical="2dp"
                 android:background="@drawable/bg_badge_chant"
                 android:textSize="12sp"
-                android:textColor="#EF6C00"
+                android:textColor="@color/badge_todo_text"
                 android:visibility="gone"
                 tools:text="3 azo fenoina" />
         </LinearLayout>
@@ -86,6 +86,6 @@
             android:layout_marginStart="8dp"
             android:src="@drawable/ic_close"
             app:tint="?attr/colorOnSurfaceVariant"
-            android:contentDescription="Hofafy" />
+            android:contentDescription="@string/litorjia_program_hofafy" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

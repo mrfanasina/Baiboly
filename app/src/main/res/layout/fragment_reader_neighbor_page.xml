@@ -21,7 +21,7 @@
             android:id="@+id/neighborLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Manaraka"
+            android:text="@string/common_manaraka"
             android:textSize="13sp"
             android:letterSpacing="0.12"
             android:textAllCaps="true"
@@ -72,7 +72,7 @@
             android:rotation="180"
             android:src="@drawable/ic_arrow_back"
             app:tint="?attr/colorPrimary"
-            android:contentDescription="Manaraka" />
+            android:contentDescription="@string/common_manaraka" />
     </LinearLayout>
 
     <!-- Suggestions d'historique (bandeau bas, style suggestions des

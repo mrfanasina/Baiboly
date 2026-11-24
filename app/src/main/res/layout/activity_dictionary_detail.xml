@@ -16,7 +16,6 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/colorSurface"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
             android:paddingTop="8dp"
@@ -27,7 +26,7 @@
                 android:id="@+id/cardDictHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                android:layout_marginTop="29dp"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -55,7 +54,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.12"
-                            android:text="DIKSIONERA BAIBOLY"
+                            android:text="@string/common_diksionera_baiboly"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -130,7 +129,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:letterSpacing="0.08"
-                            android:text="ANDININY MISY AZY"
+                            android:text="@string/dictionary_detail_andininy_misy_azy"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -156,7 +155,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Hijery ny andininy rehetra"
+                        android:text="@string/dictionary_detail_hijery_ny_andininy_rehetra"
                         app:icon="@drawable/ic_bible" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -187,7 +186,7 @@
                 android:layout_marginEnd="96dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Diksionera Baiboly"
+                android:text="@string/common_diksionera_baiboly_2"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp"
                 android:textStyle="bold" />

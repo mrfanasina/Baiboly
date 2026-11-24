@@ -21,7 +21,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Fanazavana AI"
+                android:text="@string/common_fanazavana_ai"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_gravity="center_vertical" />
@@ -32,7 +32,7 @@
             android:layout_height="32dp"
             android:padding="7dp"
             android:src="@drawable/ic_settings"
-            android:contentDescription="Fikirakirana" />
+            android:contentDescription="@string/ai_settings_fikirakirana" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -50,7 +50,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Amboary ny fomba fanazavan'ny AI : safidio ny fomba, ny ambaratonga, ny fiteny ary ny halavany."
+                android:text="@string/ai_settings_amboary_ny_fomba_fanazavan_ny_ai_safidio_ny"
                 android:textSize="14sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:paddingHorizontal="20dp"
@@ -66,7 +66,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="FOMBA FANAZAVANA"
+                    android:text="@string/ai_settings_fomba_fanazavana"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorPrimary"
@@ -91,7 +91,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="AMBARATONGA"
+                    android:text="@string/ai_settings_ambaratonga"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorPrimary"
@@ -116,7 +116,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HALAVANY"
+                    android:text="@string/ai_settings_halavany"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorPrimary"

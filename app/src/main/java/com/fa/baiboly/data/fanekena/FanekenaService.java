@@ -108,7 +108,7 @@ public class FanekenaService {
     }
 
     // =========================
-    // 🔍 SEARCH
+    // SEARCH
     // =========================
     public List<Fanekena> search(String query) {
 

@@ -3,7 +3,6 @@ package com.fa.baiboly.ui.fandaharana;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -21,6 +20,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.SearchView;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -64,7 +64,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         binding = ActivityProgramDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -197,7 +197,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
         return true;
     }
 
-    // 📝 Note attachée à ce programme (fandaharana)
+    // Note attachée à ce programme (fandaharana)
     @Override
     public boolean onOptionsItemSelected(@NonNull android.view.MenuItem item) {
         if (item.getItemId() == R.id.action_note) {
@@ -272,7 +272,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
             String title = song.getNumber() + ". " + song.getTitle();
             service.addItem(programId, "song", ref, title);
             loadItems();
-            Toast.makeText(this, "Hira voaongona", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.program_detail_hira_voaongona, Toast.LENGTH_SHORT).show();
         }).show(getSupportFragmentManager(), "song_picker");
     }
 
@@ -281,7 +281,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
         new FanekenaPickerSheet((code, displayName) -> {
             service.addItem(programId, "fanekena", code, displayName);
             loadItems();
-            Toast.makeText(this, "Fanekena voaongona", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.program_detail_fanekena_voaongona, Toast.LENGTH_SHORT).show();
         }).show(getSupportFragmentManager(), "fanekena_picker");
     }
 
@@ -349,7 +349,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
 
         if (session.isEmpty()) {
             Toast.makeText(this,
-                    "Tsy misy azo vakiana ao amin'ny fandaharana",
+                    R.string.program_detail_tsy_misy_azo_vakiana_ao_amin_ny_fandaharana,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -399,18 +399,6 @@ public class ProgramDetailActivity extends AppCompatActivity {
         for (ProgramItem item : items) { ids.add(item.getId()); }
         service.reorderItems(programId, ids);
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences(
-                "app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode",
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
     // =========================================================
     // ÉDITION / SUPPRESSION / DUPLICATION
     // =========================================================
@@ -429,7 +417,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
             String title = inputTitle.getText().toString().trim();
             String desc = inputDescription.getText().toString().trim();
             if (title.isEmpty()) {
-                Toast.makeText(this, "Ampidiro ny lohateny", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.program_detail_ampidiro_ny_lohateny, Toast.LENGTH_SHORT).show();
                 return;
             }
             service.updateItemDetails(item.getId(), title, desc, item.isFavorite());
@@ -449,14 +437,15 @@ public class ProgramDetailActivity extends AppCompatActivity {
 
     private void confirmDelete(ProgramItem item) {
         new AlertDialog.Builder(this)
-                .setTitle("Fafao?")
-                .setMessage("Hofafy \"" + (item.getTitle() != null
-                        ? item.getTitle() : item.getReference()) + "\" ?")
-                .setPositiveButton("Eny", (d, w) -> {
+                .setTitle(R.string.common_fafao_2)
+                .setMessage(getString(R.string.program_detail_delete_message,
+                        item.getTitle() != null
+                                ? item.getTitle() : item.getReference()))
+                .setPositiveButton(R.string.common_eny, (d, w) -> {
                     service.removeItem(item.getId());
                     loadItems();
                 })
-                .setNegativeButton("Tsia", null)
+                .setNegativeButton(R.string.common_tsia, null)
                 .show();
     }
 
@@ -478,17 +467,12 @@ public class ProgramDetailActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull VH holder, int position) {
             ProgramItem item = visibleItems.get(position);
 
-            String typeColor = ProgramContentTypes.colorOf(item.getType());
-            int color;
-            try {
-                color = Color.parseColor(typeColor);
-            } catch (Exception e) {
-                color = Color.parseColor(ProgramContentTypes.COLOR_VERSE);
-            }
+            int color = ContextCompat.getColor(holder.itemView.getContext(),
+                    ProgramContentTypes.colorResOf(item.getType()));
 
             holder.textTitle.setText(item.getTitle() != null
                     ? item.getTitle() : item.getReference());
-            holder.textType.setText(ProgramContentTypes.labelOf(item.getType()));
+            holder.textType.setText(ProgramContentTypes.labelResOf(item.getType()));
 
             if (item.getDescription() != null && !item.getDescription().isEmpty()) {
                 holder.textDescription.setText(item.getDescription());
@@ -520,7 +504,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
                 service.duplicateItem(item);
                 loadItems();
                 Toast.makeText(ProgramDetailActivity.this,
-                        "Dikany", Toast.LENGTH_SHORT).show();
+                        R.string.program_detail_dikany, Toast.LENGTH_SHORT).show();
             });
 
             // Clic -> lecture dans le lecteur existant

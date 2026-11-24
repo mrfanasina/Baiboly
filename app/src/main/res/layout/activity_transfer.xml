@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 🎨 Écran Famindrana refondu :
+<!-- Écran Famindrana refondu :
      • LISTE ÉPURÉE (Handefa) : uniquement la liste + sélection + groupement
        par sokajy — pas de QR, pas de bouton parasite : TOUT l'espace pour la liste ;
      • UN SEUL BOUTON FLOTTANT : ouvre la fenêtre de choix Handefa / Handray.
@@ -49,21 +49,21 @@
         android:gravity="center" />
 
     <!-- ======================================================== -->
-    <!-- 🧩 CORPS : un seul écran visible, il remplit l'espace     -->
+    <!-- CORPS : un seul écran visible, il remplit l'espace -->
     <!-- ======================================================== -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- ✈️ 1) HANDEFA : liste épurée — sélection + groupement, RIEN d'autre -->
+        <!-- 1) HANDEFA : liste épurée — sélection + groupement, RIEN d'autre -->
         <LinearLayout
             android:id="@+id/sendPanel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <!-- 🔎 Recherche + 🗂️ groupement par sokajy -->
+            <!-- Recherche + groupement par sokajy -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -144,7 +144,7 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- 📜 La liste : TOUT l'espace restant -->
+            <!-- La liste : TOUT l'espace restant -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recyclerSend"
                 android:layout_width="match_parent"
@@ -167,7 +167,7 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- 🔴 2) EN COURS : file d'attente (envoi ET réception) -->
+        <!-- 2) EN COURS : file d'attente (envoi ET réception) -->
         <LinearLayout
             android:id="@+id/progressPanel"
             android:layout_width="match_parent"
@@ -175,7 +175,7 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <!-- 🟢 Session active : infos + fenêtre QR + arrêt -->
+            <!-- Session active : infos + fenêtre QR + arrêt -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/sessionCard"
                 android:layout_width="match_parent"
@@ -237,7 +237,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 📊 LA FILE : terminé / en cours / en attente, annulable -->
+            <!-- LA FILE : terminé / en cours / en attente, annulable -->
             <TextView
                 android:id="@+id/textProgressTitle"
                 android:layout_width="match_parent"
@@ -271,7 +271,7 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- 📲 3) HANDRAY : découverte + scan (la réception est AUTO) -->
+        <!-- 3) HANDRAY : découverte + scan (la réception est AUTO) -->
         <LinearLayout
             android:id="@+id/receivePanel"
             android:layout_width="match_parent"
@@ -408,7 +408,7 @@
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
-        <!-- 🧭 UN SEUL BOUTON FLOTTANT : fenêtre de choix Handefa / Handray -->
+        <!-- UN SEUL BOUTON FLOTTANT : fenêtre de choix Handefa / Handray -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fabNav"
             android:layout_width="wrap_content"
@@ -421,7 +421,7 @@
     </FrameLayout>
 
     <!-- ======================================================== -->
-    <!-- 🧭 NAVIGATION BASSE (même principe que l'accueil)         -->
+    <!-- NAVIGATION BASSE (même principe que l'accueil) -->
     <!-- ======================================================== -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/navTransfer"

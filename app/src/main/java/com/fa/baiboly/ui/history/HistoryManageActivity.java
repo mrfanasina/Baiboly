@@ -59,7 +59,7 @@ public class HistoryManageActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
 
         WindowManager.LayoutParams params =
                 getWindow().getAttributes();
@@ -111,32 +111,23 @@ public class HistoryManageActivity extends AppCompatActivity {
         binding.btnDelete.setOnClickListener(v -> {
             if (selectedIds.isEmpty()) return;
             new AlertDialog.Builder(this)
-                    .setTitle("Hamafa?")
-                    .setMessage("Hofafina ny " + selectedIds.size() + " isam-bolana?")
-                    .setPositiveButton("Eny", (dialog, which) -> {
+                    .setTitle(R.string.history_manage_hamafa)
+                    .setMessage(getString(R.string.history_manage_delete_message,
+                            selectedIds.size()))
+                    .setPositiveButton(R.string.common_eny, (dialog, which) -> {
                         List<Integer> ids = new ArrayList<>(selectedIds);
                         historyService.deleteHistoryByIds(ids);
                         selectedIds.clear();
                         isSelectMode = false;
                         loadData();
-                        Toast.makeText(this, "Efa afaina", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.history_manage_efa_afaina, Toast.LENGTH_SHORT).show();
                     })
-                    .setNegativeButton("Tsia", null)
+                    .setNegativeButton(R.string.common_tsia, null)
                     .show();
         });
 
         loadData();
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
     private void loadData() {
         historyList = historyService.getAllHistory();
 
@@ -159,7 +150,8 @@ public class HistoryManageActivity extends AppCompatActivity {
         int count = selectedIds.size();
         isSelectMode = count > 0;
         binding.actionBar.setVisibility(isSelectMode ? View.VISIBLE : View.GONE);
-        binding.textSelectedCount.setText(count + " sarina");
+        binding.textSelectedCount.setText(
+                getString(R.string.history_manage_images_count, count));
         binding.checkSelectAll.setChecked(count == historyList.size() && !historyList.isEmpty());
     }
 
@@ -168,7 +160,8 @@ public class HistoryManageActivity extends AppCompatActivity {
     // =========================================================
     private void setupSwipeToDelete() {
         Drawable deleteIcon = ContextCompat.getDrawable(this, android.R.drawable.ic_menu_delete);
-        ColorDrawable bgRed = new ColorDrawable(Color.parseColor("#D32F2F"));
+        ColorDrawable bgRed = new ColorDrawable(
+                ContextCompat.getColor(this, R.color.program_color_red));
 
         ItemTouchHelper.SimpleCallback swipeCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
 
@@ -307,7 +300,9 @@ public class HistoryManageActivity extends AppCompatActivity {
 
             holder.itemIcon.setImageResource(iconRes);
             holder.textReading.setText(displayTitle);
-            holder.textType.setText(typeLabel + " • " + formatDate(history.getTimestamp()));
+            holder.textType.setText(holder.itemView.getContext().getString(
+                    R.string.history_manage_type_date, typeLabel,
+                    formatDate(history.getTimestamp())));
 
             // Checkbox state
             boolean isSelected = selectedIds.contains(history.getId());

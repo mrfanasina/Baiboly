@@ -163,7 +163,7 @@ public class SongPageFragment extends Fragment {
                 requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("Tononkira", sb.toString()));
-            Toast.makeText(requireContext(), "Voadika", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.song_page_voadika, Toast.LENGTH_SHORT).show();
         }
 
         currentAdapter.clearSelection();

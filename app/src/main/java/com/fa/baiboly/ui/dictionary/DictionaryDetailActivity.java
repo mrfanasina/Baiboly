@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.text.LineBreaker;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,6 +30,7 @@ import com.fa.baiboly.models.DictionaryOccurrence;
 import com.fa.baiboly.ui.common.EdgeBars;
 import com.fa.baiboly.ui.common.GlassCardHelper;
 import com.fa.baiboly.ui.common.ReadingLinks;
+import com.fa.baiboly.ui.common.ReadingTypography;
 import com.fa.baiboly.ui.common.ScrollTitleAnimator;
 import com.fa.baiboly.ui.verses.VersesActivity;
 
@@ -108,19 +107,7 @@ public class DictionaryDetailActivity extends AppCompatActivity {
      * recouvre et le contenu défile dessous.
      */
     private void setupEdgeToEdge() {
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-
-        boolean light = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -139,18 +126,46 @@ public class DictionaryDetailActivity extends AppCompatActivity {
             final int total = service.countOccurrences(dictId);
             final List<DictionaryOccurrence> preview =
                     service.getOccurrences(dictId, PREVIEW_OCCURRENCES);
-            final Map<String, Integer> wordIndex = service.getWordIndex();
 
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                bind(entry, total, preview, wordIndex);
+                bind(entry, total, preview);
+                if (entry != null) {
+                    buildLinks(entry);
+                }
+            });
+        });
+    }
+
+    /**
+     * Calcule les liens de la définition hors du thread principal, puis les
+     * pose si la fiche est toujours affichée. Le texte brut est déjà visible
+     * pendant ce calcul : l'ouverture d'une fiche n'attend plus les
+     * soulignements, ce qui compte pour les très longues définitions.
+     */
+    private void buildLinks(DictionaryEntry entry) {
+        final int id = entry.getId();
+        final String definition = entry.getDefinition() == null
+                ? "" : entry.getDefinition();
+        final int color = ReadingLinks.linkColor(binding.tvDictDefinition);
+
+        executor.execute(() -> {
+            DictionaryService service = DictionaryService.get(this);
+            final Map<String, Integer> wordIndex = service.getWordIndex();
+            final ReadingLinks.Result result = ReadingLinks.build(
+                    definition, wordIndex, id, color,
+                    this::openVerse,
+                    targetId -> open(this, targetId));
+
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed() || dictId != id) return;
+                ReadingLinks.applyResult(binding.tvDictDefinition, result);
             });
         });
     }
 
     private void bind(DictionaryEntry entry, int total,
-                      List<DictionaryOccurrence> preview,
-                      Map<String, Integer> wordIndex) {
+                      List<DictionaryOccurrence> preview) {
 
         if (entry == null) {
             finish();
@@ -176,15 +191,13 @@ public class DictionaryDetailActivity extends AppCompatActivity {
         float size = preferences.getFloat(KEY_TEXT_SIZE, 18f);
         boolean justified = preferences.getBoolean(KEY_JUSTIFICATION, true);
         binding.tvDictDefinition.setTextSize(size);
-        configureJustificationEngine(binding.tvDictDefinition, justified);
+        ReadingTypography.applyJustification(binding.tvDictDefinition, justified);
 
-        ReadingLinks.apply(
-                binding.tvDictDefinition,
-                entry.getDefinition(),
-                wordIndex,
-                entry.getId(),
-                this::openVerse,
-                id -> open(this, id));
+        // Affichage immédiat : le texte brut apparaît tout de suite, les
+        // soulignements sont ajoutés ensuite par buildLinks().
+        ReadingLinks.clear(binding.tvDictDefinition);
+        binding.tvDictDefinition.setText(
+                entry.getDefinition() == null ? "" : entry.getDefinition());
 
         // Trois versets en aperçu ; le bouton ouvre la liste complète sur son
         // propre écran.
@@ -194,8 +207,9 @@ public class DictionaryDetailActivity extends AppCompatActivity {
             binding.cardDictVerses.setVisibility(View.GONE);
         } else {
             binding.cardDictVerses.setVisibility(View.VISIBLE);
-            binding.tvDictCount.setText(total + " andininy");
-            binding.btnDictAllVerses.setText("Hijery ny andininy rehetra (" + total + ")");
+            binding.tvDictCount.setText(getString(R.string.common_verses_count, total));
+            binding.btnDictAllVerses.setText(
+                    getString(R.string.dictionary_detail_all_verses, total));
             binding.btnDictAllVerses.setOnClickListener(v ->
                     DictionaryOccurrencesActivity.open(this, dictId, currentHeadword));
 
@@ -225,20 +239,6 @@ public class DictionaryDetailActivity extends AppCompatActivity {
         }
 
         binding.mainScroll.post(this::updateToolbarTitle);
-    }
-
-    private void configureJustificationEngine(TextView tv, boolean justified) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            tv.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY);
-            tv.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            tv.setJustificationMode(
-                    justified
-                            ? LineBreaker.JUSTIFICATION_MODE_INTER_WORD
-                            : LineBreaker.JUSTIFICATION_MODE_NONE
-            );
-        }
     }
 
     private void openVerse(String reference) {

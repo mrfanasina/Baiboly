@@ -7,6 +7,8 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,24 +20,18 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.color.MaterialColors;
 
 import com.fa.baiboly.MainActivity;
 import com.fa.baiboly.R;
-import com.fa.baiboly.data.MofonainaRepository;
-import com.fa.baiboly.data.dictionary.DictionaryService;
-import com.fa.baiboly.data.fihirana.FihiranaService;
 import com.fa.baiboly.data.history.HistoryService;
-import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.perikopa.PerikopaService;
 import com.fa.baiboly.databinding.FragmentHomeBinding;
 import com.fa.baiboly.models.DictionaryEntry;
 import com.fa.baiboly.models.History;
 import com.fa.baiboly.models.MofonainaData;
 import com.fa.baiboly.models.PerikopaDay;
-import com.fa.baiboly.models.Song;
 import com.fa.baiboly.ui.common.AppBackgrounds;
 import com.fa.baiboly.ui.common.GlassCardHelper;
 import com.fa.baiboly.ui.fanekena.CodeAdapter;
@@ -43,10 +39,9 @@ import com.fa.baiboly.ui.fanekena.FanekenaActivity;
 import com.fa.baiboly.ui.fihirana.SongDetailActivity;
 import com.fa.baiboly.ui.reader.ProgramSession;
 import com.fa.baiboly.ui.history.HistoryManageActivity;
+import com.fa.baiboly.ui.favorites.FavoritesActivity;
 import com.fa.baiboly.ui.ai.AiExplanationActivity;
 import com.fa.baiboly.ui.dictionary.DictionaryDetailActivity;
-import com.fa.baiboly.data.AinaMofonainaRepository;
-import com.fa.baiboly.models.MofonainaDay;
 import com.fa.baiboly.ui.mofonaina.AinaOfDayActivity;
 import com.fa.baiboly.ui.mofonaina.MofonainaActivity;
 import com.fa.baiboly.ui.mofonaina.MofonainaYearlyListActivity;
@@ -54,12 +49,13 @@ import com.fa.baiboly.ui.verses.VersesActivity;
 import com.fa.baiboly.widgets.MofonainaOfflineWidget;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import com.fa.baiboly.SettingsFragment;
 import com.fa.baiboly.data.CardOrderAdapter;
@@ -67,7 +63,14 @@ import com.fa.baiboly.data.CardOrderAdapter;
 public class HomeFragment extends Fragment {
 
     private FragmentHomeBinding binding;
-    private FihiranaService fihiranaService;
+
+    /** Chargement des listes secondaires hors du thread principal. */
+    private final ExecutorService homeExecutor = Executors.newSingleThreadExecutor();
+    private final Handler homeHandler = new Handler(Looper.getMainLooper());
+
+    /** onResume suit onCreateView : on évite de recharger deux fois.
+     *  Les resumes suivants rafraîchissent bien l'historique. */
+    private boolean firstResume = true;
 
     /** Données mofonaina actuellement affichées (pour la session maison). */
     private MofonainaData currentMofonaina;
@@ -76,33 +79,53 @@ public class HomeFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
 
-        HomeViewModel homeViewModel =
-                new ViewModelProvider(this).get(HomeViewModel.class);
-
         binding = FragmentHomeBinding.inflate(inflater, container, false);
 
-        // Initializing data services
-        fihiranaService = new FihiranaService(requireContext());
+        // Retour sur l'accueil : les cartes du passage précédent sont reposées
+        // tout de suite, sans skeleton ni requête. Un premier affichage (ou un
+        // changement de jour) charge normalement.
+        final HomeCache.Snapshot shown = HomeCache.peek();
+        final boolean alreadyShown = shown != null;
+        if (alreadyShown) {
+            renderSnapshot(shown);
+        } else {
+            scheduleSkeleton();
+        }
 
         // Load content
-        showSkeleton(true);
-        loadMofonainaPreview();
-        loadAinaCard();
-        loadPerikopa(inflater);
-        loadHistory(inflater);
-        setupFavoritesCarousel();
-        hideSkeletonWhenReady();
+        loadMofonainaPreview(alreadyShown);
+        loadAinaCard(alreadyShown);
+        loadPerikopa(alreadyShown);
+        loadHistory(alreadyShown);
+        setupFavoritesCarousel(alreadyShown);
 
         // Apply card order from settings
         applyCardOrder();
 
         // Mot du jour du dictionnaire biblique
-        setupDictionaryCard();
+        setupDictionaryCard(alreadyShown);
 
-        // DAILY READING
-        homeViewModel.loadTodayReading(requireContext());
-        String currentReading = homeViewModel.getCurrentReading();
-        binding.textHome.setText(currentReading);
+        // DAILY READING — hors du thread UI : ReadingService ouvre la base
+        // (copie initiale de ~36 Mo au tout premier lancement).
+        final Context appContext = requireContext().getApplicationContext();
+        homeExecutor.execute(() -> {
+            // Déjà préchargée (splash) ou affichée : pas de requête inutile.
+            final HomeCache.Snapshot cached = HomeCache.peek();
+            final String currentReading = cached != null && cached.reading != null
+                    ? cached.reading
+                    : HomeCache.loadReading(appContext);
+            if (currentReading == null) return;
+            HomeCache.current().reading = currentReading;
+            homeHandler.post(() -> {
+                if (binding == null || !isAdded()) return;
+                if (!currentReading.equals(binding.textHome.getText().toString())) {
+                    binding.textHome.setText(currentReading);
+                }
+                hideSkeleton();
+            });
+        });
+
+        if (!alreadyShown) hideSkeletonWhenReady();
 
         // Vakiteny anio -> session maison complète, ancrée dessus
         binding.cardReading.setOnClickListener(v -> {
@@ -121,6 +144,11 @@ public class HomeFragment extends Fragment {
         // VOIR TOUT HISTORIQUE - Open history management
         binding.btnVoirToutHistorique.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), HistoryManageActivity.class));
+        });
+
+        // FAVORIS - écran de gestion
+        binding.btnFavoritesSeeAll.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), FavoritesActivity.class));
         });
 
         // MOFONAINA "Hijery manontolo" -> open yearly mofonaina
@@ -169,8 +197,29 @@ public class HomeFragment extends Fragment {
         if (binding != null) {
             // Le fond de l'accueil peut avoir été changé dans les paramètres.
             AppBackgrounds.refreshHomeBackground(binding.getRoot());
-            loadHistory(getLayoutInflater());
+            // Le premier onResume suit onCreateView, qui a déjà chargé la
+            // liste : seul un retour depuis un autre écran la rafraîchit.
+            if (!firstResume) {
+                loadHistory(true);
+                // Les favoris ou leur sélection ont pu changer.
+                setupFavoritesCarousel(true);
+            }
         }
+        firstResume = false;
+    }
+
+    @Override
+    public void onDestroyView() {
+        // Les listes arrivent après coup : rien ne doit toucher une vue morte.
+        homeHandler.removeCallbacksAndMessages(null);
+        binding = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        homeExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     // =========================================================
@@ -191,42 +240,112 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    /** Masque le skeleton dès que le premier contenu réel est posé
-     *  (mofonaina en cache ou perikopa/histoire déjà liés). */
+    /** Affichage différé du skeleton : évite un clignotement quand tout
+     *  est prêt en quelques dizaines de millisecondes. */
+    private Runnable pendingSkeletonShow;
+
+    /** N'affiche le skeleton que si le premier chargement traîne (> 250 ms). */
+    private void scheduleSkeleton() {
+        if (pendingSkeletonShow == null) {
+            pendingSkeletonShow = () -> {
+                pendingSkeletonShow = null;
+                if (binding != null) showSkeleton(true);
+            };
+        }
+        homeHandler.postDelayed(pendingSkeletonShow, 250);
+    }
+
+    /** Masque le skeleton et annule un affichage encore en attente. */
+    private void hideSkeleton() {
+        if (pendingSkeletonShow != null) {
+            homeHandler.removeCallbacks(pendingSkeletonShow);
+            pendingSkeletonShow = null;
+        }
+        if (binding != null) showSkeleton(false);
+    }
+
+    /** Masque le skeleton dès que la lecture du jour est posée.
+     *  Repli : au plus tard après 1,5 s, pour ne jamais bloquer l'écran. */
     private void hideSkeletonWhenReady() {
-        // Les cartes se remplissent de façon asynchrone : on laisse le
-        // skeleton au moins un frame de plus pour éviter un flash, puis
-        // on le retire dès que la vue est dessinée.
-        binding.getRoot().postDelayed(
-                () -> { if (binding != null) showSkeleton(false); },
-                350);
+        homeHandler.postDelayed(this::hideSkeleton, 1500);
+    }
+
+    /** Repose les cartes à partir des données du passage précédent : aucun
+     *  accès base ni réseau, l'écran est complet dès la première frame. */
+    private void renderSnapshot(HomeCache.Snapshot snapshot) {
+        if (binding == null) return;
+
+        if (snapshot.reading != null) binding.textHome.setText(snapshot.reading);
+        if (snapshot.mofonaina != null) displayMofonaina(snapshot.mofonaina);
+        if (snapshot.perikopa != null) renderPerikopa(snapshot.perikopa);
+        if (snapshot.ainaDate != null) renderAina(snapshot.ainaDate);
+        if (snapshot.word != null) renderDailyWord(snapshot.word);
+        if (snapshot.history != null) renderHistory(snapshot.history);
+        if (snapshot.favorites != null) {
+            renderFavorites(snapshot.favorites, snapshot.favoritesOnlySelected);
+        }
     }
 
     /**
      * Carrousel « Favoris » de l'accueil : une petite carte par verset favori,
-     * défilement horizontal au doigt.
-     *
-     * <p>TODO(favoris) : les versets ci-dessous sont des données de démonstration.
-     * À remplacer par les vrais favoris de l'utilisateur quand le stockage sera
-     * défini (base locale ou fichier), et supprimer le texte "TODO" de la carte.</p>
+     * défilement horizontal au doigt. Les favoris affichés suivent le choix
+     * fait dans l'écran Favoris (tout, ou seulement ceux cochés).
      */
-    private void setupFavoritesCarousel() {
-        final String[][] demoVerses = {
-                {"Ampianaro ny lalanao aho, Jehovah ô; ary tariho amin'ny lalana marina aho "
-                        + "noho ny fahavaloko..", "Salamo 27:11"},
-                {"Hisaotra an'i Jehovah lalandava aho; ho eo am-bavako mandrakariva ny "
-                        + "fiderana Azy.", "Salamo 34:1"},
-                {"Mitady an'i Jehovah aho, dia mamaly ahy Izy ka manafaka ahy amin'ny "
-                        + "tahotro rehetra.", "Salamo 34:4"},
-                {"Ity olo-mahantra ity niantso, dia nihaino Jehovah ka namonjy azy tamin'ny "
-                        + "fahoriany rehetra.", "Salamo 34:6"}
-        };
+    private void setupFavoritesCarousel(boolean alreadyShown) {
+        if (binding == null) return;
+
+        // Fond choisi pour la carte (écran Favoris).
+        applyFavoritesCardBackground();
+
+        final Context context = requireContext().getApplicationContext();
+
+        homeExecutor.execute(() -> {
+            final HomeCache.FavoritesData favorites = HomeCache.loadFavorites(context);
+            if (favorites == null) return;
+
+            // Même sélection et mêmes favoris qu'au dernier affichage :
+            // rien à re-rendre (aucune relecture des versets dans la base).
+            if (alreadyShown) {
+                HomeCache.Snapshot snapshot = HomeCache.peek();
+                if (snapshot != null
+                        && favorites.signature.equals(snapshot.favoritesSignature)) {
+                    return;
+                }
+            }
+
+            homeHandler.post(() -> {
+                if (binding == null || !isAdded()) return;
+                HomeCache.Snapshot snapshot = HomeCache.current();
+                snapshot.favorites = favorites.shown;
+                snapshot.favoritesSignature = favorites.signature;
+                snapshot.favoritesOnlySelected = favorites.onlySelected;
+                renderFavorites(favorites.shown, favorites.onlySelected);
+            });
+        });
+    }
+
+    /** Pose les cartes du carrousel à partir des favoris résolus. */
+    private void renderFavorites(List<String[]> shown, boolean onlySelected) {
+        if (binding == null || !isAdded()) return;
 
         LinearLayout container = binding.favoritesCarousel;
         container.removeAllViews();
-        LayoutInflater inflater = getLayoutInflater();
 
-        for (String[] verse : demoVerses) {
+        if (shown.isEmpty()) {
+            TextView empty = new TextView(requireContext());
+            empty.setText(onlySelected
+                    ? "Tsy misy andininy voafantina. Tsindrio « Akisaka » hanovana."
+                    : "Tsy mbola misy andininy tianao indrindra. Tsindrio « Akisaka ».");
+            int pad = Math.round(8 * getResources().getDisplayMetrics().density);
+            empty.setPadding(0, pad, 0, pad);
+            empty.setTextColor(ContextCompat.getColor(requireContext(),
+                    R.color.secondary_text));
+            container.addView(empty);
+            return;
+        }
+
+        LayoutInflater inflater = getLayoutInflater();
+        for (String[] verse : shown) {
             View item = inflater.inflate(R.layout.item_favorite_verse, container, false);
             TextView text = item.findViewById(R.id.itemVerseText);
             TextView reference = item.findViewById(R.id.itemVerseRef);
@@ -239,6 +358,20 @@ public class HomeFragment extends Fragment {
             });
             container.addView(item);
         }
+    }
+
+    /** Photo choisie dans l'écran Favoris pour la carte « Tianao indrindra ». */
+    private void applyFavoritesCardBackground() {
+        if (binding == null) return;
+        int bgRes = requireContext()
+                .getSharedPreferences(FavoritesActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                .getInt(FavoritesActivity.KEY_FAVORITES_CARD_BG, 0);
+        if (bgRes == 0) return;
+        if (AppBackgrounds.CARD_STYLE_SOLID.equals(
+                AppBackgrounds.getCardBackgroundStyle(requireContext()))) {
+            return;
+        }
+        AppBackgrounds.applyPhotoToCard(binding.cardFavorites, bgRes);
     }
 
     /**
@@ -280,13 +413,13 @@ public class HomeFragment extends Fragment {
      * Carte « Diksionera Baiboly » de l'accueil : un mot tiré au sort pour la
      * journée, son aperçu de définition, et un petit bouton pour en changer.
      */
-    private void setupDictionaryCard() {
+    private void setupDictionaryCard(boolean alreadyShown) {
 
         SharedPreferences prefs = requireContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
-        final String offsetKey = "dict_word_offset_" + dayKey();
-        dailyWordOffset = prefs.getInt(offsetKey, 0);
+        final String offsetKey = HomeCache.dailyWordOffsetKey();
+        dailyWordOffset = HomeCache.dailyWordOffset(requireContext());
 
         binding.btnShuffleWord.setOnClickListener(v -> {
             dailyWordOffset++;
@@ -301,13 +434,16 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        loadDailyWord();
-    }
+        // Mot déjà affiché pour ce tirage : rien à recharger.
+        if (alreadyShown) {
+            HomeCache.Snapshot snapshot = HomeCache.peek();
+            if (snapshot != null && snapshot.word != null
+                    && snapshot.wordOffset == dailyWordOffset) {
+                return;
+            }
+        }
 
-    private static int dayKey() {
-        Calendar calendar = Calendar.getInstance();
-        return calendar.get(Calendar.YEAR) * 1000
-                + calendar.get(Calendar.DAY_OF_YEAR);
+        loadDailyWord();
     }
 
     /** Charge le mot du jour hors du thread principal. */
@@ -316,80 +452,103 @@ public class HomeFragment extends Fragment {
         final Activity activity = getActivity();
         if (activity == null) return;
 
-        final DictionaryService dictionaryService = DictionaryService.get(activity);
+        final Context appContext = activity.getApplicationContext();
         final int offset = dailyWordOffset;
 
         new Thread(() -> {
-            final DictionaryEntry entry = dictionaryService.getDailyWord(offset);
+            final DictionaryEntry entry = HomeCache.loadDailyWord(appContext, offset);
 
-            activity.runOnUiThread(() -> {
+            homeHandler.post(() -> {
                 if (binding == null || !isAdded()) return;
 
-                currentDailyWord = entry;
+                HomeCache.Snapshot snapshot = HomeCache.current();
+                snapshot.word = entry;
+                snapshot.wordOffset = offset;
 
-                if (entry == null) {
-                    binding.textDictWord.setText("—");
-                    binding.textDictPreview.setText("Tsy misy voambolana");
-                    binding.textDictQualifier.setVisibility(View.GONE);
-                    return;
-                }
-
-                binding.textDictWord.setText(entry.getHeadword());
-                binding.textDictPreview.setText(entry.getPreview(190));
-
-                String qualifier = entry.getQualifier();
-                if (qualifier != null && !qualifier.trim().isEmpty()) {
-                    binding.textDictQualifier.setText(qualifier);
-                    binding.textDictQualifier.setVisibility(View.VISIBLE);
-                } else {
-                    binding.textDictQualifier.setVisibility(View.GONE);
-                }
+                renderDailyWord(entry);
             });
         }).start();
+    }
+
+    /** Pose le mot du jour et son aperçu de définition. */
+    private void renderDailyWord(DictionaryEntry entry) {
+        if (binding == null || !isAdded()) return;
+
+        currentDailyWord = entry;
+
+        if (entry == null) {
+            binding.textDictWord.setText("—");
+            binding.textDictPreview.setText(R.string.home_tsy_misy_voambolana);
+            binding.textDictQualifier.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.textDictWord.setText(entry.getHeadword());
+        binding.textDictPreview.setText(entry.getPreview(190));
+
+        String qualifier = entry.getQualifier();
+        if (qualifier != null && !qualifier.trim().isEmpty()) {
+            binding.textDictQualifier.setText(qualifier);
+            binding.textDictQualifier.setVisibility(View.VISIBLE);
+        } else {
+            binding.textDictQualifier.setVisibility(View.GONE);
+        }
     }
 
     /**
      * Loads the Perikopa (liturgical readings) for the current day.
      * Shows ALL perikopa readings (up to 3) with liturgical color backgrounds.
      */
-    private void loadPerikopa(LayoutInflater inflater) {
-        PerikopaService service = new PerikopaService(requireContext());
-        PerikopaDay perikopaDay = service.getTodayPerikopa();
-
-        // Si pas de perikopa aujourd'hui, prendre la prochaine
-        boolean isFallback = false;
-        if (perikopaDay.getVerses() == null || perikopaDay.getVerses().isEmpty()) {
-            perikopaDay = service.getNextPerikopa();
-            isFallback = true;
+    private void loadPerikopa(boolean alreadyShown) {
+        // Carte déjà posée depuis le dernier passage (données du jour).
+        if (alreadyShown) {
+            HomeCache.Snapshot snapshot = HomeCache.peek();
+            if (snapshot != null && snapshot.perikopa != null) return;
         }
 
-        PerikopaDay perikopa = service.sortPerikopa(perikopaDay);
+        final Context context = requireContext().getApplicationContext();
 
-        binding.lohahevitra.setText(service.getTodayLohahevitra());
+        homeExecutor.execute(() -> {
+            final HomeCache.PerikopaData data = HomeCache.loadPerikopa(context);
+            if (data == null) return;
+
+            homeHandler.post(() -> {
+                if (binding == null || !isAdded()) return;
+
+                HomeCache.current().perikopa = data;
+                renderPerikopa(data);
+            });
+        });
+    }
+
+    /** Pose la carte perikopa : lohahevitra, titre, date et lectures. */
+    private void renderPerikopa(HomeCache.PerikopaData data) {
+        if (binding == null || !isAdded()) return;
+
+        final PerikopaDay perikopa = data.day;
+
+        binding.lohahevitra.setText(data.lohahevitra);
 
         // Titre = nom de la perikopa
-        String title = perikopa.getName() != null ? perikopa.getName() : "Perikopa";
+        String title = perikopa.getName() != null
+                ? perikopa.getName() : "Perikopa";
         binding.textPerikopaTitle.setText(title);
 
         // Date (seulement si fallback = pas aujourd'hui)
-        if (isFallback && perikopa.getDate() != null && !perikopa.getDate().isEmpty()) {
+        if (data.fallback && perikopa.getDate() != null
+                && !perikopa.getDate().isEmpty()) {
             binding.textPerikopaDate.setVisibility(View.VISIBLE);
             binding.textPerikopaDate.setText(formatDateShort(perikopa.getDate()));
         } else {
             binding.textPerikopaDate.setVisibility(View.GONE);
         }
 
-        // Couleur liturgique de la saison du jour (lue dans la base)
-        int seasonColor = ColorManager.getLiturgicalColor(
-                requireContext(), perikopa.getSeason());
-
         List<String> verses = perikopa.getVerses();
         binding.perikopaContainer.removeAllViews();
 
-        if (verses != null && !verses.isEmpty()) {
-            for (int i = 0; i < verses.size(); i++) {
-                String verse = verses.get(i);
-                addPerikopaRow(binding.perikopaContainer, verse, seasonColor,
+        if (verses != null) {
+            for (String verse : verses) {
+                addPerikopaRow(binding.perikopaContainer, verse, data.color,
                         v -> openHomeSession(GROUP_PERIKOPA, "verse", verse));
             }
         }
@@ -406,17 +565,6 @@ public class HomeFragment extends Fragment {
             String[] months = {"Janoary", "Febroary", "Martsa", "Aprily", "Mey", "Jona",
                     "Jolay", "Aogositra", "Septambra", "Oktobra", "Novambra", "Desambra"};
             return day + " " + months[ month - 1];
-        } catch (Exception e) {
-            return date;
-        }
-    }
-    private static String formatDate(String date) {
-        try {
-            String[] parts = date.split("-");
-            int day = Integer.parseInt(parts[2]);
-            int month = Integer.parseInt(parts[1]);
-            int year = Integer.parseInt(parts[0]);
-            return day + "/" + month + "/" + year;
         } catch (Exception e) {
             return date;
         }
@@ -448,53 +596,85 @@ public class HomeFragment extends Fragment {
         container.addView(row);
     }
 
+    /** Délai minimum entre deux vérifications du mofonaina. */
+    private static final long MOFONAINA_REFRESH_MS = 5 * 60 * 1000L;
+
     /**
-     * Fetches Mofonaina (Daily Bread) data from the repository in a background thread.
+     * Charge le Mofonaina (pain quotidien) : cache HTML d'abord, puis
+     * vérification en arrière-plan (réseau seulement si le cache n'est pas
+     * d'aujourd'hui). Un contenu identique n'est pas re-rendu.
      */
-    private void loadMofonainaPreview() {
-        MofonainaRepository repo = new MofonainaRepository(requireContext());
+    private void loadMofonainaPreview(boolean alreadyShown) {
+        final HomeCache.Snapshot snapshot = HomeCache.peek();
+        final boolean alreadyRendered = alreadyShown
+                && snapshot != null && snapshot.mofonaina != null;
 
-        // 1. Show cached data instantly (no network)
-        try {
-            MofonainaData cached = repo.getFromCache();
-            if (cached != null) {
-                displayMofonaina(cached);
-            }
-        } catch (Exception ignored) {}
+        // Carte déjà à l'écran et vérifiée récemment : on ne refait rien
+        // (ni relecture du cache HTML, ni parsing, ni réseau).
+        if (alreadyRendered
+                && System.currentTimeMillis() - snapshot.mofonainaCheckedAt
+                < MOFONAINA_REFRESH_MS) {
+            return;
+        }
 
-        // 2. Then refresh from network in background
-        new Thread(() -> {
-            try {
-                MofonainaData data = repo.get("https://www.fjkm.mg");
+        final Context appContext = requireContext().getApplicationContext();
 
-                requireActivity().runOnUiThread(() -> {
-                    if (data == null) return;
-                    displayMofonaina(data);
+        // 1. Cache lu hors du thread UI (fichier local, aucun réseau).
+        if (!alreadyRendered) {
+            homeExecutor.execute(() -> {
+                final MofonainaData cached = HomeCache.loadMofonainaFromCache(appContext);
+                if (cached == null) return;
+
+                final String signature = HomeCache.mofonainaSignature(cached);
+                homeHandler.post(() -> {
+                    if (binding == null || !isAdded()) return;
+                    HomeCache.Snapshot snap = HomeCache.current();
+                    snap.mofonaina = cached;
+                    snap.mofonainaSignature = signature;
+                    displayMofonaina(cached);
                 });
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
+            });
+        }
+
+        // 2. Vérification en arrière-plan, partagée avec le splash : une seule
+        //    requête à la fois, et le réseau seulement si le cache HTML n'est
+        //    pas du jour. Le résultat arrive sur le thread principal.
+        HomeCache.refreshMofonaina(appContext, data -> {
+            if (binding == null || !isAdded()) return;
+            displayMofonaina(data);
+        });
     }
 
     /**
      * Loads Aina sy Fahasalamana data from the local JSON database
      * and displays the card with today's entry info.
      */
-    private void loadAinaCard() {
-        AinaMofonainaRepository repo = new AinaMofonainaRepository(requireContext());
+    private void loadAinaCard(boolean alreadyShown) {
+        // Le contenu Aina du jour est déjà affiché : pas de resynchronisation.
+        if (alreadyShown) {
+            HomeCache.Snapshot snapshot = HomeCache.peek();
+            if (snapshot != null && snapshot.ainaDate != null) return;
+        }
+
+        final Context appContext = requireContext().getApplicationContext();
 
         new Thread(() -> {
-            repo.syncFromJson();
-            MofonainaDay today = repo.getToday();
-            if (today != null) {
-                requireActivity().runOnUiThread(() ->
-                        binding.cardAina.setVisibility(View.VISIBLE)
-                );
-                binding.ainaDate.setText(formatDate(today.getDateIso()));
-            }
+            final String date = HomeCache.loadAinaDate(appContext);
+            if (date == null) return;
 
+            homeHandler.post(() -> {
+                if (binding == null || !isAdded()) return;
+                HomeCache.current().ainaDate = date;
+                renderAina(date);
+            });
         }).start();
+    }
+
+    /** Affiche la carte Aina avec la date de l'entrée du jour. */
+    private void renderAina(String date) {
+        if (binding == null) return;
+        binding.cardAina.setVisibility(View.VISIBLE);
+        binding.ainaDate.setText(date);
     }
 
     /**
@@ -708,53 +888,74 @@ public class HomeFragment extends Fragment {
      * Loads the local browsing history and displays it in the history container.
      * Songs are formatted with category and number to match the Mofonaina card style.
      */
-    private void loadHistory(LayoutInflater inflater) {
-        HistoryService historyService = new HistoryService(requireContext());
-        List<History> historyList = historyService.getAllHistory();
+    private void loadHistory(boolean alreadyShown) {
+        final Context context = requireContext().getApplicationContext();
+
+        homeExecutor.execute(() -> {
+            final List<History> historyList = HomeCache.loadHistory(context);
+            final String signature = HomeCache.historySignature(historyList);
+
+            homeHandler.post(() -> {
+                if (binding == null || !isAdded()) return;
+
+                // Même historique qu'au dernier affichage : on ne re-rend pas
+                // les lignes (elles sont déjà à l'écran).
+                if (alreadyShown) {
+                    HomeCache.Snapshot snapshot = HomeCache.peek();
+                    if (snapshot != null && signature.equals(snapshot.historySignature)) {
+                        return;
+                    }
+                }
+
+                HomeCache.Snapshot snapshot = HomeCache.current();
+                snapshot.history = historyList;
+                snapshot.historySignature = signature;
+                renderHistory(historyList);
+            });
+        });
+    }
+
+    /** Pose les lignes d'historique (traitement d'affichage uniquement). */
+    private void renderHistory(List<History> historyList) {
+        if (binding == null || !isAdded()) return;
 
         binding.historyContainer.removeAllViews();
 
-        if (historyList != null && !historyList.isEmpty()) {
-            List<History> shown = new ArrayList<>(historyList);
-            shown.sort((a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
-
-            int displayed = 0;
-            for (History history : shown) {
-                if (displayed++ >= 5) break;
-                // Default values
-                int iconRes = R.drawable.history;
-                String displayTitle = history.getReading();
-                String historyType = history.getType();
-
-                if ("baiboly".equals(historyType)) {
-                    iconRes = R.drawable.book_bookmark_svgrepo_com;
-                } else if ("fihirana".equals(historyType)) {
-                    iconRes = R.drawable.ic_music_note;
-
-                    // Fetch song details to get category and number like in the Mofonaina card
-                    Song song = fihiranaService.getSongById(history.getReading());
-                    if (song != null) {
-                        // Format: CATEGORY NUMBER (e.g., FF 1)
-                        displayTitle = history.getReading().toUpperCase().replace("_", " ");
-                    }
-                } else if ("fanekena".equals(historyType)) {
-                    iconRes = R.drawable.ic_dashboard_black_24dp;
-                    String pretty = CodeAdapter.getDisplayName(history.getReading());
-                    if (pretty != null) displayTitle = pretty;
-                }
-
-                // Add the row with the formatted title
-                addPremiumRow(binding.historyContainer, displayTitle, iconRes, v -> {
-                    // Session DE LA CARTE hitory, ancrée sur l'élément cliqué
-                    openHomeSession(GROUP_HISTORY,
-                            readerTypeOf(historyType), history.getReading());
-                });
-            }
-        } else {
+        if (historyList == null || historyList.isEmpty()) {
             TextView empty = new TextView(requireContext());
-            empty.setText("Tsy mbola misy novakiana");
+            empty.setText(R.string.home_tsy_mbola_misy_novakiana);
             empty.setPadding(48, 24, 48, 24);
             binding.historyContainer.addView(empty);
+            return;
+        }
+
+        List<History> shown = historyList;
+
+        int displayed = 0;
+        for (History history : shown) {
+            if (displayed++ >= 5) break;
+
+            int iconRes = R.drawable.history;
+            String rawReading = history.getReading();
+            String displayTitle = rawReading == null ? "" : rawReading;
+            String historyType = history.getType();
+
+            if ("baiboly".equals(historyType)) {
+                iconRes = R.drawable.book_bookmark_svgrepo_com;
+            } else if ("fihirana".equals(historyType)) {
+                // Titre lisible directement : plus de lecture DB du chant.
+                iconRes = R.drawable.ic_music_note;
+                displayTitle = displayTitle.toUpperCase().replace("_", " ");
+            } else if ("fanekena".equals(historyType)) {
+                iconRes = R.drawable.ic_dashboard_black_24dp;
+                String pretty = CodeAdapter.getDisplayName(rawReading);
+                if (pretty != null) displayTitle = pretty;
+            }
+
+            final String reference = rawReading;
+            addPremiumRow(binding.historyContainer, displayTitle, iconRes, v ->
+                    openHomeSession(GROUP_HISTORY,
+                            readerTypeOf(historyType), reference));
         }
     }
 
@@ -953,7 +1154,6 @@ public class HomeFragment extends Fragment {
 
     private static final String PREFS_NAME = "app_settings";
     private static final String KEY_WIDGET_PROMO_DISMISSED = "widget_promo_dismissed";
-    private static final String KEY_LAUNCH_COUNT = "launch_count";
 
     private void loadWidgetPromo() {
         SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -961,11 +1161,10 @@ public class HomeFragment extends Fragment {
         boolean dismissed = prefs.getBoolean(KEY_WIDGET_PROMO_DISMISSED, false);
         if (dismissed) return;
 
-        // Show after 3 launches
-        int count = prefs.getInt(KEY_LAUNCH_COUNT, 0) + 1;
-        prefs.edit().putInt(KEY_LAUNCH_COUNT, count).apply();
-
-        if (count < 3) return;
+        // Affichée à partir de la 3e ouverture de l'application. Le compteur
+        // est incrémenté une fois par lancement (MainActivity), pas à chaque
+        // changement d'onglet.
+        if (prefs.getInt(MainActivity.KEY_LAUNCH_COUNT, 0) < 3) return;
 
         // Inflate and add widget promo card
         View promoView = getLayoutInflater().inflate(R.layout.item_widget_promo, binding.getRoot(), false);

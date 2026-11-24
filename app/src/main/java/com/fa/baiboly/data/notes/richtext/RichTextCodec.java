@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 🧬 Moteur de texte enrichi des notes : Spannable ↔ JSON stable.
+ * Moteur de texte enrichi des notes : Spannable ↔ JSON stable.
  *
  * Format :
  * <pre>
@@ -39,7 +39,7 @@ import java.util.Locale;
  * Règles :
  * • Les styles de BLOC (h1/h2/quote/ul/ol/cb) ne sont pas mis en "segs" —
  *   leur rendu est régénéré au décodage (taille, retrait, prefixe "• "/"N. ",
- *   ☐/☑, italique grisé) ;
+ * /, italique grisé) ;
  * • Les seuls styles de SEGMENT stockés : gras/italique/souligné/barré,
  *   couleur du texte, couleur de surlignage ;
  * • Le Spannable d'entrée retombe toujours sur '\n' (la DERNIÈRE ligne est
@@ -71,7 +71,7 @@ public final class RichTextCodec {
     }
 
     // =========================================================
-    // 🏷️ SPANS PROPRES AU MOTEUR
+    // SPANS PROPRES AU MOTEUR
     // =========================================================
 
     /** Type de bloc d'une ligne (style de paragraphe, éditable). */
@@ -92,7 +92,7 @@ public final class RichTextCodec {
     }
 
     // =========================================================
-    // 🔖 NOTE NEUVE : lecture proposée en citation + lignevide
+    // NOTE NEUVE : lecture proposée en citation + lignevide
     // =========================================================
 
     /** Corps initial d'une note : la lecture citée + une ligne de suite. */
@@ -108,7 +108,7 @@ public final class RichTextCodec {
     }
 
     // =========================================================
-    // ⬇️ ENCODAGE : Spannable (édité) → JSON
+    // ENCODAGE : Spannable (édité) → JSON
     // =========================================================
     public static String encode(CharSequence cs) {
         Spanned spanned = cs instanceof Spanned
@@ -132,7 +132,7 @@ public final class RichTextCodec {
             root.put("lines", lines);
             return root.toString();
         } catch (Exception e) {
-            // 🛟 le texte brut n'est JAMAIS perdu
+            // le texte brut n'est JAMAIS perdu
             return plainFallback(spanned.toString());
         }
     }
@@ -161,7 +161,7 @@ public final class RichTextCodec {
         String full = spanned.toString();
         String raw = full.substring(lineStart, lineEnd);
 
-        // 1️⃣ Bloc de la ligne (span posé jusqu'au '\n' inclus)
+        // 1. Bloc de la ligne (span posé jusqu'au '\n' inclus)
         String block = BLOCK_PLAIN;
         int searchEnd = Math.min(spanned.length(), lineEnd + 1);
         for (BlockSpan bs : spanned.getSpans(lineStart, searchEnd, BlockSpan.class)) {
@@ -172,7 +172,7 @@ public final class RichTextCodec {
             }
         }
 
-        // 2️⃣ Texte sans le préfixe visuel (régénéré au décodage)
+        // 2. Texte sans le préfixe visuel (régénéré au décodage)
         String content = raw;
         int prefixLen = 0;
         if (BLOCK_UL.equals(block)) {
@@ -196,7 +196,7 @@ public final class RichTextCodec {
             line.put("checked", raw.startsWith(CB_CHECKED));
         }
 
-        // 3️⃣ Segments enrichis (format identique fusionné)
+        // 3. Segments enrichis (format identique fusionné)
         JSONArray segs = new JSONArray();
         List<int[]> boundaries = segmentBoundaries(spanned, lineStart + prefixLen,
                 lineEnd);
@@ -334,7 +334,7 @@ public final class RichTextCodec {
     }
 
     // =========================================================
-    // ⬆️ DÉCODAGE : JSON → Spannable
+    // DÉCODAGE : JSON → Spannable
     // =========================================================
     public static SpannableStringBuilder decode(@Nullable String json) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
@@ -458,7 +458,7 @@ public final class RichTextCodec {
     }
 
     // =========================================================
-    // 📋 APERÇUS (liste des notes, partage)
+    // APERÇUS (liste des notes, partage)
     // =========================================================
 
     /**

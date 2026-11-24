@@ -81,7 +81,7 @@ final class NodeDetailDialog {
                     break;
             }
         } catch (Exception e) {
-            Toast.makeText(ctx, "Tsy azo vakiana ny votoaty", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, R.string.node_detail_tsy_azo_vakiana_ny_votoaty, Toast.LENGTH_SHORT).show();
         }
 
         dialog.setView(root);
@@ -143,7 +143,7 @@ final class NodeDetailDialog {
                 String fv = c.getString(colFiverenany);
                 if (fv != null && !fv.trim().isEmpty()) {
                     TextView t = new TextView(ctx);
-                    t.setText("Fiverenany : " + fv.trim());
+                    t.setText(ctx.getString(R.string.node_detail_return, fv.trim()));
                     t.setTextSize(14f);
                     t.setTypeface(null, Typeface.ITALIC);
                     box.addView(t, boxParams());

@@ -71,10 +71,10 @@ import java.util.Set;
 /**
  * Transfert WiFi local de programmes (fandaharana) et playbacks — REFONTE :
  *
- * 🧭 UN SEUL BOUTON FLOTTANT : ouvre la fenêtre de choix
+ * UN SEUL BOUTON FLOTTANT : ouvre la fenêtre de choix
  *    Handefa (QR direct) / Handray (recevoir).
  *
- * ✈️ HANDEFA : démarre DIRECTEMENT le partage de connexion + le QR dans
+ * HANDEFA : démarre DIRECTEMENT le partage de connexion + le QR dans
  *    une FENÊTRE DÉDIÉE (dialog_transfer_qr) :
  *    • bande 2,4 GHz par défaut, changeable en 5 GHz (QR violet) TANT QUE
  *      personne n'a scanné ;
@@ -83,7 +83,7 @@ import java.util.Set;
  *    • la liste reste accessible : sélection + groupement par sokajy,
  *      le serveur reflète le choix en direct.
  *
- * 📲 HANDRAY : liste auto des senders (🔓 direct, 🔒 scan QR) ou scan du
+ * HANDRAY : liste auto des senders ( direct, scan QR) ou scan du
  *    QR → connexion AUTOMATIQUE et fiable au WiFi du partage
  *    (WifiNetworkSpecifier, Android 10+) → téléchargement + import.
  */
@@ -99,9 +99,9 @@ public class TransferActivity extends AppCompatActivity {
     private static final int REQ_WIFI_PERMS = 101;
     private static final int REQ_DISCOVER_PERMS = 102;
 
-    /** 🎨 Couleurs du QR : 2,4 GHz = encre foncée, 5 GHz = encre violette. */
-    private static final int QR_INK_2_4GHZ = 0xFF263238;
-    private static final int QR_INK_5GHZ = 0xFF7B1FA2;
+    /** Couleurs du QR : 2,4 GHz = encre foncée, 5 GHz = encre violette. */
+    private static final int QR_INK_2_4GHZ = R.color.transfer_qr_ink_2_4ghz;
+    private static final int QR_INK_5GHZ = R.color.transfer_qr_ink_5ghz;
 
     /** Préfixe des hotspots créés par l'app : {@link TransferHotspot#SSID_PREFIX}.
      *  Les deux formes ("BAIBOLY_SHARE_xxx" et l'ancien "BAIBOLY-xxx")
@@ -140,7 +140,7 @@ public class TransferActivity extends AppCompatActivity {
     private int serverPort;
     private String qrUrlBase;
 
-    // 🧭 REFONTE : réglages verrouillables de la session
+    // REFONTE : réglages verrouillables de la session
     /** Bande du hotspot : 2,4 GHz par défaut, changeable avant le scan. */
     private int currentBand = TransferHotspot.BAND_2_4GHZ;
     /** false = hotspot WPA2 (défaut), true = réseau ouvert. */
@@ -155,7 +155,7 @@ public class TransferActivity extends AppCompatActivity {
     private String sessionPass;
     private Bitmap currentQr;
 
-    // 🤳 Fenêtre dédiée du QR
+    // Fenêtre dédiée du QR
     private AlertDialog qrDialog;
     private View dialogRoot;
     private ImageView dialogQr;
@@ -174,7 +174,7 @@ public class TransferActivity extends AppCompatActivity {
     private String joinedBaibolySsid;
 
     // =========================================================
-    // 📊 FILE D'ATTENTE (envoi ET réception)
+    // FILE D'ATTENTE (envoi ET réception)
     // =========================================================
     /** Une ligne de la file : titre + statut + progression. */
     public static class ProgressEntry {
@@ -214,7 +214,7 @@ public class TransferActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
 
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.preferredRefreshRate = 120.0f;
@@ -235,10 +235,10 @@ public class TransferActivity extends AppCompatActivity {
         }
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
-        // 🧭 UN SEUL BOUTON FLOTTANT : fenêtre de choix Handefa / Handray
+        // UN SEUL BOUTON FLOTTANT : fenêtre de choix Handefa / Handray
         binding.fabNav.setOnClickListener(v -> showNavChooser());
 
-        // 🔴 Session : revoir le QR / arrêter
+        // Session : revoir le QR / arrêter
         binding.btnViewQr.setOnClickListener(v -> showQrDialog());
         binding.btnStopServer.setOnClickListener(v -> stopServer());
 
@@ -269,7 +269,7 @@ public class TransferActivity extends AppCompatActivity {
         binding.btnJoinWifi.setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
 
-        // 🧭 NAVIGATION BASSE (même principe que l'accueil)
+        // NAVIGATION BASSE (même principe que l'accueil)
         binding.navTransfer.setOnItemSelectedListener(item -> {
             if (navInternal) return true;
             int id = item.getItemId();
@@ -283,7 +283,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 🧭 NAVIGATION : HANDEFA / EN COURS / HANDRAY
+    // NAVIGATION : HANDEFA / EN COURS / HANDRAY
     // =========================================================
     private static final int NAV_SEND = 0;
     private static final int NAV_PROGRESS = 1;
@@ -329,7 +329,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 🧭 UN SEUL BOUTON FLOTTANT → fenêtre de choix Handefa / Handray
+    // UN SEUL BOUTON FLOTTANT → fenêtre de choix Handefa / Handray
     // =========================================================
     private void showNavChooser() {
         if (qrDialog != null && qrDialog.isShowing()) return;
@@ -353,17 +353,6 @@ public class TransferActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs =
-                getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode",
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-        ColorManager.applyTheme(this);
-    }
-
-
     @Override
     protected void onDestroy() {
         stopServer();
@@ -378,7 +367,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // ✈️ ALEFA : LISTE ÉPURÉE (sélection + groupement, rien d'autre)
+    // ALEFA : LISTE ÉPURÉE (sélection + groupement, rien d'autre)
     // =========================================================
     private void loadSendList() {
         binding.textStatus.setText(getString(R.string.transfer_loading_list));
@@ -591,11 +580,11 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 🤳 FENÊTRE DÉDIÉE DU QR (Handefa)
+    // FENÊTRE DÉDIÉE DU QR (Handefa)
     // =========================================================
 
     /**
-     * ✈️ HANDEFA : démarre DIRECTEMENT le partage + QR.
+     * HANDEFA : démarre DIRECTEMENT le partage + QR.
      * La bande est l'état courant (2,4 GHz par défaut) et le mode ouvert
      * l'état courant du switch.
      */
@@ -673,7 +662,7 @@ public class TransferActivity extends AppCompatActivity {
         final List<TransferItem> initial = currentSelection();
 
         new Thread(() -> {
-            // ⚠️ L'interface du hotspot (ap*/swlan*) n'a pas encore son
+            // L'interface du hotspot (ap*/swlan*) n'a pas encore son
             // adresse au moment du callback : sans attente on construisait
             // "http://null:8619" dans le QR. On relit jusqu'à ce que l'IP
             // arrive, puis on monte le serveur.
@@ -742,7 +731,7 @@ public class TransferActivity extends AppCompatActivity {
         // La file d'émission : chaque élément servi passe en "Vita"
         started.setServeListener((index, ok) ->
                 runOnUiThread(() -> onItemServed(index, ok)));
-        // 🔒 Premier appareil connecté → réglages verrouillés
+        // Premier appareil connecté → réglages verrouillés
         started.setClientListener(count ->
                 runOnUiThread(() -> onFirstClient(count)));
         syncSendQueue();
@@ -766,7 +755,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     /**
-     * 🔐 Premier appareil connecté à la session : la bande 2,4/5 GHz et
+     * Premier appareil connecté à la session : la bande 2,4/5 GHz et
      * l'ouverture se verrouillent (on ne peut plus détruire/reconstruire
      * le réseau) — d'autres personnes peuvent toujours rejoindre.
      */
@@ -783,13 +772,13 @@ public class TransferActivity extends AppCompatActivity {
         if (dialogSwitchOpen != null) dialogSwitchOpen.setEnabled(false);
     }
 
-    /** 🎨 Couleur du QR : 5 GHz = violet, 2,4 GHz = encre foncée. */
+    /** Couleur du QR : 5 GHz = violet, 2,4 GHz = encre foncée. */
     private int qrInkColor() {
         if (currentBand == TransferHotspot.BAND_5GHZ
                 && TransferHotspot.is5GHzSupported(this)) {
-            return QR_INK_5GHZ;
+            return ContextCompat.getColor(this, QR_INK_5GHZ);
         }
-        return QR_INK_2_4GHZ;
+        return ContextCompat.getColor(this, QR_INK_2_4GHZ);
     }
 
     /**
@@ -864,7 +853,7 @@ public class TransferActivity extends AppCompatActivity {
                 ? R.string.transfer_band_locked
                 : R.string.transfer_band_changeable);
 
-        // 🔑 Identifiants du réseau, à taper à la main si besoin
+        // Identifiants du réseau, à taper à la main si besoin
         String ssid = sessionSsid;
         if (server == null) {
             dialogQrPassword.setText("");
@@ -981,7 +970,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 📲 ANDRAY : DÉCOVERTE AUTO DES SENDERS
+    // ANDRAY : DÉCOVERTE AUTO DES SENDERS
     //  1) découverte réseau (UDP + TCP) de ce qui est déjà joignable ;
     //  2) EN PARALLÈLE : scan des réseaux WiFi "BAIBOLY_SHARE_*" voisins,
     //     même si on n'est connecté à AUCUN réseau — ils apparaissent
@@ -1134,7 +1123,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 📲 ANDRAY : SCAN QR → CONNECT WIFI → LISTE
+    // ANDRAY : SCAN QR → CONNECT WIFI → LISTE
     // =========================================================
     private void launchScanner() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
@@ -1336,7 +1325,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 📲 ANDRAY : RÉCEPTION AUTOMATIQUE + IMPORT
+    // ANDRAY : RÉCEPTION AUTOMATIQUE + IMPORT
     // =========================================================
     private void startReceiveQueue() {
         if (receivedManifest == null || receivedQr == null) return;
@@ -1440,8 +1429,9 @@ public class TransferActivity extends AppCompatActivity {
             if (e.status == ProgressEntry.DONE) ok++;
             else if (e.status == ProgressEntry.FAILED) failed++;
         }
-        binding.textReceiveState.setText(ok + "/" + receiveQueue.size()
-                + " " + getString(R.string.transfer_returning_home_wifi));
+        binding.textReceiveState.setText(getString(
+                R.string.transfer_receive_state, ok, receiveQueue.size(),
+                getString(R.string.transfer_returning_home_wifi)));
         Toast.makeText(this,
                 getString(R.string.transfer_summary_toast, ok, failed),
                 Toast.LENGTH_SHORT).show();
@@ -1571,7 +1561,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 📊 LA FILE D'ATTENTE (envoi ET réception)
+    // LA FILE D'ATTENTE (envoi ET réception)
     // =========================================================
     /** La file du côté courant : ce qui part, ou ce qui arrive. */
     private List<ProgressEntry> activeQueue() {
@@ -1618,17 +1608,17 @@ public class TransferActivity extends AppCompatActivity {
     private void confirmDeleteSendItem(TransferItem item) {
         if (TransferItem.TYPE_DATA.equals(item.type)) {
             Toast.makeText(this,
-                    "Angona averina avy amin'ny base : tsy misy rakitra hofafana",
+                    R.string.transfer_angona_averina_avy_amin_ny_base_tsy_misy,
                     Toast.LENGTH_SHORT).show();
             return;
         }
         String label = TransferItem.TYPE_FILE.equals(item.type)
                 && item.dataFile != null ? item.dataFile.getName() : item.title;
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Hamafa ?")
-                .setMessage(label + "\n\nHo voafafa amin'ny finday io rakitra io.")
-                .setPositiveButton("Hamafa", (d, w) -> deleteSendItem(item))
-                .setNegativeButton("Tsia", null)
+                .setTitle(R.string.common_hamafa_2)
+                .setMessage(getString(R.string.transfer_delete_item_message, label))
+                .setPositiveButton(R.string.common_hamafa, (d, w) -> deleteSendItem(item))
+                .setNegativeButton(R.string.common_tsia, null)
                 .show();
     }
 
@@ -1654,7 +1644,7 @@ public class TransferActivity extends AppCompatActivity {
             applyFilter();
             saveSelection();
         }
-        Toast.makeText(this, ok ? "Voafafa" : "Tsy voafafa",
+        Toast.makeText(this, ok ? R.string.common_voafafa : R.string.common_tsy_voafafa,
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -1795,8 +1785,7 @@ public class TransferActivity extends AppCompatActivity {
             final SenderDiscovery.Sender s = sendersFound.get(position);
 
             holder.textSenderLock.setText("");
-            holder.textSenderName.setText(s.isWifiNetwork()
-                    ? "📶 " + s.device : s.device);
+            holder.textSenderName.setText(s.device);
             holder.textSenderSub.setText(s.secured
                     ? getString(R.string.transfer_sender_secured_sub)
                     : getString(R.string.transfer_sender_open_sub));

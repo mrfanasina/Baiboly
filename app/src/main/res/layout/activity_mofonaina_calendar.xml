@@ -22,7 +22,7 @@
                 android:id="@+id/toolbarTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Vakiteny isam-bolana"
+                android:text="@string/common_vakiteny_isam_bolana"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_gravity="center_vertical" />
@@ -88,7 +88,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Mofonaina"
+                android:text="@string/common_mofonaina"
                 android:textAlignment="center"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -103,7 +103,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Perikopa"
+                android:text="@string/common_perikopa"
                 android:textAlignment="center"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -125,7 +125,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Al"
+                android:text="@string/mofonaina_calendar_al"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -134,7 +134,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Ad"
+                android:text="@string/mofonaina_calendar_ad"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -143,7 +143,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Al"
+                android:text="@string/mofonaina_calendar_al"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -152,7 +152,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Ak"
+                android:text="@string/mofonaina_calendar_ak"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -161,7 +161,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Al"
+                android:text="@string/mofonaina_calendar_al"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -170,7 +170,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="As"
+                android:text="@string/mofonaina_calendar_as"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -179,7 +179,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Am"
+                android:text="@string/mofonaina_calendar_am"
                 android:textAlignment="center"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -218,7 +218,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Misy vakiteny"
+                    android:text="@string/mofonaina_calendar_misy_vakiteny"
                     android:textSize="11sp"
                     android:layout_marginStart="6dp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
@@ -242,7 +242,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Advento/Karemy"
+                    android:text="@string/mofonaina_calendar_advento_karemy"
                     android:textSize="9sp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -255,7 +255,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Krismasy/Paska/Epifania"
+                    android:text="@string/mofonaina_calendar_krismasy_paska_epifania"
                     android:textSize="9sp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -268,7 +268,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pentekosta"
+                    android:text="@string/mofonaina_calendar_pentekosta"
                     android:textSize="9sp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>

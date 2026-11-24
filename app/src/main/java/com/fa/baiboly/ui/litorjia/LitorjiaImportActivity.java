@@ -190,10 +190,10 @@ public class LitorjiaImportActivity extends AppCompatActivity {
     private void showReport(LitorjiaJsonService.Report r) {
         StringBuilder sb = new StringBuilder();
         if (!r.ok) {
-            sb.append("⛔ ").append(getString(R.string.lit_report_bad)).append("\n");
+            sb.append(getString(R.string.lit_report_bad)).append("\n");
             sb.append(r.error == null ? "" : r.error);
         } else {
-            sb.append("✅ ").append(getString(R.string.lit_report_ok)).append("\n");
+            sb.append(getString(R.string.lit_report_ok)).append("\n");
             int n = countNodes(r.root);
             int w = r.warnings.size();
             sb.append(getString(R.string.lit_report_check, n, w));
@@ -240,7 +240,7 @@ public class LitorjiaImportActivity extends AppCompatActivity {
             }
             inputJson.setText(sb.toString());
         } catch (Exception e) {
-            Toast.makeText(this, "Tsy nety vakiana ny rakitra", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.litorjia_import_tsy_nety_vakiana_ny_rakitra, Toast.LENGTH_SHORT).show();
         }
     }
 

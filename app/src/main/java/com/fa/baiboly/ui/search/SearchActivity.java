@@ -19,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.search.GlobalSearchService;
 import com.fa.baiboly.databinding.ActivitySearchBinding;
@@ -85,7 +86,7 @@ public class SearchActivity extends AppCompatActivity implements SearchAdapter.O
 
         searchService = new GlobalSearchService(this);
 
-        adapter = new SearchAdapter(this);
+        adapter = new SearchAdapter(this, this);
         binding.recyclerResults.setLayoutManager(new LinearLayoutManager(this));
         binding.recyclerResults.setAdapter(adapter);
         binding.recyclerResults.setItemAnimator(null); // évite le clignotement au filtrage
@@ -365,7 +366,7 @@ public class SearchActivity extends AppCompatActivity implements SearchAdapter.O
         new AlertDialog.Builder(this)
                 .setTitle(f.getCode().toUpperCase())
                 .setMessage(f.getText())
-                .setPositiveButton("Hidio", null)
+                .setPositiveButton(R.string.search_hidio, null)
                 .show();
     }
 
@@ -380,7 +381,7 @@ public class SearchActivity extends AppCompatActivity implements SearchAdapter.O
     @Override
     public void onAiCardClick(String query) {
         if (query == null || query.trim().isEmpty()) {
-            Toast.makeText(this, "Ataovy hoe inona no anontaniana ny AI", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.search_ataovy_hoe_inona_no_anontaniana_ny_ai, Toast.LENGTH_SHORT).show();
             return;
         }
         AiExplanationActivity.startWithQuestion(this, query.trim());

@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mampiditra ny hira"
+            android:text="@string/fihirana_mampiditra_ny_hira"
             android:textStyle="bold"
             android:textSize="14sp"
             android:textColor="?android:attr/textColorSecondary"
@@ -60,7 +60,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Sokajy"
+                        android:text="@string/common_sokajy"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:maxLines="1"
@@ -134,7 +134,7 @@
             android:id="@+id/tvSongCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 hira misy"
+            android:text="@string/common_0_hira_misy"
             android:textSize="12sp"
             android:alpha="0.6"
             android:layout_gravity="center_horizontal"
@@ -170,7 +170,7 @@
                 app:iconSize="26dp"
                 app:iconGravity="textStart"
                 app:iconTint="@color/danger"
-                app:backgroundTint="#25EF4444"
+                app:backgroundTint="@color/danger_soft"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 app:cornerRadius="20dp" />
@@ -202,7 +202,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hira rehetra"
+                android:text="@string/fihirana_hira_rehetra"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorPrimary"/>

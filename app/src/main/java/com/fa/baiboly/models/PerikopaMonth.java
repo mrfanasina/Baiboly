@@ -3,6 +3,7 @@ package com.fa.baiboly.models;
 
 import java.util.List;
 
+/** Mois du calendrier des perikopa : thème et jours de lecture associés. */
 public class PerikopaMonth {
 
     private int id;

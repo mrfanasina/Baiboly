@@ -10,7 +10,7 @@
         android:id="@+id/tvSelectionTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Genesisy 1"
+        android:text="@string/select_verses_genesisy_1"
         android:textSize="20sp"
         android:textStyle="bold"
         android:layout_marginBottom="16dp"
@@ -21,13 +21,13 @@
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:text="Hamaky ny toko manontolo"
+        android:text="@string/select_verses_hamaky_ny_toko_manontolo"
         android:layout_marginBottom="24dp" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Na mifidiana andininy :"
+        android:text="@string/select_verses_na_mifidiana_andininy"
         android:textSize="14sp"
         android:layout_marginBottom="8dp"/>
 
@@ -46,7 +46,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text=" hatramin'ny "
+            android:text="@string/select_verses_hatramin_ny"
             android:layout_marginHorizontal="8dp"/>
 
         <Spinner
@@ -61,6 +61,6 @@
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:layout_marginTop="24dp"
-        android:text="Hamaky ireo andininy ireo" />
+        android:text="@string/select_verses_hamaky_ireo_andininy_ireo" />
 
 </LinearLayout>

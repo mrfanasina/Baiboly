@@ -8,4 +8,18 @@
         <item name="appWidgetRadius">@android:dimen/system_app_widget_background_radius</item>
         <item name="appWidgetInnerRadius">@android:dimen/system_app_widget_inner_radius</item>
     </style>
+
+    <!-- Android 12+ : le système impose un écran de démarrage. On le rend
+         identique au fond de notre splash (icône ET pastille transparentes)
+         pour que l'animation personnalisée de SplashActivity démarre
+         directement, sans l'icône par défaut qui s'affiche avant elle. -->
+    <style name="Theme.Baiboly.Splash" parent="Theme.Baiboly">
+        <item name="android:windowBackground">@color/bgColor</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowSplashScreenBackground">@color/bgColor</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
 </resources>

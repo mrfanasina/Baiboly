@@ -163,14 +163,14 @@ public class ChapterFragment extends Fragment {
             binding.modeAddProgram.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             binding.modeAddProgram.setTextColor(unselectedColor);
             binding.programSelector.setVisibility(android.view.View.GONE);
-            binding.btnRead.setText("Vakiana");
+            binding.btnRead.setText(R.string.chapter_vakiana);
         } else {
             binding.modeAddProgram.setBackgroundResource(R.drawable.bg_badge_verset);
             binding.modeAddProgram.setTextColor(selectedColor);
             binding.modeLire.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             binding.modeLire.setTextColor(unselectedColor);
             binding.programSelector.setVisibility(android.view.View.VISIBLE);
-            binding.btnRead.setText("Ampidiro");
+            binding.btnRead.setText(R.string.chapter_ampidiro);
         }
     }
 
@@ -199,7 +199,7 @@ public class ChapterFragment extends Fragment {
 
         binding.btnBackToChapters.setVisibility(View.GONE);
         binding.btnRead.setVisibility(View.GONE);
-        binding.tvLabelAction.setText("Toko faha :");
+        binding.tvLabelAction.setText(R.string.chapter_toko_faha);
 
         List<Chapter> chapters =
                 bibleService.getChapters(selectedBook.getId());
@@ -263,7 +263,7 @@ public class ChapterFragment extends Fragment {
 
         binding.btnBackToChapters.setVisibility(View.VISIBLE);
         binding.btnRead.setVisibility(View.VISIBLE);
-        binding.tvLabelAction.setText("Andininy faha :");
+        binding.tvLabelAction.setText(R.string.chapter_andininy_faha);
 
         int currentCount = selectedChapter.getVerseCount();
 
@@ -302,7 +302,7 @@ public class ChapterFragment extends Fragment {
 
         currentState = SelectionState.END_VERSE;
 
-        binding.tvLabelAction.setText("Ka hatramin'ny :");
+        binding.tvLabelAction.setText(R.string.chapter_ka_hatramin_ny);
 
         int currentCount = selectedChapter.getVerseCount();
 
@@ -452,7 +452,8 @@ public class ChapterFragment extends Fragment {
         if ("read".equals(currentMode)) {
             binding.btnRead.setText(binding.inputReference.getText().toString());
         } else {
-            binding.btnRead.setText("Ampidiro: " + binding.inputReference.getText().toString());
+            binding.btnRead.setText(getString(R.string.chapter_ampidiro_fmt,
+                    binding.inputReference.getText().toString()));
         }
     }
 
@@ -464,12 +465,16 @@ public class ChapterFragment extends Fragment {
             if (programs.isEmpty()) {
                 long id = fandaharanaService.createProgram("Fandaharana voalohany");
                 fandaharanaService.addItem(id, "verse", ref, ref);
-                android.widget.Toast.makeText(getContext(), "Napetraka ao amin'ny fandaharana", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(getContext(),
+                        R.string.chapter_added_to_program,
+                        android.widget.Toast.LENGTH_SHORT).show();
                 loadPrograms();
             } else {
                 Program targetProgram = programs.get(selectedProgramIndex);
                 fandaharanaService.addItem(targetProgram.getId(), "verse", ref, ref);
-                android.widget.Toast.makeText(getContext(), "Napetraka ao amin'ny \"" + targetProgram.getName() + "\"",
+                android.widget.Toast.makeText(getContext(),
+                        getString(R.string.chapter_added_to_program_named,
+                                targetProgram.getName()),
                         android.widget.Toast.LENGTH_SHORT).show();
             }
         } else {

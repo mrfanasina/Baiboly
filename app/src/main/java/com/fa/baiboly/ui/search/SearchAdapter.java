@@ -1,5 +1,6 @@
 package com.fa.baiboly.ui.search;
 
+import android.content.Context;
 import android.graphics.Typeface;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -11,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fa.baiboly.R;
@@ -29,7 +31,7 @@ public class SearchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     private static final int TYPE_DICTIONNAIRE = 3;
     private static final int TYPE_IA_CTA = 4;
 
-    private static final int HIGHLIGHT_COLOR = 0xFFE53935; // rouge accent, ajuste selon ton thème
+    private final int highlightColor;
 
     private final List<GlobalSearchResult> items = new ArrayList<>();
     private final OnResultClickListener listener;
@@ -43,7 +45,8 @@ public class SearchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         void onAiCardClick(String query);
     }
 
-    public SearchAdapter(OnResultClickListener listener) {
+    public SearchAdapter(@NonNull Context context, OnResultClickListener listener) {
+        this.highlightColor = ContextCompat.getColor(context, R.color.search_highlight);
         this.listener = listener;
     }
 
@@ -156,7 +159,7 @@ public class SearchAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 );
                 spannable.setSpan(
-                        new ForegroundColorSpan(HIGHLIGHT_COLOR),
+                        new ForegroundColorSpan(highlightColor),
                         matcher.start(), matcher.end(),
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 );

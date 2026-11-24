@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
         }
 
         // =========================
-        // 📚 BOOKS
+        // BOOKS
         // =========================
         public List<Book> getBooks(String testament, String lang) {
 
@@ -72,7 +72,7 @@ import java.util.regex.Pattern;
         }
 
         // =========================
-        // 📖 CHAPTERS
+        // CHAPTERS
         // =========================
         /**
          * Tous les chapitres de la Bible dans l'ordre canonique,
@@ -121,7 +121,7 @@ import java.util.regex.Pattern;
         }
 
         // =========================
-        // 🔍 SEARCH
+        // SEARCH
         // =========================
         public List<String> search(String query) {
 
@@ -177,7 +177,7 @@ import java.util.regex.Pattern;
             return list;
         }
         // =========================
-        // 📖 READING OBJECTS (For RecyclerView Adapter)
+        // READING OBJECTS (For RecyclerView Adapter)
         // =========================
     public List<Verse> getVerseObjectsFromReading(Reading reading) {
         if (reading == null) return new ArrayList<>();
@@ -220,50 +220,50 @@ import java.util.regex.Pattern;
         if (cached != null) return cached;
 
         List<Verse> list = new ArrayList<>();
+        Cursor c = null;
         try {
-            Cursor c = repository.getVersesFromReading(
-                        reading.getBook().getShortName(),
-                        reading.getStartChapter(),
-                        reading.getStartVerse(),
-                        reading.getEndChapter(),
-                        reading.getEndVerse()
-                );
+            c = repository.getVersesFromReading(
+                    reading.getBook().getShortName(),
+                    reading.getStartChapter(),
+                    reading.getStartVerse(),
+                    reading.getEndChapter(),
+                    reading.getEndVerse()
+            );
 
-                if (c != null && c.moveToFirst()) {
-                    // On récupère les index dynamiquement pour ne plus se tromper
-                    // Dans ton SQL, la colonne s'appelle "verse"
-                    int idxVerse = c.getColumnIndex("verse");
-                    int idxText = c.getColumnIndex("text");
-                    int idxTitle = c.getColumnIndex("title");
-                    int idxChapter = c.getColumnIndex("chapter");
-                    int idxId = c.getColumnIndex("id");
+            if (c != null && c.moveToFirst()) {
+                // On récupère les index dynamiquement pour ne plus se tromper
+                // Dans ton SQL, la colonne s'appelle "verse"
+                int idxVerse = c.getColumnIndex("verse");
+                int idxText = c.getColumnIndex("text");
+                int idxTitle = c.getColumnIndex("title");
+                int idxId = c.getColumnIndex("id");
 
-                    do {
-                        // Récupération sécurisée
-                        int verseNumber = (idxVerse != -1) ? c.getInt(idxVerse) : 0;
-                        String text = (idxText != -1) ? c.getString(idxText) : "";
-                        String title = (idxTitle != -1) ? c.getString(idxTitle) : null;
-                        int id = (idxId != -1) ? c.getInt(idxId) : 0;
-                        // Si la colonne "chapter" n'est pas dans le SELECT, on prend celui du reading
+                do {
+                    // Récupération sécurisée
+                    int verseNumber = (idxVerse != -1) ? c.getInt(idxVerse) : 0;
+                    String text = (idxText != -1) ? c.getString(idxText) : "";
+                    String title = (idxTitle != -1) ? c.getString(idxTitle) : null;
+                    int id = (idxId != -1) ? c.getInt(idxId) : 0;
+                    // Si la colonne "chapter" n'est pas dans le SELECT, on prend celui du reading
 
-                        // On crée l'objet Verse
-                        Log.d("ID ", id + " id");
-                        Verse v = new Verse(id,  verseNumber, text, title);
+                    // On crée l'objet Verse
+                    Verse v = new Verse(id,  verseNumber, text, title);
 
-                        list.add(v);
-                    } while (c.moveToNext());
-                    c.close();
-                }
-            } catch (Exception e) {
-                Log.e("DB_ERROR", "Erreur lors de la lecture des versets", e);
+                    list.add(v);
+                } while (c.moveToNext());
             }
-            // Store in cache
+        } catch (Exception e) {
+            Log.e("DB_ERROR", "Erreur lors de la lecture des versets", e);
+        } finally {
+            if (c != null) c.close();
+        }
+        // Store in cache
             verseCache.put(cacheKey, list);
             return list;
         }
 
         // =====================================================
-        // 🔍 SEARCH (LIEN UI)
+        // SEARCH (LIEN UI)
         // =====================================================
         public List<SearchResult> searchVerses(String query, String lang) {
             List<SearchResult> results = new ArrayList<>();

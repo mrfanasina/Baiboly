@@ -47,7 +47,7 @@
                 android:id="@+id/codeName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Code"
+                android:text="@string/code_code"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />

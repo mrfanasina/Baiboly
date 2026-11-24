@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 📝 Écran central des notes : recherche + filtres source + liste
+<!-- Écran central des notes : recherche + filtres source + liste
      (épinglées d'abord) + bouton flottant "nouvelle note". -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -30,7 +30,7 @@
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- 🔎 Recherche -->
+    <!-- Recherche -->
     <EditText
         android:id="@+id/editSearch"
         android:layout_width="match_parent"
@@ -44,7 +44,7 @@
         android:paddingHorizontal="12dp"
         android:textSize="13sp" />
 
-    <!-- 🗂️ Filtres : Tout / Andininy / Fihira / Fandaharana / Faingo -->
+    <!-- Filtres : Tout / Andininy / Fihira / Fandaharana / Faingo -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -125,7 +125,7 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
-        <!-- 🆕 Note libre -->
+        <!-- Note libre -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fabNew"
             android:layout_width="wrap_content"

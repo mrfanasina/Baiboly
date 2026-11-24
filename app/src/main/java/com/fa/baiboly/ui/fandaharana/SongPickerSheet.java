@@ -138,7 +138,7 @@ public class SongPickerSheet extends BottomSheetDialogFragment {
     private void updateSongCount() {
         if (!selectedCategory.isEmpty()) {
             int count = service.getSongCountByCategory(selectedCategory);
-            tvSongCount.setText("Hira misy: " + count);
+            tvSongCount.setText(getString(R.string.common_song_count, count));
         }
     }
 
@@ -244,7 +244,7 @@ public class SongPickerSheet extends BottomSheetDialogFragment {
         if (currentInput.isEmpty()) return;
 
         if (selectedCategory == null || selectedCategory.isEmpty()) {
-            Toast.makeText(requireContext(), "Mifidiana sokajy",
+            Toast.makeText(requireContext(), R.string.common_mifidiana_sokajy,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -258,7 +258,7 @@ public class SongPickerSheet extends BottomSheetDialogFragment {
                 if (listener != null) listener.onSongPicked(song);
             } else {
                 showInputError();
-                Toast.makeText(requireContext(), "Tsy hita",
+                Toast.makeText(requireContext(), R.string.common_tsy_hita,
                         Toast.LENGTH_SHORT).show();
             }
         } catch (NumberFormatException e) {

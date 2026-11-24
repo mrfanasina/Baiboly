@@ -1,6 +1,5 @@
 package com.fa.baiboly.ui.reader;
 
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -12,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.fa.baiboly.R;
@@ -99,22 +99,19 @@ public class ReaderNeighborPageFragment extends Fragment {
             ((SongDetailActivity) getActivity()).onPageAtBottom(false);
         }
 
-        label.setText(back ? "Teo aloha" : "Manaraka");
+        label.setText(back ? R.string.common_previous : R.string.common_manaraka);
         // Flèche : vers la gauche en arrière, vers la droite en avant
         arrow.setRotation(back ? 0f : 180f);
 
-        String typeText = ProgramContentTypes.labelOf(type);
-        typeLabel.setText(typeText);
-        titleView.setText(title != null && !title.isEmpty() ? title : typeText);
+        typeLabel.setText(ProgramContentTypes.labelResOf(type));
+        titleView.setText(title != null && !title.isEmpty()
+                ? title : getString(ProgramContentTypes.labelResOf(type)));
 
         // Cercle coloré du type voisin (même style que la liste du programme)
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        try {
-            circle.setColor(Color.parseColor(ProgramContentTypes.colorOf(type)));
-        } catch (Exception e) {
-            circle.setColor(Color.parseColor(ProgramContentTypes.COLOR_VERSE));
-        }
+        circle.setColor(ContextCompat.getColor(requireContext(),
+                ProgramContentTypes.colorResOf(type)));
         iconBg.setBackground(circle);
         icon.setImageResource(ProgramContentTypes.iconOf(type));
 

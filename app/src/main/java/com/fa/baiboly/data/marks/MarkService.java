@@ -41,6 +41,38 @@ public class MarkService {
         return repository.exists(bookShort, chapter, verse, TYPE_FAVORITE);
     }
 
+    /** Retourne tous les favoris, du plus récent au plus ancien. */
+    public List<VerseMark> getFavorites() {
+        List<VerseMark> list = new ArrayList<>();
+        Cursor c = repository.getFavorites();
+        if (c != null) {
+            try {
+                int idxId = c.getColumnIndexOrThrow("id");
+                int idxBook = c.getColumnIndexOrThrow("book_short");
+                int idxChapter = c.getColumnIndexOrThrow("chapter");
+                int idxVerse = c.getColumnIndexOrThrow("verse");
+                int idxType = c.getColumnIndexOrThrow("type");
+                int idxColor = c.getColumnIndexOrThrow("color");
+                int idxCreated = c.getColumnIndexOrThrow("created_at");
+
+                while (c.moveToNext()) {
+                    VerseMark m = new VerseMark();
+                    m.setId(c.getInt(idxId));
+                    m.setBookShortName(c.getString(idxBook));
+                    m.setChapter(c.getInt(idxChapter));
+                    m.setVerseNumber(c.getInt(idxVerse));
+                    m.setType(c.getString(idxType));
+                    m.setColor(c.isNull(idxColor) ? null : c.getString(idxColor));
+                    m.setCreatedAt(c.getLong(idxCreated));
+                    list.add(m);
+                }
+            } finally {
+                c.close();
+            }
+        }
+        return list;
+    }
+
     /** verseNumber -> liste de marques (highlight et/ou favorite) pour tout un chapitre */
     public Map<Integer, List<VerseMark>> getMarksForChapter(String bookShort, int chapter) {
 

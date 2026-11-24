@@ -2,7 +2,6 @@ package com.fa.baiboly.ui.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,7 +12,10 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
@@ -22,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.ai.AiPreferencesService;
@@ -43,7 +46,7 @@ public class AiSettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         binding = ActivityAiSettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -83,76 +86,62 @@ public class AiSettingsActivity extends AppCompatActivity {
     private List<Option> buildStyleOptions() {
         List<Option> options = new ArrayList<>();
         options.add(new Option(AiPreferencesService.STYLE_DEFAULT,
-                "Tsotra",
-                "Fanazavana mazava sy tsotra isaky ny andininy",
-                R.drawable.ic_bible, "#2E7D32"));
+                R.string.ai_style_default_title, R.string.ai_style_default_desc,
+                R.drawable.ic_bible, R.color.ai_option_green));
         options.add(new Option(AiPreferencesService.STYLE_HISTORY,
-                "Tantara fahiny",
-                "Ny tontolon'ny tantara sy ny kolontsaina tamin'ny andron'ny Baiboly",
-                R.drawable.ic_history, "#B45309"));
+                R.string.ai_style_history_title, R.string.ai_style_history_desc,
+                R.drawable.ic_history, R.color.ai_option_brown));
         options.add(new Option(AiPreferencesService.STYLE_CHILDREN,
-                "Ho an'ny ankizy",
-                "Teny tsotra, ohatra hita maso, lesona mora tadidina",
-                R.drawable.ic_prayer, "#0F766E"));
+                R.string.ai_style_children_title, R.string.ai_style_children_desc,
+                R.drawable.ic_prayer, R.color.ai_option_teal));
         options.add(new Option(AiPreferencesService.STYLE_DEEP,
-                "Lalina",
-                "Fandalinana lalina: lahatsoratra tany am-boalohany, teolojia, fifandraisana amin'ny andininy hafa",
-                R.drawable.ic_school, "#1D4ED8"));
+                R.string.ai_style_deep_title, R.string.ai_style_deep_desc,
+                R.drawable.ic_school, R.color.ai_option_blue));
         options.add(new Option(AiPreferencesService.STYLE_SUMMARY,
-                "Famintinana",
-                "Ny tena zava-dehibe ihany, fohy sy mora vakina malaky",
-                R.drawable.ic_note, "#6B7280"));
+                R.string.ai_style_summary_title, R.string.ai_style_summary_desc,
+                R.drawable.ic_note, R.color.ai_option_gray));
         return options;
     }
 
     private List<Option> buildLevelOptions() {
         List<Option> options = new ArrayList<>();
         options.add(new Option(AiPreferencesService.LEVEL_BEGINNER,
-                "Vaovao",
-                "Hazavaina tsara ny zavatra rehetra, anisan'izany ny Soratra Masina sy ny andininy hafa voatonona",
-                R.drawable.ic_star_outline, "#0EA5E9"));
+                R.string.ai_level_beginner_title, R.string.ai_level_beginner_desc,
+                R.drawable.ic_star_outline, R.color.ai_option_sky));
         options.add(new Option(AiPreferencesService.LEVEL_INTERMEDIATE,
-                "Antonony",
-                "Tsy tsotra loatra, tsy sarotra loatra",
-                R.drawable.ic_settings, "#2E7D32"));
+                R.string.ai_level_intermediate_title, R.string.ai_level_intermediate_desc,
+                R.drawable.ic_settings, R.color.ai_option_green));
         options.add(new Option(AiPreferencesService.LEVEL_ADVANCED,
-                "Theolojika",
-                "Fanazavana lalina, misy teny teolojika sy andininy mifandraika maro",
-                R.drawable.ic_school, "#7B1FA2"));
+                R.string.ai_level_advanced_title, R.string.ai_level_advanced_desc,
+                R.drawable.ic_school, R.color.ai_option_purple));
         return options;
     }
 
     private List<Option> buildLanguageOptions() {
         List<Option> options = new ArrayList<>();
         options.add(new Option(AiPreferencesService.LANG_MALAGASY,
-                "Malagasy",
-                "Ny fanazavana rehetra amin'ny teny malagasy",
-                R.drawable.ic_bible, "#C40E5A"));
+                R.string.ai_lang_malagasy_title, R.string.ai_lang_malagasy_desc,
+                R.drawable.ic_bible, R.color.ai_option_pink));
         options.add(new Option(AiPreferencesService.LANG_FRENCH,
-                "Français",
-                "Toutes les explications en français",
-                R.drawable.ic_bible, "#1D4ED8"));
+                R.string.ai_lang_french_title, R.string.ai_lang_french_desc,
+                R.drawable.ic_bible, R.color.ai_option_blue));
         options.add(new Option(AiPreferencesService.LANG_SAME_AS_TEXT,
-                "Auto",
-                "La langue du texte que vous envoyez",
-                R.drawable.ic_auto_mode, "#6B7280"));
+                R.string.ai_lang_auto_title, R.string.ai_lang_auto_desc,
+                R.drawable.ic_auto_mode, R.color.ai_option_gray));
         return options;
     }
 
     private List<Option> buildLengthOptions() {
         List<Option> options = new ArrayList<>();
         options.add(new Option(AiPreferencesService.LENGTH_SHORT,
-                "Fohy",
-                "Fehezanteny vitsivitsy, ny zava-dehibe ihany",
-                R.drawable.ic_note, "#0891B2"));
+                R.string.ai_length_short_title, R.string.ai_length_short_desc,
+                R.drawable.ic_note, R.color.ai_option_cyan));
         options.add(new Option(AiPreferencesService.LENGTH_STANDARD,
-                "Antonony",
-                "Valiny voalanjalanja, tsy fohy loatra na lava loatra",
-                R.drawable.ic_settings, "#2E7D32"));
+                R.string.ai_length_standard_title, R.string.ai_length_standard_desc,
+                R.drawable.ic_settings, R.color.ai_option_green));
         options.add(new Option(AiPreferencesService.LENGTH_DETAILED,
-                "Antsipiriany",
-                "Fanazavana feno sy voalahatra misy lohateny kely",
-                R.drawable.ic_study, "#7C3AED"));
+                R.string.ai_length_detailed_title, R.string.ai_length_detailed_desc,
+                R.drawable.ic_study, R.color.ai_option_violet));
         return options;
     }
 
@@ -160,20 +149,21 @@ public class AiSettingsActivity extends AppCompatActivity {
     // ADAPTER GÉNÉRIQUE D'OPTIONS
     // =========================================================
 
-    class Option {
+    /** Une option de réglage : libellés, icône et couleur de la pastille. */
+    static class Option {
         final String value;
-        final String title;
-        final String description;
-        final int iconRes;
-        final String colorHex;
+        @StringRes final int titleRes;
+        @StringRes final int descriptionRes;
+        @DrawableRes final int iconRes;
+        @ColorRes final int colorRes;
 
-        Option(String value, String title, String description,
-               int iconRes, String colorHex) {
+        Option(String value, int titleRes, int descriptionRes,
+               int iconRes, int colorRes) {
             this.value = value;
-            this.title = title;
-            this.description = description;
+            this.titleRes = titleRes;
+            this.descriptionRes = descriptionRes;
             this.iconRes = iconRes;
-            this.colorHex = colorHex;
+            this.colorRes = colorRes;
         }
     }
 
@@ -197,18 +187,15 @@ public class AiSettingsActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull VH holder, int position) {
             Option option = options.get(position);
 
-            holder.textTitle.setText(option.title);
-            holder.textDescription.setText(option.description);
+            holder.textTitle.setText(option.titleRes);
+            holder.textDescription.setText(option.descriptionRes);
             holder.icon.setImageResource(option.iconRes);
 
-            try {
-                GradientDrawable circle = new GradientDrawable();
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(Color.parseColor(option.colorHex));
-                holder.iconBg.setBackground(circle);
-            } catch (Exception e) {
-                holder.iconBg.setBackgroundColor(Color.GRAY);
-            }
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(ContextCompat.getColor(
+                    AiSettingsActivity.this, option.colorRes));
+            holder.iconBg.setBackground(circle);
 
             renderSelection(holder, option);
 
@@ -221,7 +208,9 @@ public class AiSettingsActivity extends AppCompatActivity {
         private void renderSelection(VH holder, Option option) {
             boolean selected = isSelected(option);
             holder.check.setVisibility(selected ? View.VISIBLE : View.GONE);
-            holder.card.setStrokeWidth(selected ? dp(2) : dp(1));
+            holder.card.setStrokeWidth(selected
+                    ? UiUtils.dp(holder.itemView.getContext(), 2)
+                    : UiUtils.dp(holder.itemView.getContext(), 1));
             holder.card.setStrokeColor(selected
                     ? ContextCompat.getColor(AiSettingsActivity.this, R.color.green)
                     : ContextCompat.getColor(AiSettingsActivity.this, R.color.card_stroke));
@@ -292,18 +281,4 @@ public class AiSettingsActivity extends AppCompatActivity {
         }
     }
 
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density);
-    }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences(
-                "app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode",
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
 }

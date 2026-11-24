@@ -18,7 +18,7 @@ public class BibleRepository {
     }
 
     // =========================
-    // 📚 BOOKS (CORRIGÉ)
+    // BOOKS (CORRIGÉ)
     // =========================
     public Cursor getBooks(String testament, String lang) {
 
@@ -61,7 +61,7 @@ public class BibleRepository {
     }
 
     // =========================
-    // 📖 CHAPTERS
+    // CHAPTERS
     // =========================
     public Cursor getChapters(int bookId) {
 
@@ -79,7 +79,7 @@ public class BibleRepository {
 
 
     // =========================
-    // 📜 VERSES
+    // VERSES
     // =========================
     public Cursor getVerses(int bookId, int chapter) {
 
@@ -175,7 +175,7 @@ public class BibleRepository {
         return result;
     }
     // =========================
-    // 📖 RANGE VERSES
+    // RANGE VERSES
     // =========================
 
     public Cursor getVersesFromReading(
@@ -279,7 +279,7 @@ public class BibleRepository {
         );
     }
     // =========================
-    // 🔍 SEARCH
+    // SEARCH
     // =========================
     public Cursor search(String query) {
 
@@ -293,7 +293,7 @@ public class BibleRepository {
 
 
     // =====================================================
-    // 🔍 SEARCH (FULL-TEXT SEARCH FTS5)
+    // SEARCH (FULL-TEXT SEARCH FTS5)
     // =====================================================
 
     /**
@@ -302,7 +302,7 @@ public class BibleRepository {
      * @param lang La langue pour le nom du livre (mg, fr, en)
      */
 // =====================================================
-// 🔍 SEARCH (FTS5 + fallback LIKE si module indisponible)
+// SEARCH (FTS5 + fallback LIKE si module indisponible)
 // =====================================================
 
     /**
@@ -407,7 +407,7 @@ public class BibleRepository {
     }
 
     // =========================
-    // 📝 ANNOTATIONS
+    // ANNOTATIONS
     // =========================
     public Cursor getAnnotationsForVerse(int verseId) {
 

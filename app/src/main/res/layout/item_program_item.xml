@@ -32,7 +32,7 @@
             android:src="@drawable/ic_drag_handle"
             android:padding="8dp"
             android:layout_marginEnd="4dp"
-            android:contentDescription="Manoifona"
+            android:contentDescription="@string/program_item_manoifona"
             app:tint="@color/muted" />
 
         <!-- Type icon -->
@@ -75,7 +75,7 @@
                     android:src="@drawable/ic_star_filled"
                     android:layout_marginEnd="4dp"
                     android:visibility="gone"
-                    android:contentDescription="Favori"
+                    android:contentDescription="@string/common_favori"
                     app:tint="@color/star" />
 
                 <TextView
@@ -118,7 +118,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_star_outline"
             android:padding="8dp"
-            android:contentDescription="Favori"
+            android:contentDescription="@string/common_favori"
             app:tint="@color/star" />
 
         <ImageButton
@@ -128,7 +128,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_copy"
             android:padding="8dp"
-            android:contentDescription="Dikany"
+            android:contentDescription="@string/program_item_dikany"
             app:tint="@color/secondary_text" />
 
         <!-- Delete button -->
@@ -139,7 +139,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_close"
             android:padding="8dp"
-            android:contentDescription="Fafao"
+            android:contentDescription="@string/common_fafao"
             app:tint="@color/danger" />
 
     </LinearLayout>

@@ -24,7 +24,7 @@
             android:id="@+id/itemVerseRef"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Salamo 27:11"
+            android:text="@string/favorite_verse_salamo_27_11"
             android:textColor="?attr/colorPrimary"
             android:textSize="12sp"
             android:textStyle="bold"

@@ -3,6 +3,7 @@ package com.fa.baiboly.data;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.TypedArray;
 
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
@@ -35,29 +36,41 @@ public final class ColorManager {
     /** Index "- rien de choisi" : on garde les couleurs du thème. */
     public static final int UNSET = -1;
 
+    /** Rose historique de l'app : couleur n°1 tant que rien n'est choisi. */
+    private static final int DEFAULT_PRIMARY_RES = R.color.swatch_pink;
+    /** Bleu historique de l'app : couleur n°2 tant que rien n'est choisi. */
+    private static final int DEFAULT_SECONDARY_RES = R.color.swatch_blue;
+
+    /** Palette (couleurs résolues), mise en cache une seule fois. */
+    private static int[] swatchesCache;
+
     /**
      * Palette proposée dans les réglages (tons 500-700, lisibles en blanc).
-     * L'ordre correspond aux styles ColorPrimaryN / ColorSecondaryN de
-     * color_overlays.xml.
+     * Les couleurs et leur ordre vivent dans {@code colors.xml}
+     * ({@code color_swatches}) : ils correspondent aux styles ColorPrimaryN /
+     * ColorSecondaryN de color_overlays.xml.
      */
-    public static final int[] SWATCHES = {
-            0xFFC40E5A, // rose (couleur actuelle de l'app)
-            0xFFE53935, // rouge
-            0xFFD84315, // orange foncé
-            0xFFEF6C00, // orange
-            0xFF558B2F, // vert clair
-            0xFF2E7D32, // vert
-            0xFF00897B, // sarcelle
-            0xFF33B8C4, // sarcelle clair
-            0xFF0097A7, // cyan
-            0xFF256EC7, // bleu
-            0xFF1565C0, // bleu foncé
-            0xFF3949AB, // indigo
-            0xFF8E24AA, // violet
-            0xFF6A1B9A, // violet foncé
-            0xFFAD1457, // rose foncé
-            0xFF795548  // brun
-    };
+    public static int[] swatches(Context context) {
+        if (swatchesCache != null) {
+            return swatchesCache;
+        }
+        TypedArray array = context.getResources().obtainTypedArray(R.array.color_swatches);
+        int[] colors = new int[array.length()];
+        for (int i = 0; i < colors.length; i++) {
+            colors[i] = array.getColor(i, 0);
+        }
+        array.recycle();
+        swatchesCache = colors;
+        return colors;
+    }
+
+    /** Couleur de la palette à cet index, ou la valeur par défaut. */
+    private static int colorAt(Context context, int index, int fallbackRes) {
+        int[] swatches = swatches(context);
+        return index >= 0 && index < swatches.length
+                ? swatches[index]
+                : ContextCompat.getColor(context, fallbackRes);
+    }
 
     /** Overlays primaires correspondants (voir color_overlays.xml). */
     private static final int[] PRIMARY_OVERLAYS = {
@@ -79,9 +92,6 @@ public final class ColorManager {
             R.style.ColorSecondary15
     };
 
-    /** Couleurs actuelles du thème, tant que l'utilisateur n'a rien choisi. */
-    private static final int DEFAULT_PRIMARY = 0xFFC40E5A;
-    private static final int DEFAULT_SECONDARY = 0xFF256EC7;
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -89,14 +99,14 @@ public final class ColorManager {
 
     /** Couleur de base n°1 (accent principal, Testamenta Taloha, perikopa). */
     public static int getPrimary(Context context) {
-        int index = prefs(context).getInt(KEY_PRIMARY, UNSET);
-        return index >= 0 && index < SWATCHES.length ? SWATCHES[index] : DEFAULT_PRIMARY;
+        return colorAt(context, prefs(context).getInt(KEY_PRIMARY, UNSET),
+                DEFAULT_PRIMARY_RES);
     }
 
     /** Couleur de base n°2 (accent secondaire, Testamenta Vaovao). */
     public static int getSecondary(Context context) {
-        int index = prefs(context).getInt(KEY_SECONDARY, UNSET);
-        return index >= 0 && index < SWATCHES.length ? SWATCHES[index] : DEFAULT_SECONDARY;
+        return colorAt(context, prefs(context).getInt(KEY_SECONDARY, UNSET),
+                DEFAULT_SECONDARY_RES);
     }
 
     /**

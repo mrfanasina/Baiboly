@@ -20,7 +20,7 @@
         android:id="@+id/tvTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Safidy Hira"
+        android:text="@string/song_picker_safidy_hira"
         android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface"
@@ -58,7 +58,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Sokajy"
+                    android:text="@string/common_sokajy"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:maxLines="1"
@@ -119,8 +119,8 @@
                     android:src="@drawable/ic_backspace"
                     android:scaleType="centerInside"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Mamafa"
-                    app:tint="#EF4444" />
+                    android:contentDescription="@string/song_picker_mamafa"
+                    app:tint="@color/danger_icon" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -129,7 +129,7 @@
         android:id="@+id/tvSongCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="0 hira misy"
+        android:text="@string/common_0_hira_misy"
         android:textSize="12sp"
         android:alpha="0.6"
         android:layout_gravity="center_horizontal"
@@ -165,7 +165,7 @@
             app:iconSize="26dp"
             app:iconGravity="textStart"
             app:iconTint="@color/danger"
-            app:backgroundTint="#26EF4444"
+            app:backgroundTint="@color/danger_soft_bg"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             app:cornerRadius="20dp" />
@@ -191,7 +191,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:text="Safidio ny laharan'ny hira avy eo tsindrio ny fijerena"
+        android:text="@string/song_picker_safidio_ny_laharan_ny_hira_avy_eo_tsindrio_ny"
         android:textSize="12sp"
         android:textColor="@color/muted"
         android:layout_marginTop="16dp" />

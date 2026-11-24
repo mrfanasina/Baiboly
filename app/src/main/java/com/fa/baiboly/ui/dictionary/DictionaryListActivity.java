@@ -10,6 +10,7 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.dictionary.DictionaryService;
 import com.fa.baiboly.databinding.ActivityDictionaryListBinding;
@@ -68,7 +69,7 @@ public class DictionaryListActivity extends AppCompatActivity {
     }
 
     private void loadEntries() {
-        binding.textDictCount.setText("Miandry…");
+        binding.textDictCount.setText(R.string.common_miandry_2);
 
         executor.execute(() -> {
             final List<DictionaryEntry> entries =

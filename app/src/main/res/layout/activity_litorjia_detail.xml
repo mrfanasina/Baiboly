@@ -65,7 +65,7 @@
                     android:background="@drawable/bg_badge_chant"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="#EF6C00"
+                    android:textColor="@color/badge_todo_text"
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
@@ -149,7 +149,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:src="@drawable/ic_add"
-        android:contentDescription="Hanampy"
+        android:contentDescription="@string/litorjia_detail_hanampy"
         android:visibility="gone"
         app:tint="?attr/colorOnPrimary" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -32,7 +32,7 @@
                 android:padding="10dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_arrow_back"
-                android:contentDescription="Hiverina"
+                android:contentDescription="@string/common_hiverina"
                 app:tint="?attr/colorOnSurface" />
 
             <com.google.android.material.card.MaterialCardView
@@ -69,7 +69,7 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@null"
-                        android:hint="Hikaroka andalana, hira..."
+                        android:hint="@string/search_hikaroka_andalana_hira"
                         android:imeOptions="actionSearch"
                         android:importantForAutofill="no"
                         android:inputType="text"
@@ -85,7 +85,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:padding="7dp"
                         android:src="@drawable/ic_close"
-                        android:contentDescription="Fafao"
+                        android:contentDescription="@string/common_fafao"
                         android:visibility="gone"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
@@ -171,7 +171,7 @@
                 android:layout_marginTop="12dp"
                 android:alpha="0.55"
                 android:gravity="center"
-                android:text="Hikaroka andalana Baiboly na hira"
+                android:text="@string/search_hikaroka_andalana_baiboly_na_hira"
                 android:textSize="14sp" />
         </LinearLayout>
         <!-- ===== État "aucun résultat" ===== -->
@@ -198,7 +198,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:gravity="center"
-                android:text="Tsy nahitana valiny"
+                android:text="@string/search_tsy_nahitana_valiny"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -208,7 +208,7 @@
                 android:layout_marginTop="4dp"
                 android:alpha="0.6"
                 android:gravity="center"
-                android:text="Andramo teny hafa, na anontanio ny AI"
+                android:text="@string/search_andramo_teny_hafa_na_anontanio_ny_ai"
                 android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -217,7 +217,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
-                android:text="Anontanio ny AI"
+                android:text="@string/search_anontanio_ny_ai"
                 app:icon="@drawable/ic_search" />
         </LinearLayout>
 

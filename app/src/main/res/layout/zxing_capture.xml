@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#000000">
+    android:background="@color/black">
 
     <com.journeyapps.barcodescanner.DecoratedBarcodeView
         android:id="@+id/zxing_barcode_scanner"
@@ -26,6 +26,6 @@
         android:layout_marginBottom="24dp"
         android:gravity="center"
         android:paddingHorizontal="24dp"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/white"
         android:textSize="14sp" />
 </LinearLayout>

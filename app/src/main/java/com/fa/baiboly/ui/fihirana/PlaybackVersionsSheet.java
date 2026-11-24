@@ -201,7 +201,7 @@ public class PlaybackVersionsSheet extends BottomSheetDialogFragment
             if (pct >= 0) {
                 progress.setIndeterminate(false);
                 progress.setProgress(pct);
-                sub.setText(pct + " %");
+                sub.setText(getString(R.string.common_percent, pct));
             } else {
                 progress.setIndeterminate(true);
             }

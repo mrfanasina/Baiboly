@@ -69,7 +69,7 @@
                 android:focusable="true"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="8dp"
-                android:text="↓ Valiny vaovao"
+                android:text="@string/ai_explanation_valiny_vaovao"
                 android:textColor="@android:color/white"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -85,7 +85,7 @@
                 android:alpha="1"
                 android:gravity="center"
                 android:paddingVertical="6dp"
-                android:text=" Mety hisy fahadisoana ny valin'ny AI. Hamarino amin'ny loharano azo itokisana"
+                android:text="@string/ai_explanation_mety_hisy_fahadisoana_ny_valin_ny_ai_hamarino"
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="11sp" />
 
@@ -110,7 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@drawable/shape_floating_pill"
-                android:hint="Manontany ..."
+                android:hint="@string/ai_explanation_manontany"
                 android:imeOptions="actionSend"
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLines="4"
@@ -124,7 +124,7 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_send_button"
-                android:contentDescription="Alefa"
+                android:contentDescription="@string/ai_explanation_alefa"
                 android:padding="11dp"
                 android:src="@drawable/ic_send"
                 app:tint="@android:color/white" />

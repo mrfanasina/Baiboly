@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.R;
 import com.fa.baiboly.models.SongVerse;
 import com.google.android.material.color.MaterialColors;
@@ -189,7 +190,7 @@ public class SongVersesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         // Fond arrondi : simple teinte de la couleur principale (moins vive)
         GradientDrawable pillBg = new GradientDrawable();
         pillBg.setShape(GradientDrawable.RECTANGLE);
-        pillBg.setCornerRadius(dp(holder.itemView, 16));
+        pillBg.setCornerRadius(UiUtils.dp(holder.itemView.getContext(), 16));
         pillBg.setColor(MaterialColors.compositeARGBWithAlpha(primary, 46));
         holder.pill.setBackground(pillBg);
 
@@ -201,11 +202,6 @@ public class SongVersesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         holder.pill.setOnClickListener(v -> {
             if (headerClickListener != null) headerClickListener.onHeaderClick();
         });
-    }
-
-    /** Conversion dp -> px. */
-    private static float dp(View view, int dp) {
-        return dp * view.getResources().getDisplayMetrics().density;
     }
 
     @Override
@@ -245,7 +241,7 @@ public class SongVersesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         if (verse.getFiverenany()) {
 
             // Chorus style
-            vh.tvNumber.setText("Fiv:");
+            vh.tvNumber.setText(R.string.song_verses_fiv);
             vh.tvNumber.setVisibility(View.VISIBLE);
 
         } else if (verse.getAndininy() == 0) {
@@ -291,7 +287,7 @@ public class SongVersesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                     androidx.appcompat.R.attr.colorPrimary);
             selectedBg = new GradientDrawable();
             selectedBg.setShape(GradientDrawable.RECTANGLE);
-            selectedBg.setCornerRadius(dp(vh.itemView, 12));
+            selectedBg.setCornerRadius(UiUtils.dp(vh.itemView.getContext(), 12));
             selectedBg.setColor(
                     MaterialColors.compositeARGBWithAlpha(primary, 40));
         }

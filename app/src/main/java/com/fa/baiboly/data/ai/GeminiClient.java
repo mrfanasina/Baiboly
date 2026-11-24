@@ -56,7 +56,6 @@ public class GeminiClient {
                         + "N'indiquez jamais spontanément qu'il existe \"plusieurs points de vue\", sauf si cela est indispensable pour répondre correctement à la question.\n\n"
                         + "Voici le thème mensuel de ce mois : " + service.getTodayLohahevitra() + " — Si aucun rapport du tout ne force pas avec. Tu peux l'utiliser comme titre ou theme principale si ça a un rapport "
                         + "Vous devez utiliser la version MG1865 de la Bible malgache si possible.\n\n"
-                        + "=== Préférences de l'utilisateur (Fikirakiràna) ===\n"
                         + aiPrefs.fullPrompt())
                 .build();
 

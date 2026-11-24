@@ -10,7 +10,9 @@ import com.fa.baiboly.models.DictionaryLink;
 import com.fa.baiboly.models.DictionaryOccurrence;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -48,9 +50,36 @@ public final class DictionaryService {
     private volatile Map<String, Integer> wordIndex;
 
     /** Fragments de vedette qui ne doivent jamais devenir des liens. */
-    private static final Set<String> INDEX_STOPWORDS = new HashSet<>(java.util.Arrays.asList(
+    private static final Set<String> INDEX_STOPWORDS = new HashSet<>(Arrays.asList(
             "ny", "sy", "na", "ary", "dia", "no", "fa", "ka", "ho", "i", "ilay",
             "amin", "an", "ao", "eto", "izay", "koa", "vetivety"));
+
+    /**
+     * Vedettes dont la casse est significative.
+     *
+     * <p>« toy » est un mot malgache courant (« comme », « ainsi ») répété des
+     * centaines de fois dans le texte biblique. « Toy » (et « TOY ») désigne au
+     * contraire le nom propre du roi de Hamath (II Sam 8:9-10). Pour ces
+     * vedettes, seules les formes listées ici, comparées avec la casse exacte,
+     * sont acceptées comme liens.</p>
+     */
+    private static final Map<String, Set<String>> EXACT_CASE_FORMS;
+
+    /**
+     * Mots qui suivent le démonstratif courant « toy » (toy ny, toy izany,
+     * toy izay, toy izao...). Leur présence après « Toy » prouve qu'il s'agit
+     * du mot courant et non du nom propre du roi de Hamata.
+     */
+    private static final Set<String> TOY_DEMONSTRATIVE_FOLLOWERS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+                    "ny", "izany", "izay", "izao", "ity", "itony", "iny")));
+
+    static {
+        Map<String, Set<String>> forms = new HashMap<>();
+        forms.put("toy", Collections.unmodifiableSet(
+                new HashSet<>(Arrays.asList("Toy", "TOY"))));
+        EXACT_CASE_FORMS = Collections.unmodifiableMap(forms);
+    }
 
     /**
      * Cache borné des liens d'un verset (accès le plus récent en dernier).
@@ -269,6 +298,114 @@ public final class DictionaryService {
     }
 
     /**
+     * Indique si un mot trouvé dans un texte peut être lié à la vedette
+     * {@code headwordNorm}. Les vedettes absentes de {@link #EXACT_CASE_FORMS}
+     * restent insensibles à la casse ; pour les autres, la comparaison est
+     * stricte (« Toy » ou « TOY », mais jamais « toy »).
+     */
+    public static boolean isDictionaryFormAccepted(String headwordNorm, String word) {
+        if (headwordNorm == null) {
+            return true;
+        }
+        Set<String> exactForms = EXACT_CASE_FORMS.get(headwordNorm);
+        if (exactForms == null) {
+            return true;
+        }
+        return word != null && exactForms.contains(word);
+    }
+
+    /**
+     * Variante contextuelle de {@link #isDictionaryFormAccepted(String, String)}.
+     *
+     * <p>Pour « Toy », la seule casse ne suffit pas : le texte biblique écrit
+     * « Toy ny... », « Toy izany... » en début de phrase avec une majuscule,
+     * alors qu'il s'agit du mot courant. Le nom propre n'apparaît que dans
+     * II Sam. 8:9-10 et I Tan. 18:9-10. On rejette donc la forme lorsque le
+     * mot est suivi d'un des démonstratifs de {@link #TOY_DEMONSTRATIVE_FOLLOWERS}.
+     * Les autres vedettes restent insensibles au contexte.</p>
+     *
+     * @param text  texte complet dans lequel le mot a été trouvé (peut être null)
+     * @param start position du mot dans {@code text}
+     */
+    public static boolean isDictionaryFormAccepted(String headwordNorm, String word,
+                                                   CharSequence text, int start) {
+        if (!isDictionaryFormAccepted(headwordNorm, word)) {
+            return false;
+        }
+        if (headwordNorm == null || text == null
+                || !EXACT_CASE_FORMS.containsKey(headwordNorm)) {
+            return true;
+        }
+        // « TOY » en capitales désigne toujours le nom propre (sigle, vedette).
+        if ("TOY".equals(word)) {
+            return true;
+        }
+        String next = nextWord(text, start + word.length());
+        return next == null || !TOY_DEMONSTRATIVE_FOLLOWERS.contains(next);
+    }
+
+    /**
+     * Mot suivant {@code from} dans un texte, en minuscules, ou {@code null}.
+     * Les espaces et la ponctuation sont ignorés : « Toy, mpanjakan'i »
+     * renvoie « mpanjakan'i ».
+     */
+    private static String nextWord(CharSequence text, int from) {
+        int index = Math.max(0, from);
+        while (index < text.length() && !Character.isLetter(text.charAt(index))) {
+            index++;
+        }
+        int start = index;
+        while (index < text.length()) {
+            char c = text.charAt(index);
+            if (!Character.isLetter(c) && c != '\'' && c != '\u2019') {
+                break;
+            }
+            index++;
+        }
+        if (index <= start) {
+            return null;
+        }
+        return text.subSequence(start, index).toString().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Clause SQL {@code AND <colonne> IN (...)} limitant une vedette à ses
+     * formes exactes, ou chaîne vide si la casse n'a pas d'importance. Les
+     * valeurs sont ajoutées à {@code args} dans l'ordre des paramètres.
+     */
+    private static String exactCaseClause(String headwordNorm, String column,
+                                          List<String> args) {
+        Set<String> forms = EXACT_CASE_FORMS.get(headwordNorm);
+        if (forms == null) {
+            return "";
+        }
+
+        StringBuilder clause = new StringBuilder(" AND ").append(column).append(" IN (");
+        int index = 0;
+        for (String form : forms) {
+            if (index++ > 0) {
+                clause.append(", ");
+            }
+            clause.append('?');
+            args.add(form);
+        }
+        return clause.append(')').toString();
+    }
+
+    /** Forme normalisée de la vedette d'une fiche, ou {@code null}. */
+    private String headwordNormOf(int dictId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT headword_norm FROM bible_dictionary WHERE id = ? LIMIT 1",
+                new String[]{String.valueOf(dictId)});
+        try {
+            return c.moveToFirst() ? c.getString(0) : null;
+        } finally {
+            c.close();
+        }
+    }
+
+    /**
      * Une vedette peut contenir une précision entre parenthèses et plusieurs
      * formes séparées par « , », « na » ou « sy » : chacune devient un lien.
      */
@@ -348,16 +485,26 @@ public final class DictionaryService {
         List<DictionaryLink> links = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         Cursor c = db.rawQuery(
-                "SELECT dict_id, verse_id, book_number, chapter, verse, " +
-                        "start_position, end_position, word " +
-                        "FROM dictionary_links WHERE verse_id = ? " +
-                        "ORDER BY start_position",
+                "SELECT l.dict_id, l.verse_id, l.book_number, l.chapter, l.verse, " +
+                        "l.start_position, l.end_position, l.word, d.headword_norm, v.text " +
+                        "FROM dictionary_links l " +
+                        "JOIN bible_dictionary d ON d.id = l.dict_id " +
+                        "LEFT JOIN bible_verses v ON v.id = l.verse_id " +
+                        "WHERE l.verse_id = ? " +
+                        "ORDER BY l.start_position",
                 new String[]{String.valueOf(verseId)});
         try {
             while (c.moveToNext()) {
+                String word = c.getString(7);
+                // « Toy ny... » reste le mot courant : seul le vrai nom propre
+                // (Toy / TOY) est souligné et cliquable dans le lecteur.
+                if (!isDictionaryFormAccepted(c.getString(8), word,
+                        c.isNull(9) ? null : c.getString(9), c.getInt(5))) {
+                    continue;
+                }
                 links.add(new DictionaryLink(
                         c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3),
-                        c.getInt(4), c.getInt(5), c.getInt(6), c.getString(7)));
+                        c.getInt(4), c.getInt(5), c.getInt(6), word));
             }
         } finally {
             c.close();
@@ -371,15 +518,29 @@ public final class DictionaryService {
     public List<DictionaryOccurrence> getOccurrences(int dictId, int limit) {
         List<DictionaryOccurrence> list = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String headwordNorm = headwordNormOf(dictId);
+        List<String> args = new ArrayList<>();
+        args.add(String.valueOf(dictId));
+        String exactCase = exactCaseClause(headwordNorm, "l.word", args);
+
+        // Vedettes à casse significative (« Toy ») : le contexte du verset
+        // décide, il faut donc lire chaque occurrence avant de la garder.
+        if (EXACT_CASE_FORMS.containsKey(headwordNorm)) {
+            return getContextualOccurrences(dictId, headwordNorm, exactCase, args, limit);
+        }
+
+        args.add(String.valueOf(limit));
+
         Cursor c = db.rawQuery(
                 "SELECT l.book_number, b.mg, l.chapter, l.verse " +
                         "FROM dictionary_links l " +
                         "JOIN bible_books b ON b.numero = l.book_number " +
-                        "WHERE l.dict_id = ? " +
+                        "WHERE l.dict_id = ?" + exactCase + " " +
                         "GROUP BY l.book_number, l.chapter, l.verse " +
                         "ORDER BY l.book_number, l.chapter, l.verse " +
                         "LIMIT ?",
-                new String[]{String.valueOf(dictId), String.valueOf(limit)});
+                args.toArray(new String[0]));
         try {
             while (c.moveToNext()) {
                 list.add(new DictionaryOccurrence(
@@ -394,17 +555,97 @@ public final class DictionaryService {
     /** Nombre total de versets où l'entrée apparaît. */
     public int countOccurrences(int dictId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String headwordNorm = headwordNormOf(dictId);
+        List<String> args = new ArrayList<>();
+        args.add(String.valueOf(dictId));
+        String exactCase = exactCaseClause(headwordNorm, "l.word", args);
+
+        if (EXACT_CASE_FORMS.containsKey(headwordNorm)) {
+            return countContextualOccurrences(headwordNorm, exactCase, args);
+        }
+
         Cursor c = db.rawQuery(
                 "SELECT COUNT(*) FROM (" +
                         "SELECT 1 FROM dictionary_links " +
-                        "WHERE dict_id = ? " +
+                        "WHERE dict_id = ?" + exactCase + " " +
                         "GROUP BY book_number, chapter, verse)",
-                new String[]{String.valueOf(dictId)});
+                args.toArray(new String[0]));
         try {
             return c.moveToFirst() ? c.getInt(0) : 0;
         } finally {
             c.close();
         }
+    }
+
+    /**
+     * Occurrences d'une vedette à casse significative, filtrées par le
+     * contexte de chaque verset puis dédoublonnées par verset.
+     */
+    private List<DictionaryOccurrence> getContextualOccurrences(
+            int dictId, String headwordNorm, String exactCase,
+            List<String> args, int limit) {
+        List<DictionaryOccurrence> list = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT l.book_number, b.mg, l.chapter, l.verse, l.word, " +
+                        "l.start_position, v.text " +
+                        "FROM dictionary_links l " +
+                        "JOIN bible_books b ON b.numero = l.book_number " +
+                        "LEFT JOIN bible_verses v ON v.id = l.verse_id " +
+                        "WHERE l.dict_id = ?" + exactCase + " " +
+                        "ORDER BY l.book_number, l.chapter, l.verse, l.start_position",
+                args.toArray(new String[0]));
+        try {
+            while (c.moveToNext()) {
+                String word = c.getString(4);
+                String text = c.isNull(6) ? null : c.getString(6);
+                if (!isDictionaryFormAccepted(headwordNorm, word, text, c.getInt(5))) {
+                    continue;
+                }
+                String key = c.getInt(0) + ":" + c.getInt(2) + ":" + c.getInt(3);
+                if (!seen.add(key)) {
+                    continue;
+                }
+                list.add(new DictionaryOccurrence(
+                        c.getInt(0), c.getString(1), c.getInt(2), c.getInt(3)));
+                if (list.size() >= limit) {
+                    break;
+                }
+            }
+        } finally {
+            c.close();
+        }
+        return list;
+    }
+
+    /** Nombre de versets retenus pour une vedette à casse significative. */
+    private int countContextualOccurrences(String headwordNorm, String exactCase,
+                                           List<String> args) {
+        Set<String> seen = new HashSet<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT l.book_number, l.chapter, l.verse, l.word, " +
+                        "l.start_position, v.text " +
+                        "FROM dictionary_links l " +
+                        "LEFT JOIN bible_verses v ON v.id = l.verse_id " +
+                        "WHERE l.dict_id = ?" + exactCase + " " +
+                        "ORDER BY l.book_number, l.chapter, l.verse, l.start_position",
+                args.toArray(new String[0]));
+        try {
+            while (c.moveToNext()) {
+                String word = c.getString(3);
+                String text = c.isNull(5) ? null : c.getString(5);
+                if (!isDictionaryFormAccepted(headwordNorm, word, text, c.getInt(4))) {
+                    continue;
+                }
+                seen.add(c.getInt(0) + ":" + c.getInt(1) + ":" + c.getInt(2));
+            }
+        } finally {
+            c.close();
+        }
+        return seen.size();
     }
 
     // =====================================================

@@ -52,13 +52,13 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Book book = books.get(position);
 
-        // 🔤 Nom court (GEN, EXO…)
+        // Nom court (GEN, EXO…)
         holder.txtBookName.setText(book.getLongName());
 
-        // 🎨 Couleur dynamique depuis DB
+        // Couleur dynamique depuis DB
         applyColor(holder, book.getColor());
 
-        // 🖱 Click
+        // Click
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onClick(book);
@@ -67,7 +67,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
     }
 
     // =========================
-    // 🎨 Gestion couleur propre
+    // Gestion couleur propre
     // =========================
     private void applyColor(ViewHolder holder, String colorString) {
         try {
@@ -100,7 +100,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
     }
 
     // =========================
-    // 🔄 Reset visuel (safe)
+    // Reset visuel (safe)
     // =========================
     private void resetCard(ViewHolder holder) {
         holder.card.setCardBackgroundColor(Color.TRANSPARENT);

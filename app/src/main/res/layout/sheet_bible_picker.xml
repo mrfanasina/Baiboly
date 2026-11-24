@@ -29,7 +29,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
-            android:contentDescription="Hiverina"
+            android:contentDescription="@string/common_hiverina"
             app:tint="?attr/colorOnSurface" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="Safidy Bibilia"
+            android:text="@string/bible_picker_safidy_bibilia"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface" />
@@ -47,9 +47,9 @@
             android:id="@+id/btnCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Akatona"
+            android:text="@string/common_akatona"
             android:textSize="14sp"
-            android:textColor="#6B7280"
+            android:textColor="@color/text_hint_gray"
             android:padding="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
@@ -62,7 +62,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textSize="14sp"
-        android:textColor="#6B7280"
+        android:textColor="@color/text_hint_gray"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="4dp"
         android:visibility="gone" />
@@ -72,7 +72,7 @@
         style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="match_parent"
         android:layout_height="40dp"
-        android:text="Chapitre feno"
+        android:text="@string/bible_picker_chapitre_feno"
         android:textAllCaps="false"
         android:textSize="13sp"
         app:cornerRadius="10dp"
@@ -90,7 +90,7 @@
         android:id="@+id/btnConfirm"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:text="Ampidiro ao amin'ny fandaharana"
+        android:text="@string/common_ampidiro_ao_amin_ny_fandaharana"
         android:textAllCaps="false"
         android:textSize="14sp"
         android:textStyle="bold"

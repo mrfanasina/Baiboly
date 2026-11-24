@@ -51,7 +51,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_marginHorizontal="10dp"
-                android:contentDescription="Playback"
+                android:contentDescription="@string/song_detail_playback"
                 android:src="@drawable/ic_play"
                 app:tint="?attr/colorOnSurfaceVariant"
                 android:layout_gravity="end|center_vertical"/>
@@ -61,7 +61,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_marginHorizontal="10dp"
-                android:contentDescription="Solfa"
+                android:contentDescription="@string/song_detail_solfa"
                 android:src="@drawable/book_open"
                 app:tint="?attr/colorOnSurfaceVariant"
                 android:layout_gravity="end|center_vertical"/>
@@ -97,7 +97,7 @@
             android:padding="8dp"
             android:src="@drawable/ic_play"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Alefa/Ajanona"
+            android:contentDescription="@string/common_alefa_ajanona"
             app:tint="?attr/colorOnSurface" />
 
         <!-- Temps + progression (masqués en état mini) -->
@@ -135,7 +135,7 @@
             android:padding="9dp"
             android:src="@drawable/ic_close"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Hanafoana"
+            android:contentDescription="@string/common_hanafoana"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>
 

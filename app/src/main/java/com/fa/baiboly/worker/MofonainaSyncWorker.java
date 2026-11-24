@@ -10,6 +10,10 @@ import com.fa.baiboly.data.MofonainaRepository;
 import com.fa.baiboly.models.MofonainaData;
 import com.fa.baiboly.widgets.MofonainaOnlineWidget;
 
+/**
+ * Tâche périodique WorkManager : synchronise le mofonaina depuis le site
+ * puis rafraîchit le widget en ligne. En cas d'échec, la tâche est réessayée.
+ */
 public class MofonainaSyncWorker extends Worker {
 
     public MofonainaSyncWorker(

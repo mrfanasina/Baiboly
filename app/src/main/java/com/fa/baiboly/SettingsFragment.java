@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.data.CardOrderAdapter;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.ai.AiPreferencesService;
@@ -93,7 +94,7 @@ public class SettingsFragment extends Fragment {
      * retour) : elle remplace celle de l'écran hôte au lieu de s'y empiler.
      */
     private void setupToolbarLayout() {
-        int pad = dp(16);
+        int pad = UiUtils.dpRound(requireContext(), 16);
 
         if (getActivity() instanceof MainActivity) {
             // Hôte plein écran (contenu sous la barre d'état) : la barre prend
@@ -140,18 +141,18 @@ public class SettingsFragment extends Fragment {
 
         GridLayout grid = new GridLayout(context);
         grid.setColumnCount(3);
-        int pad = dp(8);
+        int pad = UiUtils.dpRound(requireContext(), 8);
         grid.setPadding(pad, pad, pad, pad);
-        int cell = dp(92);
-        int gap = dp(6);
+        int cell = UiUtils.dpRound(requireContext(), 92);
+        int gap = UiUtils.dpRound(requireContext(), 6);
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(grid);
 
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle("Fon'ny fandraisana")
+                .setTitle(R.string.settings_fon_ny_fandraisana)
                 .setView(scroll)
-                .setNegativeButton("Akatona", null)
+                .setNegativeButton(R.string.common_akatona, null)
                 .create();
 
         for (int resId : choices) {
@@ -207,18 +208,14 @@ public class SettingsFragment extends Fragment {
                 AppBackgrounds.getCardBackgroundStyle(context)) ? 1 : 0;
 
         new AlertDialog.Builder(context)
-                .setTitle("Endrik'ireo karatra")
+                .setTitle(R.string.settings_endrik_ireo_karatra)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     AppBackgrounds.setCardBackgroundStyle(context, values[which]);
                     updateCardStyleSummary();
                     dialog.dismiss();
                 })
-                .setNegativeButton("Akatona", null)
+                .setNegativeButton(R.string.common_akatona, null)
                 .show();
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     // =========================
@@ -241,29 +238,37 @@ public class SettingsFragment extends Fragment {
 
         String style;
         switch (aiPrefs.getStyle()) {
-            case AiPreferencesService.STYLE_HISTORY: style = "Tantara"; break;
-            case AiPreferencesService.STYLE_CHILDREN: style = "Ankizy"; break;
-            case AiPreferencesService.STYLE_DEEP: style = "Lalina"; break;
-            case AiPreferencesService.STYLE_SUMMARY: style = "Famintinana"; break;
-            default: style = "Tsotra"; break;
+            case AiPreferencesService.STYLE_HISTORY:
+                style = getString(R.string.settings_ai_style_history); break;
+            case AiPreferencesService.STYLE_CHILDREN:
+                style = getString(R.string.settings_ai_style_children); break;
+            case AiPreferencesService.STYLE_DEEP:
+                style = getString(R.string.settings_ai_style_deep); break;
+            case AiPreferencesService.STYLE_SUMMARY:
+                style = getString(R.string.settings_ai_style_summary); break;
+            default: style = getString(R.string.settings_ai_style_default); break;
         }
 
         String level;
         switch (aiPrefs.getLevel()) {
-            case AiPreferencesService.LEVEL_BEGINNER: level = "Vaovao"; break;
-            case AiPreferencesService.LEVEL_ADVANCED: level = "Mpampianatra"; break;
-            default: level = "Antonony"; break;
+            case AiPreferencesService.LEVEL_BEGINNER:
+                level = getString(R.string.settings_ai_level_beginner); break;
+            case AiPreferencesService.LEVEL_ADVANCED:
+                level = getString(R.string.settings_ai_level_advanced); break;
+            default: level = getString(R.string.settings_ai_level_intermediate); break;
         }
 
         String length;
         switch (aiPrefs.getLength()) {
-            case AiPreferencesService.LENGTH_SHORT: length = "Fohy"; break;
-            case AiPreferencesService.LENGTH_DETAILED: length = "Antsipirihany"; break;
-            default: length = "Antonony"; break;
+            case AiPreferencesService.LENGTH_SHORT:
+                length = getString(R.string.settings_ai_length_short); break;
+            case AiPreferencesService.LENGTH_DETAILED:
+                length = getString(R.string.settings_ai_length_detailed); break;
+            default: length = getString(R.string.settings_ai_length_standard); break;
         }
 
-        binding.txtAiSummary.setText(style + " • " + level
-                + " • "  + length);
+        binding.txtAiSummary.setText(
+                getString(R.string.settings_ai_summary, style, level, length));
     }
 
     @Override
@@ -348,7 +353,8 @@ public class SettingsFragment extends Fragment {
         GridLayout grid = new GridLayout(requireContext());
         grid.setColumnCount(4);
 
-        for (int i = 0; i < ColorManager.SWATCHES.length; i++) {
+        int[] swatches = ColorManager.swatches(requireContext());
+        for (int i = 0; i < swatches.length; i++) {
             final int index = i;
             View swatch = new View(requireContext());
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
@@ -359,7 +365,7 @@ public class SettingsFragment extends Fragment {
 
             GradientDrawable d = new GradientDrawable();
             d.setShape(GradientDrawable.OVAL);
-            d.setColor(ColorManager.SWATCHES[i]);
+            d.setColor(swatches[i]);
             if (i == current) {
                 d.setStroke((int) (3 * density), android.graphics.Color.WHITE);
             }
@@ -379,15 +385,17 @@ public class SettingsFragment extends Fragment {
         scroll.addView(grid);
 
         holder[0] = new AlertDialog.Builder(requireContext())
-                .setTitle(primary ? "Loko voalohany" : "Loko faharoa")
+                .setTitle(primary
+                        ? R.string.settings_loko_voalohany
+                        : R.string.settings_loko_faharoa)
                 .setView(scroll)
-                .setNeutralButton("Tadim-panahy", (d2, w) -> {
+                .setNeutralButton(R.string.settings_tadim_panahy, (d2, w) -> {
                     // Retour aux couleurs par défaut du thème
                     preferences.edit().putInt(key, ColorManager.UNSET).apply();
                     updateColorPreviews();
                     if (getActivity() != null) getActivity().recreate();
                 })
-                .setNegativeButton("Hanafoana", null)
+                .setNegativeButton(R.string.common_hanafoana, null)
                 .show();
     }
 

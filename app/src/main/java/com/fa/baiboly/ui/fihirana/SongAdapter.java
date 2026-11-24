@@ -24,7 +24,7 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.VH> {
     private final OnClick listener;
 
     public SongAdapter(List<Song> list, OnClick listener) {
-        // 🔥 sécurité: éviter null + permettre update
+        // sécurité: éviter null + permettre update
         this.list = (list != null) ? new ArrayList<>(list) : new ArrayList<>();
         this.listener = listener;
     }

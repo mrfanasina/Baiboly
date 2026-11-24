@@ -7,7 +7,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 
 /**
- * 📢 Annonceur UDP du sender : écoute les "BAIBOLY_PING" du récepteur
+ * Annonceur UDP du sender : écoute les "BAIBOLY_PING" du récepteur
  * sur le réseau local et répond avec ses infos (port HTTP, nom, sécurisé
  * ou non). C'est ce qui permet au récepteur de voir les senders sans QR,
  * comme Xender.

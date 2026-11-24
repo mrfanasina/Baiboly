@@ -91,10 +91,14 @@ public final class VerseTextRenderer {
 
     private final boolean nightMode;
 
+    /** Contexte de l'écran : résolution des couleurs de surlignage. */
+    private final Context context;
+
     public VerseTextRenderer(@NonNull Context context,
                              @NonNull BibleService bibleService,
                              @Nullable Set<String> selectedVerseKeys,
                              @Nullable Callbacks callbacks) {
+        this.context = context;
         this.bibleService = bibleService;
         this.dictionaryService = DictionaryService.get(context);
         this.selectedVerseKeys = selectedVerseKeys;
@@ -108,7 +112,7 @@ public final class VerseTextRenderer {
     // =====================================================
 
     /**
-     * Construit le texte formaté d'une lecture.
+     * Construit le texte formaté complet d'une lecture, liens compris.
      *
      * @param context     contexte pour les couleurs du thème
      * @param verseList   versets de la lecture (ordre base de données)
@@ -119,8 +123,25 @@ public final class VerseTextRenderer {
                                                    @NonNull List<Verse> verseList,
                                                    @NonNull Reading reading,
                                                    @Nullable MarkService markService) {
+        return buildReadingBase(context, verseList, reading, markService).withLinks();
+    }
+
+    /**
+     * Construit le texte de base d'une lecture, sans les liens du dictionnaire
+     * ni les références bibliques cliquables. Le rendu est assez léger pour
+     * être posé immédiatement sur le thread principal ; les liens sont ensuite
+     * calculés hors UI par {@link RenderedText#withLinks()}. Toutes les autres
+     * mises en forme (cartes, titres, numéros, marques, favoris, sélection,
+     * annotations) sont déjà présentes.
+     */
+    public RenderedText buildReadingBase(@NonNull Context context,
+                                         @NonNull List<Verse> verseList,
+                                         @NonNull Reading reading,
+                                         @Nullable MarkService markService) {
 
         SpannableStringBuilder builder = new SpannableStringBuilder();
+        List<LinkTarget> linkTargets = new ArrayList<>();
+        boolean versePerLine = isVersePerLine(context);
 
         int primaryColor = ContextCompat.getColor(context, R.color.teal_200);
         int titleColor = ContextCompat.getColor(context, R.color.title_gray);
@@ -206,7 +227,7 @@ public final class VerseTextRenderer {
             // =====================================================
             // Option "un verset par ligne" : saut de ligne AVANT chaque
             // verset (pas avant le premier de la page).
-            if (isVersePerLine(context) && i > 0) {
+            if (versePerLine && i > 0) {
                 builder.append("\n");
             }
             // =====================================================
@@ -311,13 +332,11 @@ public final class VerseTextRenderer {
                 annotationRanges.add(new int[]{start, end});
             }
 
-            addBibleReferenceSpans(builder, rawText, verseTextStart, annotationRanges,
-                    bookShortName, chapterForSpan);
-
-            // =====================================================
-            // MOTS DU DICTIONNAIRE : tous soulignés (même répétés)
-            // =====================================================
-            addDictionarySpans(builder, rawText, verseTextStart, v.getId());
+            // Les liens ne sont pas posés ici : ils demandent une lecture DB
+            // par verset et une détection de références. On mémorise seulement
+            // les cibles pour les calculer hors du thread principal.
+            linkTargets.add(new LinkTarget(rawText, verseTextStart, v.getId(),
+                    chapterForSpan, annotationRanges));
 
             for (Annotation ann : annotations) {
 
@@ -339,7 +358,68 @@ public final class VerseTextRenderer {
             }
         }
 
-        return builder;
+        return new RenderedText(builder, linkTargets, bookShortName);
+    }
+
+    /**
+     * Texte de base d'une lecture + les cibles nécessaires pour y ajouter les
+     * liens. Obtenu par {@link #buildReadingBase}, il peut être affiché tout
+     * de suite ; {@link #withLinks()} produit alors la version complète.
+     */
+    public final class RenderedText {
+
+        private final SpannableStringBuilder base;
+        private final List<LinkTarget> targets;
+        private final String bookShortName;
+
+        RenderedText(SpannableStringBuilder base, List<LinkTarget> targets,
+                     String bookShortName) {
+            this.base = base;
+            this.targets = targets;
+            this.bookShortName = bookShortName;
+        }
+
+        /** Texte immédiatement affichable, sans liens. */
+        public SpannableStringBuilder getBase() {
+            return base;
+        }
+
+        /**
+         * Copie le texte de base et y ajoute les références bibliques et les
+         * mots du dictionnaire. La copie n'est pas modifiée après coup : elle
+         * peut être calculée hors UI puis posée d'un seul setText().
+         */
+        public SpannableStringBuilder withLinks() {
+            if (targets.isEmpty()) {
+                return base;
+            }
+            SpannableStringBuilder full = new SpannableStringBuilder(base);
+            for (LinkTarget target : targets) {
+                addBibleReferenceSpans(full, target.rawText, target.textStart,
+                        target.annotationRanges, bookShortName, target.chapter);
+                addDictionarySpans(full, target.rawText, target.textStart,
+                        target.verseId);
+            }
+            return full;
+        }
+    }
+
+    /** Cibles de liens d'un verset, dans l'ordre du texte. */
+    private static final class LinkTarget {
+        final String rawText;
+        final int textStart;
+        final int verseId;
+        final int chapter;
+        final List<int[]> annotationRanges;
+
+        LinkTarget(String rawText, int textStart, int verseId, int chapter,
+                   List<int[]> annotationRanges) {
+            this.rawText = rawText;
+            this.textStart = textStart;
+            this.verseId = verseId;
+            this.chapter = chapter;
+            this.annotationRanges = annotationRanges;
+        }
     }
 
     // =====================================================
@@ -529,33 +609,35 @@ public final class VerseTextRenderer {
 
         switch (stored) {
             case "yellow":
-                return Color.argb(60, 185, 170, 70);
+                return ContextCompat.getColor(context, R.color.verse_highlight_night);
             case "green":
-                return Color.argb(60, 90, 170, 100);
+                return ContextCompat.getColor(context, R.color.verse_highlight_green_night);
             case "blue":
-                return Color.argb(60, 80, 90, 200);
+                return ContextCompat.getColor(context, R.color.verse_highlight_blue_night);
             case "pink":
-                return Color.argb(60, 180, 120, 160);
+                return ContextCompat.getColor(context, R.color.verse_highlight_pink_night);
             default:
                 try {
                     return Color.parseColor(stored);
                 } catch (Exception e) {
-                    return Color.parseColor(nightMode ? "#8E7A2E" : "#FFF59D");
+                    return ContextCompat.getColor(context, nightMode
+                            ? R.color.verse_highlight_yellow_night
+                            : R.color.verse_highlight_yellow);
                 }
         }
     }
 
     /** Couleur du texte sur un verset surligné (lisible quel que soit le thème). */
     public int getHighlightTextColor() {
-        return nightMode
-                ? Color.parseColor("#F1F1F1")
-                : Color.parseColor("#1A1A1A");
+        return ContextCompat.getColor(context, nightMode
+                ? R.color.verse_highlight_text_night
+                : R.color.verse_highlight_text_light);
     }
 
     /** Couleur du texte d'un verset favori. */
     public int getFavoriteColor() {
-        return nightMode
-                ? Color.parseColor("#FFFBE6")
-                : Color.parseColor("#8D6E00");
+        return ContextCompat.getColor(context, nightMode
+                ? R.color.verse_favorite_text_night
+                : R.color.verse_favorite_text_light);
     }
 }

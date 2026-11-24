@@ -27,7 +27,7 @@ public final class TransferClient {
     }
 
     // =========================================================
-    // 📄 MANIFEST
+    // MANIFEST
     // =========================================================
     public static class ReceivedItem {
         public int index;
@@ -109,7 +109,7 @@ public final class TransferClient {
     }
 
     // =========================================================
-    // ⬇️ TÉLÉCHARGEMENT D'UN ITEM
+    // TÉLÉCHARGEMENT D'UN ITEM
     // =========================================================
 
     /** Téléchargement annulé par l'utilisateur (file d'attente). */
@@ -190,7 +190,7 @@ public final class TransferClient {
     }
 
     // =========================================================
-    // 🔧 OUTILS RÉSEAU
+    // OUTILS RÉSEAU
     // =========================================================
     /**
      * Analyse le contenu d'un QR (avec ou sans bloc "WIFI:...") :

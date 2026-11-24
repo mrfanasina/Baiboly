@@ -128,7 +128,7 @@ public class VersesActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
 
         super.onCreate(savedInstanceState);
 
@@ -194,13 +194,7 @@ public class VersesActivity extends AppCompatActivity
      */
     private void setupEdgeToEdge() {
 
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
+        EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -779,7 +773,7 @@ public class VersesActivity extends AppCompatActivity
             List<int[]> selection = getSortedSelection();
 
             if (selection.isEmpty()) {
-                Toast.makeText(this, "Misafidiana andininy aloha",
+                Toast.makeText(this, R.string.verses_misafidiana_andininy_aloha,
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -843,12 +837,12 @@ public class VersesActivity extends AppCompatActivity
             clearSelection();
         });
 
-        // 📝 NOTE sur la sélection courante (lecture proposée en citation)
+        // NOTE sur la sélection courante (lecture proposée en citation)
         binding.btnFloatNote.setOnClickListener(v -> {
             String book = getCurrentBookShortName();
             List<int[]> selection = getSortedSelection();
             if (selection.isEmpty()) {
-                Toast.makeText(this, "Misafidiana andininy aloha",
+                Toast.makeText(this, R.string.verses_misafidiana_andininy_aloha,
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -920,7 +914,7 @@ public class VersesActivity extends AppCompatActivity
 
         if (cm != null) cm.setPrimaryClip(clip);
 
-        Toast.makeText(this, "Copié", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.verses_copie, Toast.LENGTH_SHORT).show();
     }
 
     // =====================================================
@@ -1007,7 +1001,7 @@ public class VersesActivity extends AppCompatActivity
         // Mombamomba
         if (item.getItemId() == R.id.about) {
 
-            com.fa.baiboly.ui.MenuHelper.showAbout(this);
+            com.fa.baiboly.ui.MenuHelper.openAbout(this);
 
             return true;
         }
@@ -1072,25 +1066,5 @@ public class VersesActivity extends AppCompatActivity
         } else {
             super.onBackPressed();
         }
-    }
-
-    private void applyGlobalTheme() {
-
-        SharedPreferences prefs =
-                getSharedPreferences(
-                        PREFS_NAME,
-                        android.content.Context.MODE_PRIVATE
-                );
-
-        int savedMode =
-                prefs.getInt(
-                        KEY_THEME,
-                        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                );
-
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
     }
 }

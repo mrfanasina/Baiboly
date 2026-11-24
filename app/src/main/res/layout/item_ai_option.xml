@@ -80,7 +80,7 @@
             android:layout_height="22dp"
             android:src="@drawable/ic_check1"
             android:visibility="gone"
-            android:contentDescription="Voafidy"
+            android:contentDescription="@string/ai_option_voafidy"
             app:tint="@color/green" />
 
     </LinearLayout>

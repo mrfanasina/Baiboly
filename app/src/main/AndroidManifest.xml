@@ -49,6 +49,11 @@
             android:name="com.fa.baiboly.ui.settings.AiSettingsActivity"
             android:exported="false"
             android:label="Fanazavana AI" />
+        <!-- Page "Mombamomba" (à propos, fonctions, contact, version) -->
+        <activity
+            android:name=".ui.about.AboutActivity"
+            android:exported="false"
+            android:label="Mombamomba" />
 
         <activity
             android:name=".SplashActivity"
@@ -64,7 +69,9 @@
         <activity
             android:name=".MainActivity"
             android:exported="false"
-            android:label="@string/app_name" /> <!-- Déclaration de VersesActivity -->
+            android:label="@string/app_name" />
+        <!-- Écran de lecture d'un verset (ouvert depuis la Bible, la
+             recherche, l'historique ou les widgets). -->
         <activity
             android:name=".ui.verses.VersesActivity"
             android:exported="true"
@@ -94,7 +101,7 @@
         <activity
             android:name=".ui.search.SearchActivity"
             android:label="Mofonaina" />
-        <!-- 📖 Diksionera Baiboly : liste filtrable + fiche détaillée -->
+        <!-- Diksionera Baiboly : liste filtrable + fiche détaillée -->
         <activity
             android:name=".ui.dictionary.DictionaryListActivity"
             android:exported="false"
@@ -110,7 +117,7 @@
             android:label="Andininy misy azy" />
         <activity android:name=".ui.fihirana.SolfaActivity" />
         <activity android:name=".ui.fanekena.FanekenaActivity" />
-        <!-- 📝 Notes de lecture : écran central + éditeur enrichi -->
+        <!-- Notes de lecture : écran central + éditeur enrichi -->
         <activity
             android:name=".ui.notes.NotesActivity"
             android:exported="false"
@@ -134,9 +141,13 @@
             android:name=".ui.history.HistoryManageActivity"
             android:label="Novakiana" />
         <activity
+            android:name=".ui.favorites.FavoritesActivity"
+            android:exported="false"
+            android:label="Tianao indrindra" />
+        <activity
             android:name=".ui.fandaharana.FandaharanaActivity"
             android:label="Fandaharana" />
-        <!-- 🕊 Programme de culte (Litorjia) : module séparé de fandaharana -->
+        <!-- Programme de culte (Litorjia) : module séparé de fandaharana -->
         <activity
             android:name=".ui.litorjia.LitorjiaListActivity"
             android:exported="false"
@@ -164,7 +175,7 @@
             android:configChanges="orientation|screenSize"
             android:screenOrientation="portrait"
             android:label="Transferto (WiFi)" />
-        <!-- ✈️ Share du fichier téléchargé (APK de mise à jour, data…)
+        <!-- Share du fichier téléchargé (APK de mise à jour, data…)
              via l'écran Downloads. -->
         <provider
             android:name="androidx.core.content.FileProvider"

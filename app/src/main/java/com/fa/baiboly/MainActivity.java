@@ -5,15 +5,10 @@ import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
-import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.Window;
 import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -29,9 +24,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -44,6 +37,7 @@ import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.data.playback.PlaybackService;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.MofonainaRepository;
@@ -51,6 +45,7 @@ import com.fa.baiboly.data.download.AppUpdateNotifier;
 import com.fa.baiboly.models.DownloadEntry;
 import com.fa.baiboly.databinding.ActivityMainBinding;
 import com.fa.baiboly.ui.common.AppBackgrounds;
+import com.fa.baiboly.ui.common.EdgeBars;
 import com.fa.baiboly.ui.fihirana.PlaybackServiceBridge;
 import com.fa.baiboly.ui.fihirana.SongDetailActivity;
 import com.fa.baiboly.ui.search.SearchActivity;
@@ -74,6 +69,8 @@ public class MainActivity extends AppCompatActivity {
     // Preference constants (must match SettingsFragment)
     private static final String PREFS_NAME = "app_settings";
     public static final String KEY_THEME = "theme_mode";
+    /** Nombre d'ouvertures de l'application (pour la promo widget). */
+    public static final String KEY_LAUNCH_COUNT = "launch_count";
     private static final String KEY_TUTORIAL_SHOWN = "tutorial_shown";
 
     @Override
@@ -82,6 +79,10 @@ public class MainActivity extends AppCompatActivity {
         applyAppThemeAtStartup();
 
         super.onCreate(savedInstanceState);
+
+        // Une ouverture de l'app, pas un changement d'onglet (qui recrée
+        // seulement le fragment) ni une rotation.
+        if (savedInstanceState == null) countAppLaunch();
 
         // Inflate layout using ViewBinding
         binding = ActivityMainBinding.inflate(getLayoutInflater());
@@ -217,7 +218,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // ⬆️ MISE À JOUR : point orange dans le menu + pop-up
+    // MISE À JOUR : point orange dans le menu + pop-up
     // =========================================================
 
     /** Le pop-up n'est proposé qu'une fois par lancement de l'activité. */
@@ -282,23 +283,44 @@ public class MainActivity extends AppCompatActivity {
         return icon;
     }
 
-    /** Pop-up « mise à jour disponible » avec case « ne plus afficher ». */
+    /**
+     * Pop-up « nouvelle mise à jour » : comparaison version installée /
+     * version proposée, détails du paquet, changelog et case « ne plus
+     * afficher ».
+     */
     private void showUpdateDialog(DownloadEntry update) {
         View view = getLayoutInflater().inflate(
                 R.layout.dialog_update_available, null);
-        TextView message = view.findViewById(R.id.textUpdateMessage);
+        TextView currentValue = view.findViewById(R.id.textCurrentVersionValue);
+        TextView newValue = view.findViewById(R.id.textNewVersionValue);
+        TextView meta = view.findViewById(R.id.textUpdateMeta);
         TextView changelogTitle = view.findViewById(R.id.textUpdateChangelogTitle);
         TextView changelogText = view.findViewById(R.id.textUpdateChangelog);
         android.widget.CheckBox neverShow =
                 view.findViewById(R.id.checkNeverShow);
 
-        String version = AppUpdateNotifier.versionLabel(update);
-        StringBuilder text = new StringBuilder(
-                "Misy version vaovao");
-        if (!version.isEmpty()) text.append(" (").append(version).append(')');
-        text.append(" vonona hosintomina. Tsindrio « Hijery » hamakafaka ")
-                .append("ny fanavaozana.");
-        message.setText(text.toString());
+        String current = AppUpdateNotifier.installedVersionName(this);
+        String available = AppUpdateNotifier.versionLabel(update);
+        currentValue.setText(current.isEmpty()
+                ? getString(R.string.update_available_unknown_version)
+                : "v" + current);
+        newValue.setText(available.isEmpty()
+                ? getString(R.string.update_available_unknown_version)
+                : available);
+
+        // Habeny · date de publication (quand le serveur les fournit).
+        StringBuilder details = new StringBuilder();
+        if (update.getSize() > 0) {
+            details.append(getString(R.string.update_available_size,
+                    formatFileSize(update.getSize())));
+        }
+        if (update.getPublishedAt() != null && !update.getPublishedAt().isEmpty()) {
+            if (details.length() > 0) details.append(" · ");
+            details.append(getString(R.string.update_available_published,
+                    update.getPublishedAt()));
+        }
+        meta.setText(details.toString());
+        meta.setVisibility(details.length() == 0 ? View.GONE : View.VISIBLE);
 
         // Changelog complet (toutes les lignes de update.json).
         java.util.List<String> notes = update.getChangelog();
@@ -317,23 +339,36 @@ public class MainActivity extends AppCompatActivity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("Fanavaozana vaovao")
-                .setIcon(R.drawable.ic_auto_mode)
                 .setView(view)
-                .setPositiveButton("Hijery", (d, w) -> {
+                .setPositiveButton(R.string.main_hijery, (d, w) -> {
                     if (neverShow.isChecked()) {
                         AppUpdateNotifier.dismissForVersion(this, update);
                         setUpdateIndicator(false);
                     }
                     com.fa.baiboly.ui.download.DownloadCenterActivity.open(this);
                 })
-                .setNegativeButton("Aoriana", (d, w) -> {
+                .setNegativeButton(R.string.main_aoriana, (d, w) -> {
                     if (neverShow.isChecked()) {
                         AppUpdateNotifier.dismissForVersion(this, update);
                         setUpdateIndicator(false);
                     }
                 })
                 .show();
+    }
+
+    /** « 38.9 MB » : taille lisible du paquet de mise à jour. */
+    private static String formatFileSize(long bytes) {
+        if (bytes <= 0) return "0 B";
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) {
+            return String.format(java.util.Locale.US, "%.1f kB", bytes / 1024.0);
+        }
+        if (bytes < 1024L * 1024 * 1024) {
+            return String.format(java.util.Locale.US, "%.1f MB",
+                    bytes / (1024.0 * 1024));
+        }
+        return String.format(java.util.Locale.US, "%.2f GB",
+                bytes / (1024.0 * 1024 * 1024));
     }
 
     @Override
@@ -348,7 +383,10 @@ public class MainActivity extends AppCompatActivity {
                         .findFragmentById(R.id.nav_host_fragment_activity_main);
 
         if (navHostFragment != null && navHostFragment.getNavController() != null) {
-            int currentDest = navHostFragment.getNavController().getCurrentDestination().getId();
+            androidx.navigation.NavDestination destination =
+                    navHostFragment.getNavController().getCurrentDestination();
+            int currentDest = destination != null
+                    ? destination.getId() : R.id.navigation_home;
             int menuId = getBottomNavMenuId(currentDest);
             if (menuId != -1) {
                 navView.getMenu().findItem(menuId).setChecked(true);
@@ -389,28 +427,11 @@ public class MainActivity extends AppCompatActivity {
     private final WeakHashMap<View, Integer> originalPaddingTop = new WeakHashMap<>();
 
     private void setupEdgeToEdge() {
-        Window window = getWindow();
-        WindowCompat.setDecorFitsSystemWindows(window, false);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.setStatusBarContrastEnforced(false);
-            window.setNavigationBarContrastEnforced(false);
-        }
-        boolean light = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(window, window.getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        EdgeBars.makeSystemBarsTransparent(this);
     }
 
     private void setupSystemBarInsets(NavHostFragment navHostFragment) {
-        TypedValue value = new TypedValue();
-        getTheme().resolveAttribute(androidx.appcompat.R.attr.actionBarSize, value, true);
-        actionBarSizePx = TypedValue.complexToDimensionPixelSize(
-                value.data, getResources().getDisplayMetrics());
+        actionBarSizePx = EdgeBars.actionBarSizePx(this);
 
         // Chaque écran reçoit son décalage dès que sa vue est créée.
         navHostFragment.getChildFragmentManager().registerFragmentLifecycleCallbacks(
@@ -670,7 +691,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
 
-        // 📝 Notes de lecture (écran central : recherche + épinglage)
+        // Notes de lecture (écran central : recherche + épinglage)
         if (item.getItemId() == R.id.notes) {
             com.fa.baiboly.ui.notes.NotesActivity.open(this);
             return true;
@@ -700,7 +721,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Mombamomba
         if (item.getItemId() == R.id.about) {
-            com.fa.baiboly.ui.MenuHelper.showAbout(this);
+            com.fa.baiboly.ui.MenuHelper.openAbout(this);
             return true;
         }
 
@@ -810,6 +831,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
+     * Compte les ouvertures de l'application : une fois par lancement, et non
+     * à chaque changement d'onglet. Sert au déclenchement de la promo widget.
+     */
+    private void countAppLaunch() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit()
+                .putInt(KEY_LAUNCH_COUNT, prefs.getInt(KEY_LAUNCH_COUNT, 0) + 1)
+                .apply();
+    }
+
+    /**
      * Show or hide Bottom Navigation bar (Called from Fragments)
      */
     public void setBottomNavVisibility(boolean visible) {
@@ -880,9 +912,9 @@ public class MainActivity extends AppCompatActivity {
         View[] dotViews = new View[titles.length];
         for (int i = 0; i < titles.length; i++) {
             View dot = new View(this);
-            int size = dpToPx(8);
+            int size = UiUtils.dp(this, 8);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.setMargins(dpToPx(4), 0, dpToPx(4), 0);
+            lp.setMargins(UiUtils.dp(this, 4), 0, UiUtils.dp(this, 4), 0);
             dot.setLayoutParams(lp);
             dot.setBackgroundResource(i == 0 ? R.drawable.circle_green : R.drawable.circle_dot);
             dots.addView(dot);
@@ -901,10 +933,10 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (current[0] == titles.length - 1) {
-                btnNext.setText("Manomboka");
+                btnNext.setText(R.string.main_manomboka);
                 btnSkip.setVisibility(View.GONE);
             } else {
-                btnNext.setText("Manaraka");
+                btnNext.setText(R.string.common_manaraka);
                 btnSkip.setVisibility(View.VISIBLE);
             }
         };
@@ -931,10 +963,6 @@ public class MainActivity extends AppCompatActivity {
         btnSkip.setOnClickListener(v -> dialog.dismiss());
 
         dialog.show();
-    }
-
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
     }
 
     // =========================================================

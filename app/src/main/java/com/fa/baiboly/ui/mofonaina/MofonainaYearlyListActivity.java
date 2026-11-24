@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.ColorManager;
@@ -63,7 +64,7 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         WindowManager.LayoutParams params =
                 getWindow().getAttributes();
 
@@ -93,24 +94,14 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
         }
 
         if ("perikopa".equals(listType)) {
-            binding.toolbarTitle.setText("Perikopa isam-bolana");
+            binding.toolbarTitle.setText(R.string.mofonaina_yearly_list_perikopa_isam_bolana);
         } else {
-            binding.toolbarTitle.setText("Mofonaina isam-bolana");
+            binding.toolbarTitle.setText(R.string.mofonaina_yearly_list_mofonaina_isam_bolana);
         }
 
         loadData();
         binding.btnCalendar.setOnClickListener(v -> showDatePicker());
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
     // =========================================================
     // DATA LOADING
     // =========================================================
@@ -182,7 +173,8 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
             binding.recyclerList.setVisibility(View.GONE);
             binding.textEmpty.setVisibility(View.VISIBLE);
             binding.textEmpty.setText("perikopa".equals(listType)
-                    ? "Tsy misy perikopa" : "Tsy misy vakiteny isam-bolana");
+                    ? R.string.mofonaina_yearly_list_no_perikopa
+                    : R.string.mofonaina_yearly_list_no_vakiteny);
             return;
         }
 
@@ -359,7 +351,8 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
                     dot.setColor(seasonColor);
                     h.lohahevitraDot.setBackground(dot);
 
-                    h.cardLohahevitra.setCardBackgroundColor(blendColor(seasonColor, 0.08f));
+                    h.cardLohahevitra.setCardBackgroundColor(
+                            UiUtils.blend(h.itemView.getContext(), seasonColor, 0.08f));
                 } else {
                     h.cardLohahevitra.setVisibility(View.GONE);
                 }
@@ -389,11 +382,13 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
             vh.seasonBarBg.setBackground(circleBg);
 
             // Adapt text color: dark on light bg, white on dark bg
-            vh.textDayNumber.setTextColor(isLightColor(seasonColor)
-                    ? Color.parseColor("#333333") : Color.WHITE);
+            vh.textDayNumber.setTextColor(UiUtils.isLight(seasonColor)
+                    ? ContextCompat.getColor(vh.itemView.getContext(),
+                            R.color.on_light_text) : Color.WHITE);
 
             if (item.isToday) {
-                vh.cardItem.setCardBackgroundColor(blendColor(seasonColor, 0.15f));
+                vh.cardItem.setCardBackgroundColor(
+                        UiUtils.blend(vh.itemView.getContext(), seasonColor, 0.15f));
                 vh.cardItem.setStrokeWidth(2);
                 vh.cardItem.setStrokeColor(seasonColor);
                 vh.cardItem.setCardElevation(4f);
@@ -413,7 +408,9 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
             if ("perikopa".equals(item.type)) {
                 vh.textReading.setVisibility(View.GONE);
                 vh.perikopaInfoRow.setVisibility(View.VISIBLE);
-                vh.textPerikopaName.setText(item.perikopaName != null ? item.perikopaName : "Perikopa");
+                vh.textPerikopaName.setText(item.perikopaName != null
+                        ? item.perikopaName
+                        : vh.itemView.getContext().getString(R.string.common_perikopa));
                 vh.textPerikopaName.setTextColor(seasonColor);
 
                 // All verses as clickable chips
@@ -430,11 +427,15 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
                         chip.setOrientation(LinearLayout.HORIZONTAL);
                         chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
                         chip.setBackgroundResource(R.drawable.bg_verse_chip);
-                        chip.setPadding(dpToPx(14), dpToPx(10), dpToPx(14), dpToPx(10));
+                        chip.setPadding(
+                                UiUtils.dp(MofonainaYearlyListActivity.this, 14),
+                                UiUtils.dp(MofonainaYearlyListActivity.this, 10),
+                                UiUtils.dp(MofonainaYearlyListActivity.this, 14),
+                                UiUtils.dp(MofonainaYearlyListActivity.this, 10));
 
                         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        chipLp.bottomMargin = dpToPx(6);
+                        chipLp.bottomMargin = UiUtils.dp(MofonainaYearlyListActivity.this, 6);
                         chip.setLayoutParams(chipLp);
 
                         // Arrow icon
@@ -445,7 +446,7 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
                         arrow.setTypeface(null, Typeface.BOLD);
                         LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        arrowLp.setMarginEnd(dpToPx(10));
+                        arrowLp.setMarginEnd(UiUtils.dp(MofonainaYearlyListActivity.this, 10));
                         arrow.setLayoutParams(arrowLp);
                         chip.addView(arrow);
 
@@ -561,7 +562,9 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
                 return;
             }
         }
-        Toast.makeText(this, "Tsy misy vakiteny tamin'ny " + formatDateShort(dateStr),
+        Toast.makeText(this,
+                getString(R.string.mofonaina_yearly_list_none_on,
+                        formatDateShort(dateStr)),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -587,29 +590,7 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
         return ColorManager.getLiturgicalColor(this, season);
     }
 
-    private int blendColor(int color, float ratio) {
-        TypedValue tv = new TypedValue();
-        getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurface, tv, true);
-        int surface = tv.data;
-        int sr = (surface >> 16) & 0xFF, sg = (surface >> 8) & 0xFF, sb = surface & 0xFF;
-        int cr = (color >> 16) & 0xFF, cg = (color >> 8) & 0xFF, cb = color & 0xFF;
-        return Color.rgb(
-                (int) (sr + (cr - sr) * ratio),
-                (int) (sg + (cg - sg) * ratio),
-                (int) (sb + (cb - sb) * ratio));
-    }
-
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
-    }
-
     /**
      * Check if a color is light (needs dark text) or dark (needs white text).
      */
-    private static boolean isLightColor(int color) {
-        double luminance = 0.299 * ((color >> 16) & 0xFF)
-                + 0.587 * ((color >> 8) & 0xFF)
-                + 0.114 * (color & 0xFF);
-        return luminance > 160;
-    }
 }

@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.fa.baiboly.R;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -63,7 +64,7 @@ public class AddContentSheet extends BottomSheetDialogFragment {
 
             View cell = inflater.inflate(R.layout.item_content_type, grid, false);
             TextView label = cell.findViewById(R.id.textTypeLabel);
-            label.setText(type.label);
+            label.setText(type.labelRes);
 
             // Cercle coloré + icône du type (même style que les items)
             View iconBg = cell.findViewById(R.id.typeIconBg);
@@ -71,7 +72,7 @@ public class AddContentSheet extends BottomSheetDialogFragment {
             android.graphics.drawable.GradientDrawable circle =
                     new android.graphics.drawable.GradientDrawable();
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            circle.setColor(android.graphics.Color.parseColor(type.colorHex));
+            circle.setColor(ContextCompat.getColor(requireContext(), type.colorRes));
             iconBg.setBackground(circle);
             icon.setImageResource(type.iconRes);
 

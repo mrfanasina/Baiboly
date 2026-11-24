@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Message du chat IA : question de l'utilisateur, réponse ou chargement. */
 public class ChatMessage {
 
     public static final int TYPE_USER = 0;

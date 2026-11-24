@@ -6,13 +6,16 @@ import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.fa.baiboly.R;
 import com.google.android.material.card.MaterialCardView;
@@ -76,18 +79,24 @@ public final class AppBackgrounds {
     private static final String SONG_PICKER = "com.fa.baiboly.ui.fandaharana.SongPickerSheet";
     private static final String BIBLE_PICKER = "com.fa.baiboly.ui.fandaharana.BiblePickerSheet";
 
-    /** Voile posé sur le fond d'écran (le texte reste lisible). */
-    private static final int SCRIM_LIGHT = 0x73FFFFFF; // blanc ~45 %
-    private static final int SCRIM_DARK = 0xB3000000;  // noir ~70 %
-    /** Voile plus dense sur les cartes à photo, qui contiennent du texte. */
-    private static final int CARD_SCRIM_LIGHT = 0xB3FFFFFF; // blanc ~70 %
-    private static final int CARD_SCRIM_DARK = 0xCC000000;  // noir ~80 %
-    /** Fond uni des cartes (style "Mainty na fotsy"). */
-    private static final int CARD_SOLID_LIGHT = 0xFFFFFFFF; // blanc
-    private static final int CARD_SOLID_DARK = 0xFF000000;  // noir
-    /** Voile du verre des barres (toolbar) : translucide, la photo reste visible. */
-    private static final int BAR_SCRIM_LIGHT = 0x99FFFFFF; // blanc ~60 %
-    private static final int BAR_SCRIM_DARK = 0xB3000000;  // noir ~70 %
+    /** Voile posé sur la photo de l'écran, selon le mode clair/sombre. */
+    private static int screenScrim(Context context, boolean night) {
+        return ContextCompat.getColor(context,
+                night ? R.color.bg_scrim_dark : R.color.bg_scrim_light);
+    }
+
+    /** Voile plus dense des cartes à photo, qui contiennent du texte. */
+    private static int cardScrim(Context context, boolean night) {
+        return ContextCompat.getColor(context,
+                night ? R.color.card_scrim_dark : R.color.card_scrim_light);
+    }
+
+    /** Voile du verre des barres (toolbar) : la photo reste visible dessous. */
+    private static int barScrim(Context context, boolean night) {
+        return ContextCompat.getColor(context,
+                night ? R.color.bar_scrim_dark : R.color.bar_scrim_light);
+    }
+
     /**
      * Opacité du verre des barres : le contenu qui défile dessous reste
      * deviné (texte en filigrane), au lieu d'être totalement masqué.
@@ -97,6 +106,9 @@ public final class AppBackgrounds {
     private static final float BAR_CORNER_RADIUS_DP = 22f;
 
     private static final SparseArray<Bitmap> CACHE = new SparseArray<>();
+
+    /** Mapping carte -> photo lu une seule fois (voir mappedPhotoFor). */
+    private static final SparseIntArray CARD_PHOTO_CACHE = new SparseIntArray();
 
     private AppBackgrounds() {
     }
@@ -162,17 +174,12 @@ public final class AppBackgrounds {
         }
         Context context = root.getContext();
         boolean night = isNight(context);
-        int scrim = night ? SCRIM_DARK : SCRIM_LIGHT;
+        int scrim = screenScrim(context, night);
         int photoRes = photoForKey(context, screenKey);
         Bitmap bitmap = getBitmap(context, photoRes);
-        android.util.Log.d("GlassDbg", "applyScreen ".concat(String.valueOf(screenKey))
-                .concat(" photo=").concat(String.valueOf(photoRes))
-                .concat(" bitmap=").concat(bitmap == null ? "null" : "ok")
-                .concat(" root=").concat(root.getWidth() + "x" + root.getHeight())
-                .concat(" style=").concat(getCardBackgroundStyle(context)));
-
         if (bitmap != null) {
             String tag = screenKey + "#" + photoRes;
+            // Pas de log : applyScreen est appelé à chaque création de vue.
             if (!tag.equals(root.getTag(R.id.tag_bg_screen))) {
                 root.setTag(R.id.tag_bg_screen, tag);
                 float topRadius = bottomSheet
@@ -203,7 +210,7 @@ public final class AppBackgrounds {
         card.setTag(R.id.tag_bg_card, Boolean.TRUE);
         card.setClipToOutline(true);
         card.setBackground(new PhotoBackgroundDrawable(bitmap,
-                isNight(card.getContext()) ? CARD_SCRIM_DARK : CARD_SCRIM_LIGHT,
+                cardScrim(card.getContext(), isNight(card.getContext())),
                 radius));
     }
 
@@ -248,7 +255,7 @@ public final class AppBackgrounds {
 
         Context context = view.getContext();
         GlassCardHelper.Config config = GlassCardHelper.config(context);
-        int scrim = config.night ? SCRIM_DARK : SCRIM_LIGHT;
+        int scrim = screenScrim(context, config.night);
         float radius = radiusDp * context.getResources().getDisplayMetrics().density;
         view.setClipToOutline(true);
         view.setBackground(new GlassSurfaceDrawable(config, view, root, photoRes, scrim,
@@ -274,7 +281,7 @@ public final class AppBackgrounds {
         }
         root.setTag(R.id.tag_bg_screen, tag);
         root.setBackground(new PhotoBackgroundDrawable(bitmap,
-                isNight(root.getContext()) ? SCRIM_DARK : SCRIM_LIGHT, 0f, 0f));
+                screenScrim(root.getContext(), isNight(root.getContext())), 0f, 0f));
     }
 
     /** Réapplique le fond de l'accueil quand le choix a changé dans les paramètres. */
@@ -307,7 +314,16 @@ public final class AppBackgrounds {
                 : context.getResources().getDisplayMetrics().widthPixels;
         int height = bar.getHeight() > 0 ? bar.getHeight() : Math.round(56 * density);
         boolean night = isNight(context);
-        int scrim = night ? BAR_SCRIM_DARK : BAR_SCRIM_LIGHT;
+        int scrim = barScrim(context, night);
+
+        // Même barre, même photo, même taille, même thème : le verre déjà posé
+        // est valable. La navigation applique la barre plusieurs fois par
+        // destination, ce cache évite blur + décodage + setBackground inutiles.
+        String key = photoRes + "@" + width + "x" + height + "#" + scrim
+                + "*" + topRadiusDp + "," + bottomRadiusDp;
+        if (key.equals(bar.getTag(R.id.tag_bg_bar))) {
+            return;
+        }
 
         Bitmap blurred = GlassBlur.backdrop(context, photoRes, width, height, scrim, 1.1f);
         if (blurred != null) {
@@ -315,7 +331,7 @@ public final class AppBackgrounds {
             // Légère transparence : le contenu qui défile sous la barre
             // transparaît en filigrane.
             PhotoBackgroundDrawable background =
-                    new PhotoBackgroundDrawable(blurred, 0x00000000, 0f,
+                    new PhotoBackgroundDrawable(blurred, Color.TRANSPARENT, 0f,
                             topRadiusDp * density);
             background.setBottomCornerRadius(bottomRadiusDp * density);
             background.setAlpha(BAR_ALPHA);
@@ -324,6 +340,7 @@ public final class AppBackgrounds {
             bar.setBackgroundColor(scrim);
             bar.getBackground().setAlpha(BAR_ALPHA);
         }
+        bar.setTag(R.id.tag_bg_bar, key);
     }
 
     /** Dans ces écrans, seule la photo de fond compte : les cartes gardent leur style. */
@@ -410,14 +427,15 @@ public final class AppBackgrounds {
         float radius = Math.max(0f, card.getRadius());
         card.setClipToOutline(true);
         card.setBackground(new PhotoBackgroundDrawable(bitmap,
-                night ? CARD_SCRIM_DARK : CARD_SCRIM_LIGHT, radius));
+                cardScrim(card.getContext(), night), radius));
     }
 
     /** Style "Mainty na fotsy" : fond uni, noir ou blanc selon le thème. */
     private static void applySolidCard(MaterialCardView card, boolean night) {
         card.setTag(R.id.tag_bg_card, null);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(night ? CARD_SOLID_DARK : CARD_SOLID_LIGHT);
+        background.setColor(ContextCompat.getColor(card.getContext(),
+                night ? R.color.card_solid_dark : R.color.card_solid_light));
         background.setCornerRadius(Math.max(0f, card.getRadius()));
         card.setClipToOutline(true);
         card.setBackground(background);
@@ -433,6 +451,17 @@ public final class AppBackgrounds {
         if (cardId == View.NO_ID) {
             return -1;
         }
+        // La table res/values/card_backgrounds.xml ne change pas au runtime :
+        // on la lit une fois par carte au lieu de deux obtainTypedArray à
+        // chaque décoration d'écran.
+        synchronized (CARD_PHOTO_CACHE) {
+            int cached = CARD_PHOTO_CACHE.get(cardId, Integer.MIN_VALUE);
+            if (cached != Integer.MIN_VALUE) {
+                return cached;
+            }
+        }
+
+        int result = -1;
         TypedArray views = context.getResources()
                 .obtainTypedArray(R.array.card_background_views);
         TypedArray photos = context.getResources()
@@ -441,14 +470,19 @@ public final class AppBackgrounds {
             int count = Math.min(views.length(), photos.length());
             for (int i = 0; i < count; i++) {
                 if (views.getResourceId(i, 0) == cardId) {
-                    return photos.getResourceId(i, 0);
+                    result = photos.getResourceId(i, 0);
+                    break;
                 }
             }
-            return -1;
         } finally {
             views.recycle();
             photos.recycle();
         }
+
+        synchronized (CARD_PHOTO_CACHE) {
+            CARD_PHOTO_CACHE.put(cardId, result);
+        }
+        return result;
     }
 
     static boolean isNight(Context context) {

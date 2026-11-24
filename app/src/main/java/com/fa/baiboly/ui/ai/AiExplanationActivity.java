@@ -106,11 +106,11 @@ public class AiExplanationActivity extends AppCompatActivity {
         this.prefillQuestion = getIntent().getStringExtra(EXTRA_PREFILL_QUESTION);
         String verseText = getIntent().getStringExtra(EXTRA_VERSE_TEXT);
 
-        // Toolbar : retour (←) à gauche, burger (☰) à droite (menu item).
+        // Toolbar : retour (←) à gauche, burger () à droite (menu item).
         // Le burger ouvre le tiroir d'historique.
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle("Fanazavana AI");
+            getSupportActionBar().setTitle(R.string.common_fanazavana_ai);
         }
 
         toolbar.setNavigationOnClickListener(v -> finish());
@@ -373,12 +373,12 @@ public class AiExplanationActivity extends AppCompatActivity {
 
         adapter.removeLoadingIfPresent();
         adapter.addMessage(new ChatMessage(ChatMessage.TYPE_AI,
-                "⛔ Voafetra ny fifanakalozan-draharaha (" + MAX_EXCHANGES_PER_CHAT
+                "Voafetra ny fifanakalozan-draharaha (" + MAX_EXCHANGES_PER_CHAT
                         + " fanontaniana farafahabetsahana). Sokafy ny resaka vaovao"
                         + " mba hanohizana."));
         onNewAiMessageAdded();
         setInputEnabled(false);
-        etMessage.setHint("Voafetra ny fifanakalozana — sokafy vaovao");
+        etMessage.setHint(R.string.ai_explanation_voafetra_ny_fifanakalozana_sokafy_vaovao);
     }
 
     // =====================================================
@@ -395,7 +395,7 @@ public class AiExplanationActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 
         if (item.getItemId() == R.id.action_ai_open_drawer) {
-            // Burger (☰) à droite : ouvre le tiroir d'historique.
+            // Burger () à droite : ouvre le tiroir d'historique.
             drawerHistory.openDrawer(androidx.core.view.GravityCompat.END);
             return true;
         }
@@ -458,9 +458,9 @@ public class AiExplanationActivity extends AppCompatActivity {
                     openConversation(conversationId);
                 },
                 entry -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle("Fafao io resaka io?")
+                        .setTitle(R.string.ai_explanation_fafao_io_resaka_io)
                         .setMessage(entry.title)
-                        .setPositiveButton("Fafao", (d, w) -> {
+                        .setPositiveButton(R.string.common_fafao, (d, w) -> {
                             chatHistory.deleteConversation(entry.id);
                             refreshHistoryDrawer();
                             // Si on supprimait la conversation affichée,
@@ -469,7 +469,7 @@ public class AiExplanationActivity extends AppCompatActivity {
                                 startNewConversation();
                             }
                         })
-                        .setNegativeButton("TSIA", null)
+                        .setNegativeButton(R.string.ai_explanation_tsia, null)
                         .show()
         );
 
@@ -546,7 +546,7 @@ public class AiExplanationActivity extends AppCompatActivity {
 
         if (!canContinueConversation()) {
             setInputEnabled(false);
-            etMessage.setHint("Voafetra ny fifanakalozana — sokafy vaovao");
+            etMessage.setHint(R.string.ai_explanation_voafetra_ny_fifanakalozana_sokafy_vaovao);
         }
     }
 
@@ -677,7 +677,7 @@ public class AiExplanationActivity extends AppCompatActivity {
                             adapter.addMessage(new ChatMessage(ChatMessage.TYPE_AI,
                                     "Nisy olana"));
                             setInputEnabled(true);
-                            Toast.makeText(AiExplanationActivity.this, "Nisy olana", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(AiExplanationActivity.this, R.string.ai_explanation_nisy_olana, Toast.LENGTH_SHORT).show();
                             onNewAiMessageAdded();
                         });
                     }
@@ -686,7 +686,7 @@ public class AiExplanationActivity extends AppCompatActivity {
 
     private void afficherMessageBienvenue() {
         adapter.addMessage(new ChatMessage(ChatMessage.TYPE_AI,
-                "👋 Miarahaba! Manontania momba ny Baiboly, andininy iray, na lohahevitra ara-pinoana — hazavaiko araka izay fantatro."));
+                "Miarahaba! Manontania momba ny Baiboly, andininy iray, na lohahevitra ara-pinoana — hazavaiko araka izay fantatro."));
     }
 
     // =====================================================
@@ -806,7 +806,9 @@ public class AiExplanationActivity extends AppCompatActivity {
         boolean hasText = etMessage.getText().toString().trim().length() > 0;
         btnSend.setEnabled(enabled && hasText);
         btnSend.setAlpha(btnSend.isEnabled() ? 1f : 0.4f);
-        etMessage.setHint(enabled ? "Manontany ..." : "Miandry valiny...");
+        etMessage.setHint(enabled
+                ? R.string.ai_explanation_manontany
+                : R.string.ai_explanation_waiting);
     }
 
     private void scrollToBottomForced() {

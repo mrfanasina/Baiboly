@@ -23,7 +23,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ANDININY"
+        android:text="@string/verse_bottom_sheet_andininy"
         android:textSize="12sp"
         android:textStyle="bold"
         android:alpha="0.6"
@@ -72,7 +72,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginEnd="8dp"
-            android:contentDescription="Kopia"
+            android:contentDescription="@string/verse_bottom_sheet_kopia"
             app:icon="@drawable/copy_solid_full"
             app:iconTint="?attr/colorOnSurface"
             app:iconGravity="textStart"
@@ -83,7 +83,7 @@
             style="@style/Widget.Material3.Button.IconButton.Outlined"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:contentDescription="Zarao"
+            android:contentDescription="@string/verse_bottom_sheet_zarao"
             app:icon="@android:drawable/ic_menu_share"
             app:iconGravity="textStart"
             app:iconPadding="0dp" />
@@ -97,7 +97,7 @@
             android:id="@+id/btnOpenFull"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Hijery feno"
+            android:text="@string/verse_bottom_sheet_hijery_feno"
             app:cornerRadius="24dp" />
 
     </LinearLayout>

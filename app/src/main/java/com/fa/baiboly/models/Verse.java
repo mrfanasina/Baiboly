@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Verset de la Bible : identifiant, numéro, texte et titre de section. */
 public class Verse {
     private int id;
     private int number;

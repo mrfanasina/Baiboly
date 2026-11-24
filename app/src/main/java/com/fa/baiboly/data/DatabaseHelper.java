@@ -18,19 +18,29 @@ public class        DatabaseHelper extends SQLiteOpenHelper {
     private final Context context;
     private final String dbPath;
 
+    /**
+     * Plusieurs écrans de l'accueil ouvrent la base en parallèle (lecture du
+     * jour, perikopa, favoris, dictionnaire…). Au premier lancement, la copie
+     * des assets puis l'import du dictionnaire ne doivent être faits qu'une
+     * fois : ce verrou sérialise l'initialisation de toutes les instances.
+     */
+    private static final Object INIT_LOCK = new Object();
+
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
         this.context = context;
         this.dbPath = context.getDatabasePath(DB_NAME).getPath();
 
-        copyDatabaseIfNeeded();
-        createHistoryTableIfNeeded();
-        ensureDictionaryTables();
+        synchronized (INIT_LOCK) {
+            copyDatabaseIfNeeded();
+            createHistoryTableIfNeeded();
+            ensureDictionaryTables();
+        }
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        // ❌ Rien ici → DB déjà pré-remplie
+        // Rien ici → DB déjà pré-remplie
     }
 
     @Override
@@ -70,23 +80,30 @@ public class        DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // =========================
-    // 📦 Copier DB depuis assets
+    // Copier DB depuis assets
     // =========================
 
     private void copyDatabaseIfNeeded() {
         File dbFile = new File(dbPath);
 
         if (dbFile.exists() && isDatabaseValid()) {
-            return; // ✅ on ne touche à rien
+            return; // on ne touche à rien
         }
+
+        // Écriture dans un fichier temporaire puis renommage : si le process
+        // est tué pendant la copie, on ne laisse pas une base tronquée que
+        // isDatabaseValid() pourrait croire utilisable.
+        File tempFile = new File(dbPath + ".copy");
+        InputStream input = null;
+        OutputStream output = null;
 
         try {
             dbFile.getParentFile().mkdirs();
 
-            InputStream input = context.getAssets().open(DB_NAME);
-            OutputStream output = new FileOutputStream(dbPath);
+            input = context.getAssets().open(DB_NAME);
+            output = new FileOutputStream(tempFile);
 
-            byte[] buffer = new byte[4096];
+            byte[] buffer = new byte[8192];
             int length;
 
             while ((length = input.read(buffer)) > 0) {
@@ -95,12 +112,36 @@ public class        DatabaseHelper extends SQLiteOpenHelper {
 
             output.flush();
             output.close();
+            output = null;
             input.close();
+            input = null;
+
+            if (dbFile.exists() && !dbFile.delete()) {
+                Log.e("DB", "Impossible de remplacer la base invalide");
+                return;
+            }
+            if (!tempFile.renameTo(dbFile)) {
+                Log.e("DB", "Impossible de renommer la base copiée");
+                return;
+            }
 
             Log.d("DB", "Database copied from assets");
 
         } catch (Exception e) {
             Log.e("DB", "Copy failed", e);
+        } finally {
+            try {
+                if (input != null) input.close();
+            } catch (Exception ignored) {
+            }
+            try {
+                if (output != null) output.close();
+            } catch (Exception ignored) {
+            }
+            if (tempFile.exists() && !new File(dbPath).exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+            }
         }
     }
     private void createHistoryTableIfNeeded() {
@@ -117,7 +158,7 @@ public class        DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // =========================
-    // 📖 DICTIONNAIRE BIBLIQUE
+    // DICTIONNAIRE BIBLIQUE
     // =========================
 
     /**
@@ -279,7 +320,7 @@ public class        DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // =========================
-    // 🔓 Accès DB sécurisé
+    // Accès DB sécurisé
     // =========================
     @Override
     public synchronized SQLiteDatabase getReadableDatabase() {

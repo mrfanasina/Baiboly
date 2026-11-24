@@ -22,7 +22,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Downloads"
+                android:text="@string/download_center_downloads"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_gravity="center_vertical" />
@@ -49,7 +49,7 @@
                 android:orientation="vertical">
 
                 <!-- ================================================= -->
-                <!-- 🎨 HEADER DÉGRADÉ -->
+                <!-- HEADER DÉGRADÉ -->
                 <!-- ================================================= -->
                 <androidx.cardview.widget.CardView
                     android:layout_width="match_parent"
@@ -80,7 +80,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Downloads"
+                                    android:text="@string/download_center_downloads"
                                     android:textColor="@color/white"
                                     android:textSize="22sp"
                                     android:textStyle="bold" />
@@ -89,8 +89,8 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
-                                    android:text="Perikopa, mofonaina sy Aina · vaovao isan-taona"
-                                    android:textColor="#DDFFFFFF"
+                                    android:text="@string/download_center_perikopa_mofonaina_sy_aina_vaovao_isan_taona"
+                                    android:textColor="@color/white_87"
                                     android:textSize="13sp" />
                             </LinearLayout>
 
@@ -123,7 +123,7 @@
                                     android:paddingEnd="12dp"
                                     android:paddingTop="6dp"
                                     android:paddingBottom="6dp"
-                                    android:text="0 voasintona"
+                                    android:text="@string/download_center_0_voasintona"
                                     android:textColor="@color/white"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -138,7 +138,7 @@
                                     android:paddingEnd="12dp"
                                     android:paddingTop="6dp"
                                     android:paddingBottom="6dp"
-                                    android:text="0 misy hisintona"
+                                    android:text="@string/download_center_0_misy_hisintona"
                                     android:textColor="@color/white"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -153,7 +153,7 @@
                                     android:paddingEnd="12dp"
                                     android:paddingTop="6dp"
                                     android:paddingBottom="6dp"
-                                    android:text="0 mandeha"
+                                    android:text="@string/download_center_0_mandeha"
                                     android:textColor="@color/white"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -163,7 +163,7 @@
                 </androidx.cardview.widget.CardView>
 
                 <!-- ================================================= -->
-                <!-- 💾 ANGONA EO AN-TOERANA -->
+                <!-- ANGONA EO AN-TOERANA -->
                 <!-- ================================================= -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
@@ -202,7 +202,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Angona eo an-toerana"
+                                android:text="@string/download_center_angona_eo_an_toerana"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -211,7 +211,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                android:text="Base + rakitra voasintona"
+                                android:text="@string/download_center_base_rakitra_voasintona"
                                 android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -227,7 +227,7 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- ================================================= -->
-                <!-- ⬆️ MISE À JOUR DE L'APP -->
+                <!-- MISE À JOUR DE L'APP -->
                 <!-- ================================================= -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardUpdate"
@@ -265,7 +265,7 @@
                                 android:layout_weight="1"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="10dp"
-                                android:text="Fanavaozana ny application"
+                                android:text="@string/download_center_fanavaozana_ny_application"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
@@ -279,11 +279,22 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
+                        <!-- Statut explicite : il s'agit d'une nouvelle version -->
+                        <TextView
+                            android:id="@+id/textUpdateStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/download_center_update_available"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/colorPrimary" />
+
                         <TextView
                             android:id="@+id/textCurrentVersion"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:textSize="12sp"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -306,6 +317,31 @@
                             android:textColor="?attr/colorPrimary"
                             android:visibility="gone" />
 
+                        <!-- Progression du téléchargement de l'APK -->
+                        <LinearLayout
+                            android:id="@+id/layoutUpdateProgress"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/barUpdateProgress"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:trackCornerRadius="4dp"
+                                app:indicatorColor="?attr/colorPrimary" />
+
+                            <TextView
+                                android:id="@+id/textUpdateProgress"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textSize="11sp"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -317,7 +353,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Havaozina"
+                                android:text="@string/download_center_havaozina"
                                 app:icon="@drawable/ic_arrow_up"
                                 app:iconGravity="textStart"
                                 app:iconPadding="8dp" />
@@ -329,7 +365,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginStart="8dp"
-                                android:text="Alaina"
+                                android:text="@string/common_alaina"
                                 app:icon="@drawable/ic_download"
                                 app:iconGravity="textStart"
                                 app:iconPadding="8dp" />
@@ -359,7 +395,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Mandeha / miandry"
+                        android:text="@string/download_center_mandeha_miandry"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -373,7 +409,7 @@
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
-                        android:text="Hamafa vita"
+                        android:text="@string/download_center_hamafa_vita"
                         android:textSize="11sp"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -384,7 +420,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="18dp"
                     android:layout_marginTop="6dp"
-                    android:text="Tsy misy téléchargement mandeha. Safidio ny rakitra eto ambany."
+                    android:text="@string/download_center_tsy_misy_telechargement_mandeha_safidio_ny"
                     android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -396,7 +432,7 @@
                     android:nestedScrollingEnabled="false" />
 
                 <!-- ================================================= -->
-                <!-- ✅ VOASINTONÀ (téléchargements terminés) -->
+                <!-- VOASINTONÀ (téléchargements terminés) -->
                 <!-- ================================================= -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -417,7 +453,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Voasintonà"
+                        android:text="@string/download_center_voasintona"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -436,7 +472,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="18dp"
                     android:layout_marginTop="6dp"
-                    android:text="Tsy mbola misy voasintona"
+                    android:text="@string/download_center_tsy_mbola_misy_voasintona"
                     android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
@@ -449,7 +485,7 @@
                     android:nestedScrollingEnabled="false" />
 
                 <!-- ================================================= -->
-                <!-- 🎵 FEO VOASINTONA (playback) -->
+                <!-- FEO VOASINTONA (playback) -->
                 <!-- ================================================= -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -470,7 +506,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Feo voasintona"
+                        android:text="@string/download_center_feo_voasintona"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -489,7 +525,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="18dp"
                     android:layout_marginTop="6dp"
-                    android:text="Tsy mbola misy feo nalaina"
+                    android:text="@string/download_center_tsy_mbola_misy_feo_nalaina"
                     android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
@@ -502,7 +538,7 @@
                     android:nestedScrollingEnabled="false" />
 
                 <!-- ================================================= -->
-                <!-- ⬇️ MISY HISINTONA -->
+                <!-- MISY HISINTONA -->
                 <!-- ================================================= -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -523,7 +559,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Misy hisintona"
+                        android:text="@string/download_center_misy_hisintona"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -542,7 +578,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="18dp"
                     android:layout_marginTop="4dp"
-                    android:text="Safidio ny rakitra tianao, dia manindria « Alaina manontolo »."
+                    android:text="@string/download_center_safidio_ny_rakitra_tianao_dia_manindria_alaina"
                     android:textSize="12sp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -575,7 +611,7 @@
                                 android:layout_width="0dp"
                                 android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:text="0 voasafidy"
+                                android:text="@string/download_center_0_voasafidy"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
                                 android:textColor="?attr/colorOnSurface" />
@@ -589,7 +625,7 @@
                                 android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="8dp"
-                                android:text="Safidio rehetra"
+                                android:text="@string/download_center_safidio_rehetra"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -600,7 +636,7 @@
                             android:layout_marginTop="4dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="Alaina manontolo"
+                            android:text="@string/download_center_alaina_manontolo"
                             android:textSize="13sp"
                             app:icon="@drawable/ic_download"
                             app:iconGravity="textStart"

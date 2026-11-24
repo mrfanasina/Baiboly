@@ -30,6 +30,7 @@ public class HomeViewModel extends ViewModel {
 
         currentReading = readingService.getTodayReading();
 
-        readingText.setValue(currentReading);
+        // Peut être appelé depuis un thread de fond (ouverture de la base).
+        readingText.postValue(currentReading);
     }
 }

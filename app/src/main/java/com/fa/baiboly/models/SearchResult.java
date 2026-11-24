@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Verset trouvé par la recherche dans la Bible. */
 public class SearchResult {
 
     public int verseId;

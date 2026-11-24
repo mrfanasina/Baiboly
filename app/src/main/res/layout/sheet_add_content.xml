@@ -17,7 +17,7 @@
         android:id="@+id/tvSheetTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Inona no ampidirina ?"
+        android:text="@string/add_content_inona_no_ampidirina"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="?attr/colorPrimary"

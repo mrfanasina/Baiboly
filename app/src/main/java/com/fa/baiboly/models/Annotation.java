@@ -1,5 +1,9 @@
 package com.fa.baiboly.models;
 
+/**
+ * Annotation de dictionnaire repérée dans un verset : le mot, sa définition
+ * et la plage de caractères à surligner dans le texte.
+ */
 public class Annotation {
 
     private String word;

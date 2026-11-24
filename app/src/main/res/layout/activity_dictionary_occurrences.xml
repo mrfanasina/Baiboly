@@ -26,7 +26,7 @@
                 android:layout_marginEnd="16dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Andininy misy azy"
+                android:text="@string/dictionary_occurrences_andininy_misy_azy"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -57,7 +57,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="Tsy misy andininy hita"
+        android:text="@string/dictionary_occurrences_tsy_misy_andininy_hita"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="15sp"
         android:visibility="gone" />

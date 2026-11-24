@@ -12,7 +12,7 @@
         android:id="@+id/widget_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="MOFONAINA ANIO"
+        android:text="@string/online_widget_mofonaina_anio"
         android:textStyle="bold"
         android:textSize="15sp"
         android:textColor="@android:color/white"/>
@@ -21,7 +21,7 @@
         android:id="@+id/widget_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#CCFFFFFF"
+        android:textColor="@color/white_80"
         android:textSize="12sp"
         android:layout_marginTop="2dp"/>
 

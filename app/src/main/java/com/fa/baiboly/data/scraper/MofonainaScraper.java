@@ -34,7 +34,7 @@
                 data.setDate(dateEl.text().trim());
             }
             // =========================
-            // 🔥 TITLE
+            // TITLE
             // =========================
             Element titleEl = content.selectFirst("h2");
             if (titleEl != null) {
@@ -42,7 +42,7 @@
             }
 
             // =========================
-            // 🔥 LITURGY
+            // LITURGY
             // =========================
             Element liturgyEl = content.selectFirst("p em");
 
@@ -60,7 +60,7 @@
                 }
 
                 // =========================
-                // 📖 READING 1
+                // READING 1
                 // =========================
                 try {
                     if (parts.length > 0) {
@@ -82,7 +82,7 @@
 
 
                 // =========================
-                // 🎵 SONGS : toute partie après la lecture qui contient un
+                // SONGS : toute partie après la lecture qui contient un
                 // numéro de chant est une chanson. Le nombre de parties varie
                 // selon les jours : aujourd'hui
                 // "Sal.../ FFPM 790.../ Vavaka/ Mofonaina/ FF 3" (5 parties),
@@ -112,7 +112,7 @@
                 }
             }
             // =========================
-            // 🔥 BIBLE TEXT
+            // BIBLE TEXT
             // =========================
             Element bibleBlock = content.selectFirst("div.soratra-masina");
 
@@ -131,7 +131,7 @@
                 data.setBibleText(bibleBlock.html());
             }
             // =========================
-            // 🔥 REFLECTION + QUESTION
+            // REFLECTION + QUESTION
             // =========================
             Element reflectionBlock = content.selectFirst("div.mb-3");
 
@@ -208,7 +208,7 @@
         }
 
         // =========================
-        // 🔧 SAFE PARSERS
+        // SAFE PARSERS
         // =========================
 
             private Reading safeReading(String text) {

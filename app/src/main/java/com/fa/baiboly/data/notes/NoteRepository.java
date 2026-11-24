@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 💾 CRUD des notes de lecture (épinglées d'abord, puis antichronologiques).
+ * CRUD des notes de lecture (épinglées d'abord, puis antichronologiques).
  */
 public class NoteRepository {
 
@@ -93,7 +93,9 @@ public class NoteRepository {
         n.createdAt = now;
         n.updatedAt = now;
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        return db.insert(NoteDbHelper.TABLE_NOTES, null, toValues(n, now));
+        long id = db.insert(NoteDbHelper.TABLE_NOTES, null, toValues(n, now));
+        if (id > 0) n.id = id; // la note devient modifiable sans doublon
+        return id;
     }
 
     public void update(Note n) {

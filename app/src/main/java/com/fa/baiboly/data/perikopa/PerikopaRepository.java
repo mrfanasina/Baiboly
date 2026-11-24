@@ -20,7 +20,7 @@ public class PerikopaRepository {
         this.dbHelper = new DatabaseHelper(context);
     }
 
-    // 🎨 Toutes les saisons liturgiques (périodes) stockées en base
+    // Toutes les saisons liturgiques (périodes) stockées en base
     public List<LiturgicalSeason> getAllSeasons() {
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -48,7 +48,7 @@ public class PerikopaRepository {
         return seasons;
     }
 
-    // 🎨 Période liturgique d'une date donnée (yyyy-MM-dd)
+    // Période liturgique d'une date donnée (yyyy-MM-dd)
     public LiturgicalSeason getSeasonForDate(String date) {
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -76,7 +76,7 @@ public class PerikopaRepository {
         return season;
     }
 
-    // 📅 Tous les versets d’un jour
+    // Tous les versets d’un jour
     public Cursor getPerikopaForDate(String date) {
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();

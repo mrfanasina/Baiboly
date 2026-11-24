@@ -10,7 +10,7 @@ import com.fa.baiboly.models.Note;
 import java.util.List;
 
 /**
- * 📝 Service des notes de lecture : création (attachée à un verset, un
+ * Service des notes de lecture : création (attachée à un verset, un
  * chant, un programme, ou libre), sérialisation du texte enrichi,
  * recherche et compte par source.
  */
@@ -44,7 +44,7 @@ public class NoteService {
         n.refLabel = refLabel == null ? "" : refLabel;
         n.refKey = refKey == null ? "" : refKey;
         if (quote != null && !quote.trim().isEmpty()) {
-            // 🔖 La lecture est proposée en bloc "citation", avec une ligne
+            // La lecture est proposée en bloc "citation", avec une ligne
             // vide de séparation pour que l'utilisateur écrive juste après.
             n.bodyJson = RichTextCodec.encodeQuotedStart(quote.trim());
         }

@@ -4,9 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.text.LineBreaker;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Menu;
@@ -27,6 +25,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.SettingsFragment;
@@ -35,6 +34,7 @@ import com.fa.baiboly.databinding.ActivityAinaOfDayBinding;
 import com.fa.baiboly.models.MofonainaDay;
 import com.fa.baiboly.ui.common.EdgeBars;
 import com.fa.baiboly.ui.common.ReadingLinks;
+import com.fa.baiboly.ui.common.ReadingTypography;
 import com.fa.baiboly.ui.common.ScrollTitleAnimator;
 
 /**
@@ -67,7 +67,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
 
         binding = ActivityAinaOfDayBinding.inflate(getLayoutInflater());
@@ -108,18 +108,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
      * haut en verre translucide (même teinte, pas de bandeau séparé).
      */
     private void setupEdgeToEdge() {
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        boolean light = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -129,16 +118,6 @@ public class AinaOfDayActivity extends AppCompatActivity {
         });
         ViewCompat.requestApplyInsets(binding.getRoot());
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt(KEY_THEME, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
     // =========================================================
     // MENU
     // =========================================================
@@ -174,7 +153,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
             return true;
         }
         if (item.getItemId() == R.id.about) {
-            com.fa.baiboly.ui.MenuHelper.showAbout(this);
+            com.fa.baiboly.ui.MenuHelper.openAbout(this);
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -211,28 +190,10 @@ public class AinaOfDayActivity extends AppCompatActivity {
         }
     }
 
-    // =========================================================
-    // DYNAMIC TEXT SIZING — same engine as MofonainaActivity
-    // =========================================================
-
-    private void configureJustificationEngine(TextView tv, boolean justified) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            tv.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY);
-            tv.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            tv.setJustificationMode(
-                    justified
-                            ? LineBreaker.JUSTIFICATION_MODE_INTER_WORD
-                            : LineBreaker.JUSTIFICATION_MODE_NONE
-            );
-        }
-    }
-
     private void refreshJustification(TextView tv, boolean justified) {
         if (tv.getId() == R.id.toolbarTitle) return;
 
-        configureJustificationEngine(tv, justified);
+        ReadingTypography.applyJustification(tv, justified);
 
         if (tv.getLayoutParams() instanceof LinearLayout.LayoutParams) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) tv.getLayoutParams();
@@ -306,7 +267,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
                     updateUI(finalDay);
                 } else {
                     Toast.makeText(this,
-                            "Tsy misy mofonaina androany",
+                            R.string.aina_of_day_tsy_misy_mofonaina_androany,
                             Toast.LENGTH_SHORT).show();
                     finish();
                 }
@@ -340,7 +301,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
         // ---- THEME TITLE ----
         if (day.getThemeSlogan() != null && !day.getThemeSlogan().isEmpty()) {
             TextView themeView = new TextView(this);
-            configureJustificationEngine(themeView, isJustified);
+            ReadingTypography.applyJustification(themeView, isJustified);
             ReadingLinks.applyBible(themeView, day.getThemeSlogan(), this::openVerse);
             themeTitleView = themeView;
             themeView.setTypeface(Typeface.DEFAULT_BOLD);
@@ -353,7 +314,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
         // ---- BIBLE REFERENCE ----
         if (day.getBibleReference() != null && !day.getBibleReference().isEmpty()) {
             TextView refText = new TextView(this);
-            configureJustificationEngine(refText, isJustified);
+            ReadingTypography.applyJustification(refText, isJustified);
             refText.setText(day.getBibleReference());
             refText.setTypeface(Typeface.DEFAULT_BOLD);
             refText.setTextSize(18);
@@ -394,7 +355,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
             addSectionLabel("Vavaka", R.color.orange, isJustified);
 
             TextView prayerView = new TextView(this);
-            configureJustificationEngine(prayerView, isJustified);
+            ReadingTypography.applyJustification(prayerView, isJustified);
             ReadingLinks.applyBible(prayerView, day.getPrayer(), this::openVerse);
             prayerView.setTextSize(18);
             prayerView.setTextColor(ContextCompat.getColor(this, R.color.textPrimary));
@@ -425,7 +386,8 @@ public class AinaOfDayActivity extends AppCompatActivity {
         );
         sepLp.setMargins(0, 64, 0, 24);
         separator.setLayoutParams(sepLp);
-        separator.setBackgroundColor(blendColor(Color.parseColor("#2E7D32"), 0.15f));
+        separator.setBackgroundColor(
+                UiUtils.blend(this, ContextCompat.getColor(this, R.color.aina_green), 0.15f));
         binding.contentContainer.addView(separator);
 
         // Author row: icon + name
@@ -465,7 +427,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
 
     private void addSectionLabel(String text, int colorRes, boolean isJustified) {
         TextView label = new TextView(this);
-        configureJustificationEngine(label, isJustified);
+        ReadingTypography.applyJustification(label, isJustified);
         label.setText(text);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setTextSize(14);
@@ -477,7 +439,7 @@ public class AinaOfDayActivity extends AppCompatActivity {
 
     private void addBodyText(String text, boolean isJustified) {
         TextView body = new TextView(this);
-        configureJustificationEngine(body, isJustified);
+        ReadingTypography.applyJustification(body, isJustified);
         ReadingLinks.applyBible(body, text, this::openVerse);
         body.setTextSize(18);
         body.setTextColor(ContextCompat.getColor(this, R.color.textPrimary));
@@ -561,23 +523,4 @@ public class AinaOfDayActivity extends AppCompatActivity {
         return ref.trim();
     }
 
-    private int blendColor(int color, float ratio) {
-        android.util.TypedValue tv = new android.util.TypedValue();
-        getTheme().resolveAttribute(com.google.android.material.R.attr.colorSurface, tv, true);
-        int surface = tv.data;
-
-        int sr = (surface >> 16) & 0xFF;
-        int sg = (surface >> 8) & 0xFF;
-        int sb = surface & 0xFF;
-
-        int cr = (color >> 16) & 0xFF;
-        int cg = (color >> 8) & 0xFF;
-        int cb = color & 0xFF;
-
-        int r = (int) (sr + (cr - sr) * ratio);
-        int g = (int) (sg + (cg - sg) * ratio);
-        int b = (int) (sb + (cb - sb) * ratio);
-
-        return Color.rgb(r, g, b);
-    }
 }

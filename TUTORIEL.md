@@ -1,4 +1,4 @@
-# 📖 Baiboly — Tutoriel d'utilisation
+# Baiboly — Tutoriel d'utilisation
 
 > Guide pratique de l'application Android **Baiboly** : lecture de la Bible en malgache, cantiques, credos, lectures quotidiennes, notes, programmes de culte, explication par IA, transfert et widgets.
 
@@ -405,16 +405,16 @@ La synchronisation hors ligne s'effectue en arrière-plan environ toutes les 6 h
 
 | Contenu | Hors ligne |
 |---|---|
-| Bible, cantiques, credos, dictionnaire | ✅ Oui (base locale) |
-| Solfa | ✅ Oui (fichiers intégrés) |
-| Notes, programmes, liturgies, historique | ✅ Oui |
-| Playbacks ajoutés depuis le téléphone | ✅ Oui |
-| Mofonaina / Perikopa déjà consultés | ✅ Oui (cache) |
-| Mofonaina / Perikopa récents non consultés | ⚠️ Nécessite Internet |
-| Recherche globale | ✅ Oui |
-| Assistant IA | ❌ Internet + clé Gemini |
-| Transfert | ✅ Wi-Fi local, sans Internet |
-| Mises à jour et contenus serveur | ❌ Internet |
+| Bible, cantiques, credos, dictionnaire | Oui (base locale) |
+| Solfa | Oui (fichiers intégrés) |
+| Notes, programmes, liturgies, historique | Oui |
+| Playbacks ajoutés depuis le téléphone | Oui |
+| Mofonaina / Perikopa déjà consultés | Oui (cache) |
+| Mofonaina / Perikopa récents non consultés | Nécessite Internet |
+| Recherche globale | Oui |
+| Assistant IA | Internet + clé Gemini |
+| Transfert | Wi-Fi local, sans Internet |
+| Mises à jour et contenus serveur | Internet |
 
 ---
 

@@ -12,6 +12,10 @@ import com.fa.baiboly.R;
 import com.fa.baiboly.data.reading.ReadingService;
 import com.fa.baiboly.ui.verses.VersesActivity;
 
+/**
+ * Widget "mofonaina" hors ligne : affiche la lecture du jour lue dans la
+ * base locale et ouvre le verset au toucher.
+ */
 public class MofonainaOfflineWidget
         extends AppWidgetProvider {
 

@@ -8,8 +8,8 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatEditText;
 
 /**
- * ✏️ Champ de texte enrichi des notes : en plus du texte, un TAP sur la
- * case ☐/☑ d'une ligne "cb" la coche/décoche (comme dans les apps de
+ * Champ de texte enrichi des notes : en plus du texte, un TAP sur la
+ * case / d'une ligne "cb" la coche/décoche (comme dans les apps de
  * notes modernes). Tout le reste se comporte comme un EditText normal.
  */
 public class RichEditText extends AppCompatEditText {
@@ -46,7 +46,7 @@ public class RichEditText extends AppCompatEditText {
         return super.onTouchEvent(event);
     }
 
-    /** L'utilisateur a-t-il tapé la case ☐/☑ d'une ligne cb ? */
+    /** L'utilisateur a-t-il tapé la case / d'une ligne cb ? */
     private boolean tryToggleCheckbox(MotionEvent event) {
         if (getText() == null || getLayout() == null) return false;
 
@@ -61,7 +61,7 @@ public class RichEditText extends AppCompatEditText {
         // Ligne de bloc "cb" ?
         if (!isCheckboxLine(lineStart, lineEnd)) return false;
 
-        // Case touchée ? (1er caractère de la ligne : ☐/☑)
+        // Case touchée ? (1er caractère de la ligne : /)
         boolean hasCheckedPrefix = text.startsWith(
                 RichTextCodec.CB_CHECKED, lineStart);
         boolean hasUncheckedPrefix = text.startsWith(
@@ -95,7 +95,7 @@ public class RichEditText extends AppCompatEditText {
         return false;
     }
 
-    /** Coche/décoche la ligne : échange le 1er caractère ☐ ⇄ ☑. */
+    /** Coche/décoche la ligne : échange le 1er caractère ⇄ . */
     public void setChecked(int lineStart, int lineEnd, boolean checked) {
         if (getText() == null) return;
         String text = getText().toString();

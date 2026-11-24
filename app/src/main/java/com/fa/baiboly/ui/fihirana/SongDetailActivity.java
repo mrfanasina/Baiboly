@@ -246,7 +246,7 @@ public class SongDetailActivity extends AppCompatActivity
             return true;
         }
 
-        // 📝 Note attachée au chant courant (FFPM 49…)
+        // Note attachée au chant courant (FFPM 49…)
         if (item.getItemId() == R.id.action_note) {
             String songId = getIntent() != null
                     ? getIntent().getStringExtra("songId") : null;
@@ -274,7 +274,7 @@ public class SongDetailActivity extends AppCompatActivity
 
         // Mombamomba
         if (item.getItemId() == R.id.about) {
-            com.fa.baiboly.ui.MenuHelper.showAbout(this);
+            com.fa.baiboly.ui.MenuHelper.openAbout(this);
             return true;
         }
 
@@ -327,18 +327,7 @@ public class SongDetailActivity extends AppCompatActivity
      * l'écran jusqu'aux boutons).
      */
     private void setupEdgeToEdge() {
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        boolean light = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
-        WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -364,7 +353,7 @@ public class SongDetailActivity extends AppCompatActivity
         }
 
         // Titre initial de la toolbar dédiée
-        binding.toolbarTitle.setText("Fihirana");
+        binding.toolbarTitle.setText(R.string.song_detail_fihirana);
 
         binding.toolbar.setNavigationOnClickListener(v -> {
             if (isSettingsOpen()) {
@@ -650,7 +639,7 @@ public class SongDetailActivity extends AppCompatActivity
         titleShowing = false;
         // Swap sec volontaire : il coïncide avec le crossfade horizontal
         // entre les pages, la permutation de titre n'est pas perçue.
-        binding.toolbarTitle.setText("Fihirana");
+        binding.toolbarTitle.setText(R.string.song_detail_fihirana);
     }
 
     /** Format "SOKAJY NUMERO" affiché dans la toolbar (ex. FFPM 24). */
@@ -992,7 +981,7 @@ public class SongDetailActivity extends AppCompatActivity
     private void onPlaybackClicked() {
         String songId = currentSongId();
         if (songId == null) {
-            Toast.makeText(this, "Hira tsy hita", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.song_detail_hira_tsy_hita, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -1006,7 +995,7 @@ public class SongDetailActivity extends AppCompatActivity
             }
         }
         if (number < 0) {
-            Toast.makeText(this, "Tsy azo atao ny playback ho an'io hira io",
+            Toast.makeText(this, R.string.song_detail_tsy_azo_atao_ny_playback_ho_an_io_hira_io,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1070,7 +1059,7 @@ public class SongDetailActivity extends AppCompatActivity
         new MaterialAlertDialogBuilder(this)
                 .setTitle(PlaybackManager.displayTitle(category, number))
                 .setItems(labels, (d, w) -> startPlayback(versions.get(w), songId))
-                .setNegativeButton("Hanafoana", null)
+                .setNegativeButton(R.string.common_hanafoana, null)
                 .show();
     }
 
@@ -1234,7 +1223,8 @@ public class SongDetailActivity extends AppCompatActivity
         if (!userSeeking) {
             binding.playbackSeek.setProgress(currentMs);
         }
-        binding.playbackTime.setText(formatMs(currentMs) + " / " + formatMs(durationMs));
+        binding.playbackTime.setText(getString(R.string.song_detail_progress,
+                formatMs(currentMs), formatMs(durationMs)));
     }
 
     /** Format "1:23". */

@@ -23,7 +23,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="Vakiana"
+            android:text="@string/chapter_vakiana"
             android:textSize="12sp"
             android:textStyle="bold"
             android:textAlignment="center"
@@ -38,7 +38,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="Ampidiro ao programme"
+            android:text="@string/chapter_ampidiro_ao_programme"
             android:textSize="12sp"
             android:textAlignment="center"
             android:gravity="center"
@@ -60,9 +60,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Fandaharana :"
+            android:text="@string/chapter_fandaharana"
             android:textSize="13sp"
-            android:textColor="#6B7280"
+            android:textColor="@color/text_hint_gray"
             android:layout_marginEnd="8dp" />
 
         <Spinner
@@ -103,7 +103,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:layout_marginBottom="12dp"
-        android:text="Toko faha :"
+        android:text="@string/chapter_toko_faha"
         android:textAppearance="?attr/textAppearanceTitleMedium"
         android:textColor="?attr/colorPrimary"
         android:textStyle="bold" />
@@ -134,7 +134,7 @@
             android:layout_width="0dp"
             android:layout_height="60dp"
             android:layout_weight="1"
-            android:text="Vakiana"
+            android:text="@string/chapter_vakiana"
             android:textSize="16sp"
             android:textStyle="bold"
             android:visibility="gone"

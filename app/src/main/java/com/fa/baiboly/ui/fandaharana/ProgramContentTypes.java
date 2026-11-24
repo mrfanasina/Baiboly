@@ -1,5 +1,9 @@
 package com.fa.baiboly.ui.fandaharana;
 
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.StringRes;
+
 import com.fa.baiboly.R;
 
 import java.util.ArrayList;
@@ -8,28 +12,30 @@ import java.util.List;
 /**
  * Catalogue central des types de contenus que peut contenir un programme.
  * Chaque type porte son libellé, son icône et sa couleur (cercle coloré
- * du même style que les items existants).
+ * du même style que les items existants). Les libellés et les couleurs
+ * sont des ressources ({@code strings.xml} / {@code colors.xml}).
  */
 public final class ProgramContentTypes {
 
     public static class TypeDef {
         public final String id;
-        public final String label;
-        public final int iconRes;
-        public final String colorHex;
+        @StringRes public final int labelRes;
+        @DrawableRes public final int iconRes;
+        @ColorRes public final int colorRes;
 
-        public TypeDef(String id, String label, int iconRes, String colorHex) {
+        public TypeDef(String id, @StringRes int labelRes,
+                       @DrawableRes int iconRes, @ColorRes int colorRes) {
             this.id = id;
-            this.label = label;
+            this.labelRes = labelRes;
             this.iconRes = iconRes;
-            this.colorHex = colorHex;
+            this.colorRes = colorRes;
         }
     }
 
     // Couleurs de l'app (mêmes teintes que les items existants)
-    public static final String COLOR_VERSE = "#2E7D32";
-    public static final String COLOR_SONG = "#C40E5A";
-    public static final String COLOR_FANEKENA = "#7B1FA2";
+    @ColorRes public static final int COLOR_VERSE = R.color.type_verse;
+    @ColorRes public static final int COLOR_SONG = R.color.type_song;
+    @ColorRes public static final int COLOR_FANEKENA = R.color.type_fanekena;
 
     /** Tous les types (catalogue complet, pour afficher les anciens items). */
     public static final List<TypeDef> TYPES = new ArrayList<>();
@@ -42,24 +48,39 @@ public final class ProgramContentTypes {
     public static final List<TypeDef> SELECTABLE = new ArrayList<>();
 
     static {
-        SELECTABLE.add(new TypeDef("verse", "Vakiteny", R.drawable.ic_bible, COLOR_VERSE));
-        SELECTABLE.add(new TypeDef("song", "Hira", R.drawable.ic_music_note, COLOR_SONG));
-        SELECTABLE.add(new TypeDef("fanekena", "Fanekena", R.drawable.ic_dashboard_black_24dp, COLOR_FANEKENA));
+        SELECTABLE.add(new TypeDef("verse", R.string.type_label_verse,
+                R.drawable.ic_bible, COLOR_VERSE));
+        SELECTABLE.add(new TypeDef("song", R.string.type_label_song,
+                R.drawable.ic_music_note, COLOR_SONG));
+        SELECTABLE.add(new TypeDef("fanekena", R.string.type_label_fanekena,
+                R.drawable.ic_dashboard_black_24dp, COLOR_FANEKENA));
 
         // Catalogue complet conservé pour l'affichage des anciens items
         TYPES.addAll(SELECTABLE);
-        TYPES.add(new TypeDef("prayer", "Vavaka", R.drawable.ic_prayer, "#0F766E"));
-        TYPES.add(new TypeDef("text", "Lahatsoratra", R.drawable.ic_note, "#374151"));
-        TYPES.add(new TypeDef("preaching", "Toriteny", R.drawable.ic_mic, "#B45309"));
-        TYPES.add(new TypeDef("study", "Fianarana", R.drawable.ic_study, "#1D4ED8"));
-        TYPES.add(new TypeDef("announcement", "Fanambarana", R.drawable.ic_apps, "#6D28D9"));
-        TYPES.add(new TypeDef("event", "Zava-nisy", R.drawable.ic_event, "#BE123C"));
-        TYPES.add(new TypeDef("image", "Sary", R.drawable.ic_image, "#0891B2"));
-        TYPES.add(new TypeDef("audio", "Feo", R.drawable.ic_audio, "#7C3AED"));
-        TYPES.add(new TypeDef("video", "Sarimihetsika", R.drawable.ic_video, "#DC2626"));
-        TYPES.add(new TypeDef("document", "Antontan-taratasy", R.drawable.ic_document, "#4D7C0F"));
-        TYPES.add(new TypeDef("link", "Rohy", R.drawable.ic_link, "#2563EB"));
-        TYPES.add(new TypeDef("other", "Hafa", R.drawable.ic_apps, "#6B7280"));
+        TYPES.add(new TypeDef("prayer", R.string.type_label_prayer,
+                R.drawable.ic_prayer, R.color.type_prayer));
+        TYPES.add(new TypeDef("text", R.string.type_label_text,
+                R.drawable.ic_note, R.color.type_text));
+        TYPES.add(new TypeDef("preaching", R.string.type_label_preaching,
+                R.drawable.ic_mic, R.color.type_preaching));
+        TYPES.add(new TypeDef("study", R.string.type_label_study,
+                R.drawable.ic_study, R.color.type_study));
+        TYPES.add(new TypeDef("announcement", R.string.type_label_announcement,
+                R.drawable.ic_apps, R.color.type_announcement));
+        TYPES.add(new TypeDef("event", R.string.type_label_event,
+                R.drawable.ic_event, R.color.type_event));
+        TYPES.add(new TypeDef("image", R.string.type_label_image,
+                R.drawable.ic_image, R.color.type_image));
+        TYPES.add(new TypeDef("audio", R.string.type_label_audio,
+                R.drawable.ic_audio, R.color.type_audio));
+        TYPES.add(new TypeDef("video", R.string.type_label_video,
+                R.drawable.ic_video, R.color.type_video));
+        TYPES.add(new TypeDef("document", R.string.type_label_document,
+                R.drawable.ic_document, R.color.type_document));
+        TYPES.add(new TypeDef("link", R.string.type_label_link,
+                R.drawable.ic_link, R.color.type_link));
+        TYPES.add(new TypeDef("other", R.string.type_label_other,
+                R.drawable.ic_apps, R.color.type_other));
     }
 
     /** Vrai si l'app a un lecteur pour ce type (lisible en session). */
@@ -78,21 +99,24 @@ public final class ProgramContentTypes {
         return null;
     }
 
-    /** Couleur hexadécimale d'un type (fallback vert Vakiteny). */
-    public static String colorOf(String typeId) {
+    /** Couleur d'un type (fallback vert Vakiteny). */
+    @ColorRes
+    public static int colorResOf(String typeId) {
         TypeDef t = byId(typeId);
-        return t != null ? t.colorHex : COLOR_VERSE;
+        return t != null ? t.colorRes : COLOR_VERSE;
     }
 
     /** Icône d'un type (fallback icône Bible). */
+    @DrawableRes
     public static int iconOf(String typeId) {
         TypeDef t = byId(typeId);
         return t != null ? t.iconRes : R.drawable.ic_bible;
     }
 
     /** Libellé d'un type (fallback "Vakiteny"). */
-    public static String labelOf(String typeId) {
+    @StringRes
+    public static int labelResOf(String typeId) {
         TypeDef t = byId(typeId);
-        return t != null ? t.label : "Vakiteny";
+        return t != null ? t.labelRes : R.string.type_label_verse;
     }
 }

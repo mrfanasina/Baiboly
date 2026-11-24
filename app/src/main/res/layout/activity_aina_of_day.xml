@@ -62,7 +62,7 @@
                 android:layout_marginEnd="96dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="AINA sy FAHASALAMANA"
+                android:text="@string/aina_of_day_aina_sy_fahasalamana"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"
                 android:textStyle="bold" />

@@ -1,9 +1,13 @@
 package com.fa.baiboly.ui.verses;
 
+import android.content.Context;
 import android.graphics.text.LineBreaker;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Layout;
+import android.text.SpannableStringBuilder;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -29,6 +33,8 @@ import com.fa.baiboly.models.Verse;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Une page du ViewPager2 de VersesActivity : affiche une lecture avec
@@ -76,6 +82,13 @@ public class VersePageFragment extends Fragment implements VerseTextRenderer.Cal
      *  permet de re-rendre le texte uniquement quand ce réglage change. */
     private boolean lastVersePerLine = false;
 
+    /** Calcul des liens hors du thread principal (créé avec la vue). */
+    private ExecutorService renderExecutor;
+    private final Handler renderHandler = new Handler(Looper.getMainLooper());
+
+    /** Incrémenté à chaque rendu : un résultat ancien n'est jamais posé. */
+    private int renderGeneration;
+
     public static VersePageFragment newInstance(String reading) {
         VersePageFragment fragment = new VersePageFragment();
         Bundle args = new Bundle();
@@ -101,6 +114,7 @@ public class VersePageFragment extends Fragment implements VerseTextRenderer.Cal
         super.onViewCreated(view, savedInstanceState);
 
         textContent = view.findViewById(R.id.textContent);
+        renderExecutor = Executors.newSingleThreadExecutor();
 
         // Le texte commence sous la barre translucide puis défile dessous.
         android.view.ViewGroup pageScroll = view.findViewById(R.id.pageScroll);
@@ -193,13 +207,36 @@ public class VersePageFragment extends Fragment implements VerseTextRenderer.Cal
 
         loadedVerses = verseList;
 
-        textContent.setText(
-                renderer.buildReadingText(requireContext(), verseList, reading, markService));
+        // Affichage immédiat du texte simple (cartes, titres, numéros,
+        // surlignages, annotations) sans les liens : les soulignements du
+        // dictionnaire et des références demandent une lecture DB par verset
+        // et sont calculés ensuite, hors du thread principal.
+        Context context = requireContext().getApplicationContext();
+        final VerseTextRenderer.RenderedText rendered =
+                renderer.buildReadingBase(context, verseList, reading, markService);
+
+        textContent.setText(rendered.getBase());
 
         // Le handleTouch est un OnTouchListener posé sur le TextView :
         // il gère annotations, références et tap sur verset. Le ScrollView
         // reste maître du scroll et du swipe horizontal du ViewPager2.
         textContent.setOnTouchListener(this::handleTouch);
+
+        final int generation = ++renderGeneration;
+        final ExecutorService executor = renderExecutor;
+        if (executor == null) return;
+
+        executor.execute(() -> {
+            final SpannableStringBuilder full = rendered.withLinks();
+
+            renderHandler.post(() -> {
+                if (!isAdded() || getView() == null || textContent == null
+                        || generation != renderGeneration) {
+                    return;
+                }
+                textContent.setText(full);
+            });
+        });
     }
 
     /**
@@ -404,6 +441,18 @@ public class VersePageFragment extends Fragment implements VerseTextRenderer.Cal
             lastVersePerLine = versePerLine;
             refreshRendering();
         }
+    }
+
+    @Override
+    public void onDestroyView() {
+        // Invalide les rendus en cours et libère le thread de calcul des liens.
+        renderGeneration++;
+        if (renderExecutor != null) {
+            renderExecutor.shutdownNow();
+            renderExecutor = null;
+        }
+        textContent = null;
+        super.onDestroyView();
     }
 
 }

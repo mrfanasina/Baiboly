@@ -48,7 +48,7 @@
                     android:gravity="center"
                     android:textSize="17sp"
                     android:textStyle="bold"
-                    android:textColor="#FFFFFF" />
+                    android:textColor="@color/white" />
             </FrameLayout>
 
             <LinearLayout
@@ -82,10 +82,10 @@
                         android:id="@+id/textTodayBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ANDROANY"
+                        android:text="@string/mofonaina_yearly_androany"
                         android:textSize="9sp"
                         android:textStyle="bold"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/white"
                         android:background="@drawable/bg_badge_verset"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
@@ -117,7 +117,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/text_hint_gray"
                         android:visibility="gone" />
                 </LinearLayout>
 

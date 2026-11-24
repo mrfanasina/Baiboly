@@ -28,7 +28,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Safidy Fanekena"
+            android:text="@string/code_picker_safidy_fanekena"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface" />
@@ -37,7 +37,7 @@
             android:id="@+id/btnCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Akatona"
+            android:text="@string/common_akatona"
             android:textSize="14sp"
             android:textColor="@color/secondary_text"
             android:padding="8dp"

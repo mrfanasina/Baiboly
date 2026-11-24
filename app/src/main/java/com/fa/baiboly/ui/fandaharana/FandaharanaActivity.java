@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -40,18 +39,16 @@ public class FandaharanaActivity extends AppCompatActivity {
     private List<Program> programs = new ArrayList<>();
     private ProgramAdapter adapter;
 
+    /** Couleurs d'avatar, dans l'ordre de {@code colors.xml}. */
     private static final int[] COLORS = {
-            Color.parseColor("#7B1FA2"), // purple
-            Color.parseColor("#1565C0"), // blue
-            Color.parseColor("#2E7D32"), // green
-            Color.parseColor("#D32F2F"), // red
-            Color.parseColor("#EF6C00"), // orange
-            Color.parseColor("#C40E5A"), // pink
+            R.color.program_color_purple, R.color.program_color_blue,
+            R.color.program_color_green, R.color.program_color_red,
+            R.color.program_color_orange, R.color.program_color_pink,
     };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         binding = ActivityFandaharanaBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -104,7 +101,7 @@ public class FandaharanaActivity extends AppCompatActivity {
         view.findViewById(R.id.btnConfirm).setOnClickListener(v -> {
             String name = input.getText().toString().trim();
             if (name.isEmpty()) {
-                Toast.makeText(this, "Anaran'ny fanadaharana", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.fandaharana_anaran_ny_fanadaharana, Toast.LENGTH_SHORT).show();
                 return;
             }
             service.createProgram(name);
@@ -129,7 +126,7 @@ public class FandaharanaActivity extends AppCompatActivity {
         EditText input = view.findViewById(R.id.inputName);
         input.setText(program.getName());
         TextView title = view.findViewById(R.id.dialogTitle);
-        title.setText("Manova anarana");
+        title.setText(R.string.fandaharana_manova_anarana);
 
         view.findViewById(R.id.btnConfirm).setOnClickListener(v -> {
             String name = input.getText().toString().trim();
@@ -149,18 +146,8 @@ public class FandaharanaActivity extends AppCompatActivity {
     }
 
     private int getColorForIndex(int index) {
-        return COLORS[index % COLORS.length];
+        return ContextCompat.getColor(this, COLORS[index % COLORS.length]);
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
     // =========================================================
     // ADAPTER
     // =========================================================
@@ -182,7 +169,11 @@ public class FandaharanaActivity extends AppCompatActivity {
 
             holder.textName.setText(program.getName());
             int count = program.getItemCount();
-            holder.textCount.setText(count + (count == 1 ? " item" : " items"));
+            holder.textCount.setText(count == 1
+                    ? holder.itemView.getContext().getString(
+                            R.string.fandaharana_item_one, count)
+                    : holder.itemView.getContext().getString(
+                            R.string.fandaharana_item_many, count));
 
             // Color circle
             GradientDrawable circle = new GradientDrawable();
@@ -207,13 +198,13 @@ public class FandaharanaActivity extends AppCompatActivity {
             // Delete
             holder.btnDelete.setOnClickListener(v -> {
                 new AlertDialog.Builder(FandaharanaActivity.this)
-                        .setTitle("Fafao?")
-                        .setMessage("Hofafy io fandaharana io?")
-                        .setPositiveButton("Eny", (d, w) -> {
+                        .setTitle(R.string.common_fafao_2)
+                        .setMessage(R.string.fandaharana_hofafy_io_fandaharana_io)
+                        .setPositiveButton(R.string.common_eny, (d, w) -> {
                             service.deleteProgram(program.getId());
                             loadPrograms();
                         })
-                        .setNegativeButton("Tsia", null)
+                        .setNegativeButton(R.string.common_tsia, null)
                         .show();
             });
         }

@@ -27,8 +27,11 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.fa.baiboly.ui.common.UiUtils;
+import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.notes.NoteRepository;
 import com.fa.baiboly.data.notes.NoteService;
@@ -40,21 +43,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ✍️ ÉDITEUR DE NOTE enrichi, façon apps de notes modernes :
+ * ÉDITEUR DE NOTE enrichi, façon apps de notes modernes :
  * • styles de caractère : gras, italique, souligné, barré ;
  * • couleurs : texte + surlignage (palettes) ;
- * • blocs : titres H1/H2, citation ❝, listes ●/123, cases ☑ tapables ;
+ * • blocs : titres H1/H2, citation, listes à puces/numérotées, cases tapables ;
  * • couleur de carte, copie, partage, suppression ;
- * • sauvegarde : bouton ✓, retour arrière = auto-sauvegarde si contenu.
+ * • sauvegarde : bouton d'enregistrement, retour arrière = auto-sauvegarde
+ *   si le contenu n'est pas vide.
  */
 public class NoteEditorActivity extends AppCompatActivity {
 
     // Palettes (mêmes familles que les surlignages de versets)
     private static final int[] TEXT_COLORS = {
-            0xFF1A1A1A, 0xFFD32F2F, 0xFF1976D2, 0xFF388E3C, 0xFFF57C00
+            R.color.note_text_default, R.color.note_text_red, R.color.note_text_blue,
+            R.color.note_text_green, R.color.note_text_orange
     };
     private static final int[] HIGHLIGHT_COLORS = {
-            0xFFFFF176, 0xFFA5D6A7, 0xFF90CAF9, 0xFFF48FB1
+            R.color.note_highlight_yellow, R.color.note_highlight_green,
+            R.color.note_highlight_blue, R.color.note_highlight_pink
     };
 
     private com.fa.baiboly.databinding.ActivityNoteEditorBinding binding;
@@ -88,7 +94,7 @@ public class NoteEditorActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         binding = com.fa.baiboly.databinding.ActivityNoteEditorBinding
                 .inflate(getLayoutInflater());
@@ -115,7 +121,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         buildPalettes();
         loadBody();
 
-        // Un tap ☑ dans le texte = édition ; la persistance suit au retour
+        // Un tap dans le texte = édition ; la persistance suit au retour
         binding.richBody.setOnCheckboxToggled(this::saveQuiet);
     }
 
@@ -131,7 +137,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         binding.richBody.setSelection(binding.richBody.length());
     }
 
-    /** Sauvegarde silencieuse (micro-éditions comme le tap ☑). */
+    /** Sauvegarde silencieuse (micro-éditions, comme cocher une case). */
     private void saveQuiet() {
         if (loadedExisting) save(false);
     }
@@ -152,7 +158,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         noteService.save(note);
 
         if (closeAfter) {
-            Toast.makeText(this, "Voatahiry ny fanamarihana",
+            Toast.makeText(this, R.string.note_editor_voatahiry_ny_fanamarihana,
                     Toast.LENGTH_SHORT).show();
             setResult(RESULT_OK);
             finish();
@@ -185,7 +191,7 @@ public class NoteEditorActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 🧰 BARRE DE MISE EN FORME
+    // BARRE DE MISE EN FORME
     // =========================================================
     private void buildFormatterRow() {
         formatRow.removeAllViews();
@@ -213,7 +219,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         t.setTypeface(null, Typeface.BOLD);
         t.setTextColor(resolveOnSurface());
-        t.setPadding(dp(14), dp(6), dp(14), dp(6));
+        t.setPadding(UiUtils.dp(this, 14), UiUtils.dp(this, 6), UiUtils.dp(this, 14), UiUtils.dp(this, 6));
         t.setOnClickListener(l);
         formatRow.addView(t, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -227,19 +233,15 @@ public class NoteEditorActivity extends AppCompatActivity {
         return v.data;
     }
 
-    private int dp(int n) {
-        return (int) (n * getResources().getDisplayMetrics().density);
-    }
-
     private void addSeparator() {
         View v = new View(this);
-        v.setBackgroundColor(0x22000000);
+        v.setBackgroundColor(ContextCompat.getColor(this, R.color.overlay_black_13));
         formatRow.addView(v, new LinearLayout.LayoutParams(
                 1, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     // =========================================================
-    // 🎨 PALETTES (texte / surlignage)
+    // PALETTES (texte / surlignage)
     // =========================================================
     private void buildPalettes() {
         binding.btnTextColor.setOnClickListener(v -> showPalette(true));
@@ -255,11 +257,13 @@ public class NoteEditorActivity extends AppCompatActivity {
         paletteRow.removeAllViews();
         if (textMode) {
             for (int c : TEXT_COLORS) {
-                paletteRow.addView(colorDot(c, v -> applyForegroundColor(c)));
+                int color = ContextCompat.getColor(this, c);
+                paletteRow.addView(colorDot(color, v -> applyForegroundColor(color)));
             }
         } else {
             for (int c : HIGHLIGHT_COLORS) {
-                paletteRow.addView(colorDot(c, v -> {
+                int color = ContextCompat.getColor(this, c);
+                paletteRow.addView(colorDot(color, v -> {
                     Editable e = editable();
                     int s = selectionStart();
                     int end = selectionEnd();
@@ -270,15 +274,16 @@ public class NoteEditorActivity extends AppCompatActivity {
                                 e.removeSpan(span);
                             }
                         }
-                        e.setSpan(new BackgroundColorSpan(argbWithAlpha(c)),
+                        e.setSpan(new BackgroundColorSpan(argbWithAlpha(color)),
                                 s, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
                     closePalette();
                 }));
             }
         }
-        // ✕ : texte par défaut / retirer le surlignage
-        paletteRow.addView(colorDot(0xFFBDBDBD, v -> {
+        // Pastille neutre : texte par défaut / retirer le surlignage
+        paletteRow.addView(colorDot(
+                ContextCompat.getColor(this, R.color.note_color_none), v -> {
             Editable e = editable();
             int s = selectionStart();
             int end = selectionEnd();
@@ -329,42 +334,46 @@ public class NoteEditorActivity extends AppCompatActivity {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(argb);
-        bg.setStroke(2, 0x33000000);
+        bg.setStroke(2, ContextCompat.getColor(this, R.color.overlay_black_20));
         d.setBackground(bg);
         d.setOnClickListener(l);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(30), dp(30));
-        p.setMargins(dp(6), 4, dp(6), 4);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(UiUtils.dp(this, 30), UiUtils.dp(this, 30));
+        p.setMargins(UiUtils.dp(this, 6), 4, UiUtils.dp(this, 6), 4);
         d.setLayoutParams(p);
         return d;
     }
 
     // =========================================================
-    // 🎨 COULEUR DE CARTE
+    // COULEUR DE CARTE
     // =========================================================
     private void buildCardColorRow() {
         cardColorRow.removeAllViews();
         for (String hex : Note.CARD_COLORS) {
-            int argb = hex == null ? 0xFFFFFFFF : Color.parseColor(hex);
+            int argb = hex == null
+                    ? ContextCompat.getColor(this, R.color.white)
+                    : Color.parseColor(hex);
             View dot = new View(this);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.OVAL);
             bg.setColor(argb);
-            bg.setStroke(2, hex == null ? 0x66888888 : 0x22000000);
+            bg.setStroke(2, hex == null
+                    ? ContextCompat.getColor(this, R.color.overlay_gray_40)
+                    : ContextCompat.getColor(this, R.color.overlay_black_13));
             dot.setBackground(bg);
             dot.setOnClickListener(v -> {
                 note.color = hex;
                 binding.scrollCardColors.setVisibility(View.GONE);
-                Toast.makeText(this, "Loko voasafidy", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.note_editor_loko_voasafidy, Toast.LENGTH_SHORT).show();
             });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(34), dp(34));
-            p.setMargins(dp(7), 4, dp(7), 4);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(UiUtils.dp(this, 34), UiUtils.dp(this, 34));
+            p.setMargins(UiUtils.dp(this, 7), 4, UiUtils.dp(this, 7), 4);
             dot.setLayoutParams(p);
             cardColorRow.addView(dot);
         }
     }
 
     // =========================================================
-    // 🅱️ STYLES DE CARACTÈRE
+    // STYLES DE CARACTÈRE
     // =========================================================
     private void toggleStyle(int style) {
         Editable e = editable();
@@ -443,11 +452,11 @@ public class NoteEditorActivity extends AppCompatActivity {
     }
 
     private void hintSelection() {
-        Toast.makeText(this, "Safidio ny soratra aloha", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.note_editor_safidio_ny_soratra_aloha, Toast.LENGTH_SHORT).show();
     }
 
     // =========================================================
-    // 🧱 BLOCS : h1 / h2 / citation / listes / checkboxes
+    // BLOCS : h1 / h2 / citation / listes / checkboxes
     // =========================================================
 
     /** Ranges de lignes scanées DANS le texte (pas de Layout périmé). */
@@ -519,7 +528,7 @@ public class NoteEditorActivity extends AppCompatActivity {
     }
 
     /**
-     * Bloc d'UNE ligne : préfixe échangé (☐/☑, •, N.), spans de déco
+     * Bloc d'UNE ligne : préfixe échangé (/, •, N.), spans de déco
      * purgés puis re-posés (taille, retré, italique grisé, marge).
      * {@code lineEndIncl} inclut le '\n' de la ligne (exception : dernière
      * ligne du texte qui ne finit pas par '\n').
@@ -535,7 +544,7 @@ public class NoteEditorActivity extends AppCompatActivity {
             return;
         }
 
-        // 1️⃣ Retirer le préfixe ACTUEL s'il y en a un
+        // 1⃣ Retirer le préfixe ACTUEL s'il y en a un
         String raw = e.toString().substring(lineStartIncl, lineEnd);
         int oldPrefix = prefixLenOf(raw);
         if (oldPrefix > 0) {
@@ -543,7 +552,7 @@ public class NoteEditorActivity extends AppCompatActivity {
             lineEnd -= oldPrefix;
         }
 
-        // 2️⃣ Purge des spans de DÉCOR couvrant TOUTE la ligne
+        // 2⃣ Purge des spans de DÉCOR couvrant TOUTE la ligne
         for (Object span : e.getSpans(lineStartIncl, Math.min(len, lineEnd + 1),
                 Object.class)) {
             if (e.getSpanStart(span) <= lineStartIncl
@@ -558,7 +567,7 @@ public class NoteEditorActivity extends AppCompatActivity {
             }
         }
 
-        // 3️⃣ Préfixe cible
+        // 3⃣ Préfixe cible
         String prefix = "";
         if (RichTextCodec.BLOCK_UL.equals(target)) {
             prefix = RichTextCodec.UL_PREFIX;
@@ -572,7 +581,7 @@ public class NoteEditorActivity extends AppCompatActivity {
             lineEnd += prefix.length();
         }
 
-        // 4️⃣ Bloc + décor
+        // 4⃣ Bloc + décor
         lineEnd = Math.min(lineEnd, e.length());
         e.setSpan(new RichTextCodec.BlockSpan(target), lineStartIncl,
                 lineEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -610,7 +619,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         }
     }
 
-    /** Longueur du préfixe visuel d'une ligne ("• ", "12. ", "☐ ", "☑ "). */
+    /** Longueur du préfixe visuel d'une ligne ("• ", "12. ", " ", " "). */
     private static int prefixLenOf(String line) {
         if (line.startsWith(RichTextCodec.UL_PREFIX)) {
             return RichTextCodec.UL_PREFIX.length();
@@ -640,7 +649,7 @@ public class NoteEditorActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 🧰 OUTILS
+    // OUTILS
     // =========================================================
     private Editable editable() {
         Editable e = binding.richBody.getText();
@@ -667,7 +676,7 @@ public class NoteEditorActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // 🖼️ TOOLBAR : retour, ✓, couleur de carte, plus (copie/partage…)
+    // TOOLBAR : retour, , couleur de carte, plus (copie/partage…)
     // =========================================================
     private void setToolbar() {
         androidx.appcompat.widget.Toolbar toolbar = binding.toolbar;
@@ -724,7 +733,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("note", shareText()));
         }
-        Toast.makeText(this, "Voakopia", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.common_voakopia, Toast.LENGTH_SHORT).show();
     }
 
     private void shareNote() {
@@ -736,23 +745,14 @@ public class NoteEditorActivity extends AppCompatActivity {
 
     private void confirmDelete() {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Ffafana ilay izy ?")
-                .setMessage("Ny fanamarihana ho lasy tanteraka.")
-                .setPositiveButton("Fafao", (d, w) -> {
+                .setTitle(R.string.common_ffafana_ilay_izy)
+                .setMessage(R.string.note_editor_ny_fanamarihana_ho_lasy_tanteraka)
+                .setPositiveButton(R.string.common_fafao, (d, w) -> {
                     if (loadedExisting) noteService.delete(note.id);
                     setResult(RESULT_OK);
                     finish();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
-    }
-
-    private void applyGlobalTheme() {
-        android.content.SharedPreferences prefs =
-                getSharedPreferences("app_settings", Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode",
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-        ColorManager.applyTheme(this);
     }
 }

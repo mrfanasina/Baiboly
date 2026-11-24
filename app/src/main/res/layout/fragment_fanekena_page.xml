@@ -69,7 +69,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Copier"
+            android:contentDescription="@string/common_copier"
             android:padding="10dp"
             android:src="@drawable/ic_copy"
             app:tint="?attr/colorControlNormal" />
@@ -79,7 +79,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Fermer"
+            android:contentDescription="@string/common_fermer"
             android:padding="10dp"
             android:src="@drawable/ic_close"
             app:tint="?attr/colorControlNormal" />

@@ -54,7 +54,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="@null"
-                    android:hint="Hikaroka lohateny, laharana, na tononkira..."
+                    android:hint="@string/song_list_hikaroka_lohateny_laharana_na_tononkira"
                     android:importantForAutofill="no"
                     android:inputType="text"
                     android:paddingHorizontal="12dp"
@@ -118,7 +118,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Tsy misy vokany hita"
+                android:text="@string/song_list_tsy_misy_vokany_hita"
                 android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
         </LinearLayout>
 

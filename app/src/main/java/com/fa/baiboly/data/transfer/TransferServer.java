@@ -53,7 +53,7 @@ public class TransferServer extends NanoHTTPD {
     }
 
     /**
-     * 🔒 Appelé à CHAQUE requête d'un appareil récepteur : le premier
+     * Appelé à CHAQUE requête d'un appareil récepteur : le premier
      * appel signale qu'un appareil s'est connecté au hotspot — la bande
      * 2,4/5 GHz ne peut alors plus être modifiée.
      */
@@ -147,7 +147,7 @@ public class TransferServer extends NanoHTTPD {
     }
 
     // =========================================================
-    // 📄 MANIFEST : liste de ce qui est disponible
+    // MANIFEST : liste de ce qui est disponible
     // =========================================================
     private Response manifestResponse() {
         try {
@@ -191,7 +191,7 @@ public class TransferServer extends NanoHTTPD {
     }
 
     // =========================================================
-    // 📥 UN ITEM : JSON (programme) ou STREAM (audio)
+    // UN ITEM : JSON (programme) ou STREAM (audio)
     // =========================================================
     private Response itemResponse(String indexParam) {
         int index;
@@ -337,7 +337,7 @@ public class TransferServer extends NanoHTTPD {
     }
 
     // =========================================================
-    // 🔧 OUTILS
+    // OUTILS
     // =========================================================
     private Response error(Exception e) {
         return newFixedLengthResponse(

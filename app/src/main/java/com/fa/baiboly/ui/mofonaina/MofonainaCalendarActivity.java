@@ -56,7 +56,7 @@ public class MofonainaCalendarActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyGlobalTheme();
+        ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
 
         binding = ActivityMofonainaCalendarBinding.inflate(getLayoutInflater());
@@ -112,16 +112,6 @@ public class MofonainaCalendarActivity extends AppCompatActivity {
         updateTabStyles();
         updateCalendar();
     }
-
-    private void applyGlobalTheme() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        int savedMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        AppCompatDelegate.setDefaultNightMode(savedMode);
-
-        // Couleurs de base choisies par l'utilisateur
-        ColorManager.applyTheme(this);
-    }
-
     private void updateTabStyles() {
         if (isMofonainaTab) {
             binding.tabMofonaina.setTextColor(ContextCompat.getColor(this, R.color.teal_700));
@@ -148,7 +138,8 @@ public class MofonainaCalendarActivity extends AppCompatActivity {
 
         // Update month title
         String monthName = MALAGASY_MONTHS[month - 1];
-        binding.textMonthYear.setText(monthName + " " + year);
+        binding.textMonthYear.setText(
+                getString(R.string.common_month_year, monthName, String.valueOf(year)));
 
         if (isMofonainaTab) {
             loadMofonainaCalendar(year, month);
@@ -235,7 +226,7 @@ public class MofonainaCalendarActivity extends AppCompatActivity {
                 intent.putExtra("reading", item.reading);
                 startActivity(intent);
             } else {
-                Toast.makeText(this, "Tsy misy vakiteny androany", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.mofonaina_calendar_tsy_misy_vakiteny_androany, Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -297,7 +288,7 @@ public class MofonainaCalendarActivity extends AppCompatActivity {
                     startActivity(intent);
                 }
             } else {
-                Toast.makeText(this, "Tsy misy perikopa androany", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.mofonaina_calendar_tsy_misy_perikopa_androany, Toast.LENGTH_SHORT).show();
             }
         });
 

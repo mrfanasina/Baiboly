@@ -1,5 +1,6 @@
 package com.fa.baiboly.ui.verses;
 
+/** Marqueur de span portant la définition d'un mot annoté. */
 public class AnnotationMarker {
 
     private final String annotation;

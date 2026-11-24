@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Lecture d'un jour de perikopa, rattachée à un jour (dayId). */
 public class PerikopaReading {
 
     private int id;

@@ -1,5 +1,6 @@
 package com.fa.baiboly.models;
 
+/** Entrée d'historique : lecture ouverte, horodatage et type d'écran. */
 public class History {
 
     private int id;

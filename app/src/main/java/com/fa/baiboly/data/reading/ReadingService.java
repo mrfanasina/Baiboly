@@ -16,7 +16,7 @@ public class ReadingService {
     }
 
     // =========================
-    // 📅 Lecture du jour
+    // Lecture du jour
     // =========================
     public String getTodayReading() {
 
@@ -30,16 +30,19 @@ public class ReadingService {
 
         String result = "Tsy misy vakiteny androany";
 
-        if (cursor != null && cursor.moveToFirst()) {
-            result = cursor.getString(0);
-            cursor.close();
+        if (cursor != null) {
+            try {
+                if (cursor.moveToFirst()) result = cursor.getString(0);
+            } finally {
+                cursor.close();
+            }
         }
 
         return result;
     }
 
     // =========================
-    // 📅 Tous les jours d'un mois
+    // Tous les jours d'un mois
     // =========================
     public Map<Integer, String> getAllReadingsForMonth(int year, int month) {
 
@@ -62,7 +65,7 @@ public class ReadingService {
     }
 
     // =========================
-    // 📅 Tous les jours d'une année
+    // Tous les jours d'une année
     // =========================
     public Map<String, String> getAllReadingsForYear(int year) {
 
