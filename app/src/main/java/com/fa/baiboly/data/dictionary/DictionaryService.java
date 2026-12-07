@@ -167,6 +167,35 @@ public final class DictionaryService {
     }
 
     /**
+     * Toutes les fiches dans l'ordre alphabétique de la liste, réduites à leur
+     * identifiant et leur vedette (la définition est {@code null}).
+     *
+     * <p>Sert au pager des fiches : l'ordre complet est connu d'avance, mais
+     * chaque définition n'est lue qu'à l'affichage de sa page.</p>
+     */
+    public List<DictionaryEntry> getAllHeadwords() {
+        List<DictionaryEntry> list = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT id, headword, headword_norm, qualifier " +
+                        "FROM bible_dictionary " +
+                        "ORDER BY headword_norm COLLATE NOCASE, id", null);
+        try {
+            while (c.moveToNext()) {
+                list.add(new DictionaryEntry(
+                        c.getInt(0),
+                        c.getString(1),
+                        c.getString(2),
+                        c.isNull(3) ? null : c.getString(3),
+                        null));
+            }
+        } finally {
+            c.close();
+        }
+        return list;
+    }
+
+    /**
      * Identifiant de la fiche correspondant exactement à un mot (en-tête ou
      * alias), ou {@code null}. Sert aux renvois « Jereo Andriamanitra » des
      * définitions.

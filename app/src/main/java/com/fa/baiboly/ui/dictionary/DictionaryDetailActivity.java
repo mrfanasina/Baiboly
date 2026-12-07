@@ -2,70 +2,51 @@ package com.fa.baiboly.ui.dictionary;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.res.Configuration;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.dictionary.DictionaryService;
 import com.fa.baiboly.databinding.ActivityDictionaryDetailBinding;
 import com.fa.baiboly.models.DictionaryEntry;
-import com.fa.baiboly.models.DictionaryOccurrence;
 import com.fa.baiboly.ui.common.EdgeBars;
-import com.fa.baiboly.ui.common.GlassCardHelper;
-import com.fa.baiboly.ui.common.ReadingLinks;
-import com.fa.baiboly.ui.common.ReadingTypography;
 import com.fa.baiboly.ui.common.ScrollTitleAnimator;
-import com.fa.baiboly.ui.verses.VersesActivity;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Fiche d'un mot du dictionnaire : grande entrée, définition complète liée
- * (références bibliques, renvois « Jereo … » et tous les autres mots du
- * dictionnaire soulignés), et un bouton vers la liste complète des versets
- * où le mot apparaît. Le titre du mot glisse dans la barre du haut au
- * défilement, comme dans Fihirana.
+ * Fiche d'un mot du dictionnaire. Toutes les fiches sont dans un ViewPager2 :
+ * le swipe gauche / droite fait défiler les mots voisins dans l'ordre
+ * alphabétique, comme les chants (Fihirana) et les chapitres de la Bible.
+ *
+ * <p>Chaque page ({@link DictionaryPageFragment}) affiche sa définition, ses
+ * liens internes et ses versets. La vedette glisse dans la barre du haut
+ * quand l'en-tête de la page passe dessous.</p>
  */
-public class DictionaryDetailActivity extends AppCompatActivity {
+public class DictionaryDetailActivity extends AppCompatActivity
+        implements DictionaryPageFragment.Host {
 
     public static final String EXTRA_DICT_ID = "dict_id";
 
-    /** Aperçu sur la fiche : au-delà, le bouton ouvre la liste complète. */
-    private static final int PREVIEW_OCCURRENCES = 3;
-
-    private static final String PREFS_NAME = "app_settings";
-    private static final String KEY_TEXT_SIZE = "text_size";
-    private static final String KEY_JUSTIFICATION = "justification_mode";
     private static final String DEFAULT_TITLE = "Diksionera Baiboly";
 
     private ActivityDictionaryDetailBinding binding;
-    private SharedPreferences preferences;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    private int dictId;
-    private String currentHeadword = "";
     private boolean titleShowing;
 
     public static void open(Context context, int dictId) {
@@ -82,196 +63,107 @@ public class DictionaryDetailActivity extends AppCompatActivity {
         binding = ActivityDictionaryDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-
         setupEdgeToEdge();
 
         binding.toolbarTitle.setText(DEFAULT_TITLE);
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.mainScroll.setOnScrollChangeListener(
-                (View.OnScrollChangeListener)
-                        (v, scrollX, scrollY, oldScrollX, oldScrollY)
-                                -> updateToolbarTitle());
 
-        dictId = getIntent().getIntExtra(EXTRA_DICT_ID, -1);
+        int dictId = getIntent().getIntExtra(EXTRA_DICT_ID, -1);
         if (dictId <= 0) {
             finish();
             return;
         }
 
-        loadEntry();
+        loadPages(dictId);
     }
 
     /**
      * Bord à bord : la barre d'état est transparente, la barre translucide la
-     * recouvre et le contenu défile dessous.
+     * recouvre et les pages défilent dessous.
      */
     private void setupEdgeToEdge() {
         EdgeBars.makeSystemBarsTransparent(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            int top = EdgeBars.applyAppBarInset(binding.appBar, bars.top);
-            EdgeBars.scrollUnderBars(binding.mainScroll, top, bars.bottom);
+            EdgeBars.applyAppBarInset(binding.appBar, bars.top);
             return insets;
         });
         ViewCompat.requestApplyInsets(binding.getRoot());
     }
 
-    private void loadEntry() {
-        executor.execute(() -> {
-            DictionaryService service = DictionaryService.get(this);
+    /**
+     * Charge l'ordre alphabétique (identifiant + vedette seulement), puis
+     * ouvre le pager sur le mot demandé.
+     */
+    private void loadPages(int dictId) {
+        final Context appContext = getApplicationContext();
 
-            final DictionaryEntry entry = service.getById(dictId);
-            final int total = service.countOccurrences(dictId);
-            final List<DictionaryOccurrence> preview =
-                    service.getOccurrences(dictId, PREVIEW_OCCURRENCES);
+        executor.execute(() -> {
+            List<DictionaryEntry> entries =
+                    DictionaryService.get(appContext).getAllHeadwords();
+
+            int start = 0;
+            for (int i = 0; i < entries.size(); i++) {
+                if (entries.get(i).getId() == dictId) {
+                    start = i;
+                    break;
+                }
+            }
+
+            final List<DictionaryEntry> pages = new ArrayList<>(entries);
+            final int index = start;
 
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                bind(entry, total, preview);
-                if (entry != null) {
-                    buildLinks(entry);
+
+                if (pages.isEmpty()) {
+                    finish();
+                    return;
                 }
+
+                binding.pagerDict.setAdapter(
+                        new DictionaryPagerAdapter(this, pages));
+                // La page voisine est prête : le swipe la montre aussitôt.
+                binding.pagerDict.setOffscreenPageLimit(1);
+                binding.pagerDict.setPageTransformer((page, position) -> {
+                    float absPos = Math.abs(position);
+                    page.setAlpha(1f - absPos * 0.3f);
+                    float scale = 1f - absPos * 0.05f;
+                    page.setScaleX(scale);
+                    page.setScaleY(scale);
+                });
+
+                binding.pagerDict.setCurrentItem(index, false);
+
+                binding.pagerDict.registerOnPageChangeCallback(
+                        new ViewPager2.OnPageChangeCallback() {
+                            @Override
+                            public void onPageSelected(int position) {
+                                // Nouvelle fiche : on repart de « Diksionera
+                                // Baiboly » ; la page rétablit sa vedette au
+                                // premier défilement.
+                                titleShowing = false;
+                                binding.toolbarTitle.setText(DEFAULT_TITLE);
+                            }
+                        });
             });
         });
     }
 
-    /**
-     * Calcule les liens de la définition hors du thread principal, puis les
-     * pose si la fiche est toujours affichée. Le texte brut est déjà visible
-     * pendant ce calcul : l'ouverture d'une fiche n'attend plus les
-     * soulignements, ce qui compte pour les très longues définitions.
-     */
-    private void buildLinks(DictionaryEntry entry) {
-        final int id = entry.getId();
-        final String definition = entry.getDefinition() == null
-                ? "" : entry.getDefinition();
-        final int color = ReadingLinks.linkColor(binding.tvDictDefinition);
-
-        executor.execute(() -> {
-            DictionaryService service = DictionaryService.get(this);
-            final Map<String, Integer> wordIndex = service.getWordIndex();
-            final ReadingLinks.Result result = ReadingLinks.build(
-                    definition, wordIndex, id, color,
-                    this::openVerse,
-                    targetId -> open(this, targetId));
-
-            mainHandler.post(() -> {
-                if (isFinishing() || isDestroyed() || dictId != id) return;
-                ReadingLinks.applyResult(binding.tvDictDefinition, result);
-            });
-        });
-    }
-
-    private void bind(DictionaryEntry entry, int total,
-                      List<DictionaryOccurrence> preview) {
-
-        if (entry == null) {
-            finish();
+    @Override
+    public void onDictionaryHeaderScrolled(int position, String headword,
+                                           boolean showing) {
+        if (binding == null || binding.pagerDict.getCurrentItem() != position) {
             return;
         }
-
-        currentHeadword = entry.getHeadword() == null ? "" : entry.getHeadword();
-        titleShowing = false;
-        binding.toolbarTitle.setText(DEFAULT_TITLE);
-
-        binding.tvDictWord.setText(entry.getHeadword());
-
-        String qualifier = entry.getQualifier();
-        if (qualifier != null && !qualifier.trim().isEmpty()) {
-            binding.tvDictQualifier.setText(qualifier);
-            binding.tvDictQualifier.setVisibility(View.VISIBLE);
-        } else {
-            binding.tvDictQualifier.setVisibility(View.GONE);
-        }
-
-        // Même confort de lecture que dans Verses : taille réglable et
-        // justification à gauche et à droite.
-        float size = preferences.getFloat(KEY_TEXT_SIZE, 18f);
-        boolean justified = preferences.getBoolean(KEY_JUSTIFICATION, true);
-        binding.tvDictDefinition.setTextSize(size);
-        ReadingTypography.applyJustification(binding.tvDictDefinition, justified);
-
-        // Affichage immédiat : le texte brut apparaît tout de suite, les
-        // soulignements sont ajoutés ensuite par buildLinks().
-        ReadingLinks.clear(binding.tvDictDefinition);
-        binding.tvDictDefinition.setText(
-                entry.getDefinition() == null ? "" : entry.getDefinition());
-
-        // Trois versets en aperçu ; le bouton ouvre la liste complète sur son
-        // propre écran.
-        binding.containerDictVerses.removeAllViews();
-
-        if (total <= 0 || preview == null || preview.isEmpty()) {
-            binding.cardDictVerses.setVisibility(View.GONE);
-        } else {
-            binding.cardDictVerses.setVisibility(View.VISIBLE);
-            binding.tvDictCount.setText(getString(R.string.common_verses_count, total));
-            binding.btnDictAllVerses.setText(
-                    getString(R.string.dictionary_detail_all_verses, total));
-            binding.btnDictAllVerses.setOnClickListener(v ->
-                    DictionaryOccurrencesActivity.open(this, dictId, currentHeadword));
-
-            LayoutInflater inflater = getLayoutInflater();
-            int gap = Math.round(6 * getResources().getDisplayMetrics().density);
-
-            for (DictionaryOccurrence occurrence : preview) {
-                View row = inflater.inflate(
-                        R.layout.item_dictionary_verse,
-                        binding.containerDictVerses,
-                        false);
-
-                TextView reference = row.findViewById(R.id.tvOccurrenceRef);
-                reference.setText(occurrence.getReference());
-
-                GlassCardHelper.styleRow(row, false);
-
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.setMargins(0, 0, 0, gap);
-                row.setLayoutParams(lp);
-
-                row.setOnClickListener(v -> openVerse(occurrence.getReference()));
-                binding.containerDictVerses.addView(row);
-            }
-        }
-
-        binding.mainScroll.post(this::updateToolbarTitle);
-    }
-
-    private void openVerse(String reference) {
-        Intent intent = new Intent(this, VersesActivity.class);
-        intent.putExtra("reading", reference);
-        startActivity(intent);
-    }
-
-    /**
-     * Quand l'en-tête du mot passe sous la barre, son titre prend la place de
-     * « Diksionera Baiboly » dans la toolbar ; inversement en remontant.
-     */
-    private void updateToolbarTitle() {
-        if (binding.appBar.getHeight() == 0
-                || binding.cardDictHeader.getHeight() == 0) {
+        if (showing == titleShowing) {
             return;
         }
+        titleShowing = showing;
 
-        int[] header = new int[2];
-        binding.cardDictHeader.getLocationOnScreen(header);
-        int[] bar = new int[2];
-        binding.appBar.getLocationOnScreen(bar);
-
-        boolean show = header[1] + binding.cardDictHeader.getHeight()
-                <= bar[1] + binding.appBar.getHeight();
-
-        if (show == titleShowing) {
-            return;
-        }
-        titleShowing = show;
-
-        String title = show && !currentHeadword.isEmpty()
-                ? currentHeadword
+        String title = showing && headword != null && !headword.isEmpty()
+                ? headword
                 : DEFAULT_TITLE;
         ScrollTitleAnimator.animate(binding.toolbarTitle, title);
     }
