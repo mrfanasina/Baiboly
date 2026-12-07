@@ -394,6 +394,17 @@
     <string name="dictionary_occurrences_andininy_misy_azy">Andininy misy azy</string>
     <string name="dictionary_occurrences_tsy_misy_andininy_hita">Tsy misy andininy hita</string>
 
+    <!-- hub balayable (diksionera / fihirana / fanekena) -->
+    <string name="hub_tab_dictionary">Diksionera</string>
+    <string name="hub_tab_fanekena">Fanekena</string>
+    <string name="hub_song_search_hint">Hikaroka hira…</string>
+    <string name="hub_song_empty">Tsy misy hira hita</string>
+    <string name="hub_fanekena_search_hint">Hikaroka fanekena…</string>
+    <string name="hub_fanekena_empty">Tsy misy fanekena hita</string>
+    <string name="hub_count_words_found">%1$d teny</string>
+    <string name="hub_count_songs_found">%1$d hira</string>
+    <string name="hub_count_fanekena_found">%1$d fanekena</string>
+
     <!-- download -->
     <string name="download_center_0_mandeha">0 mandeha</string>
     <string name="download_center_0_misy_hisintona">0 misy hisintona</string>
@@ -564,6 +575,14 @@
     <string name="settings_widget_mofonaina_isan_andro_offline">Widget Mofonaina isan\'andro ( Offline )</string>
     <string name="settings_widget_mofonaina_online">Widget Mofonaina ( Online )</string>
 
+    <!-- noely (mode Noël) -->
+    <string name="settings_noely">Endrika Noely</string>
+    <string name="settings_noely_summary">Ranorano sy tselatra rehefa Desambra</string>
+    <string name="settings_noely_disabled">Vonoina</string>
+    <string name="settings_noely_season_off">Ho mavitrika rehefa Desambra</string>
+    <string name="settings_noely_season_on">Mavitrika : mianjera ny ranorano</string>
+    <string name="home_noely_sambatra">❄ NOELY SAMBATRA ❄</string>
+
     <!-- solfa -->
     <string name="solfa_mode_plein_ecran">Mode Plein Écran</string>
 
@@ -674,6 +693,7 @@
     <string name="download_center_version_current_stable">Versiono ankehitriny · mitovy amin\'ny version stable</string>
     <string name="download_center_version_new_stable">Fanavaozana vaovao · version stable : %1$s</string>
     <string name="download_center_version_beta_stable">Beta / Debug · version stable : %1$s</string>
+    <string name="download_center_version_debug_newer">Beta / Debug · manana version vaovao kokoa ianao : %1$s</string>
     <string name="download_center_starting">Manomboka…</string>
     <string name="download_center_waiting">Miandry…</string>
     <string name="download_center_apk_same_title">Version mitovy</string>

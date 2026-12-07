@@ -264,18 +264,32 @@ public class DownloadEntry {
     }
 
     /**
+     * Position de cette version publiée par rapport à la version installée :
+     * 1 = plus récente, 0 = identique (ou impossible à comparer), -1 = plus ancienne.
+     *
+     * Sans numéro de version côté serveur, on considère qu'il n'y a rien de
+     * nouveau : mieux vaut ne pas proposer de mise à jour que de la proposer
+     * pour la même version.
+     */
+    public int compareToInstalled(int installedCode, String installedName) {
+        boolean codesKnown = versionCode > 0 && installedCode > 0;
+        if (codesKnown && versionCode != installedCode) {
+            return versionCode > installedCode ? 1 : -1;
+        }
+        if (versionName != null && !versionName.isEmpty()
+                && installedName != null && !installedName.isEmpty()) {
+            // Même versionCode : le nom peut départager (ex. "5.4" / "5.4-beta").
+            return compareVersions(versionName, installedName);
+        }
+        return 0;
+    }
+
+    /**
      * Cette entrée est-elle plus récente que la version installée ?
      * Utilise versionCode s'il est connu, sinon le numéro de version.
      */
     public boolean isNewerThan(int installedCode, String installedName) {
-        if (versionCode > 0 && installedCode > 0) return versionCode > installedCode;
-        if (versionCode > 0) return true;
-        if (versionName != null && !versionName.isEmpty()) {
-            if (installedName == null || installedName.isEmpty()) return true;
-            return compareVersions(versionName, installedName) > 0;
-        }
-        // Sans aucune version publiée : on fait confiance au serveur.
-        return true;
+        return compareToInstalled(installedCode, installedName) > 0;
     }
 
     /** Résolution de l'URL relative par rapport à BASE_URL. */

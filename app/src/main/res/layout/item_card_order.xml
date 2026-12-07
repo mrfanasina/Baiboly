@@ -5,25 +5,67 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp"
-    android:background="?attr/selectableItemBackground">
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="8dp"
+    android:background="?attr/selectableItemBackground"
+    android:minHeight="60dp">
 
     <!-- Drag handle -->
     <ImageView
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
         android:src="@drawable/ic_drag_handle"
         app:tint="?attr/colorOnSurfaceVariant"
-        android:layout_marginEnd="12dp" />
+        android:alpha="0.7"
+        android:contentDescription="@string/settings_filaharana_mofonaina"
+        android:layout_marginEnd="10dp" />
 
-    <!-- Card name -->
-    <TextView
-        android:id="@+id/textCardName"
+    <!-- Nom + détail de la carte -->
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textSize="15sp"
-        android:textColor="?attr/colorOnSurface" />
+        android:orientation="vertical"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/textCardName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="?attr/colorOnSurface"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/textCardSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Carte personnalisée : suppression -->
+    <ImageButton
+        android:id="@+id/btnDeleteCard"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginEnd="4dp"
+        android:padding="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_close"
+        app:tint="?attr/colorError"
+        android:contentDescription="Fafao"
+        android:visibility="gone" />
+
+    <!-- Carte affichée ou non -->
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchCardVisible"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
 
 </LinearLayout>

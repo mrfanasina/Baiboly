@@ -20,6 +20,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
@@ -96,6 +99,16 @@ public class AiExplanationActivity extends AppCompatActivity {
         ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ai_explanation);
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, findViewById(R.id.drawerHistory));
+
+        // Le tiroir d'historique reste sous la barre d'état : seul le contenu
+        // principal s'étend bord à bord pour la barre en verre.
+        View historyDrawer = findViewById(R.id.navigationHistory);
+        ViewCompat.setOnApplyWindowInsetsListener(historyDrawer, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(0, bars.top, 0, bars.bottom);
+            return insets;
+        });
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);

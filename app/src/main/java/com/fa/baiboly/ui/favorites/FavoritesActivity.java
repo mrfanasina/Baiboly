@@ -71,6 +71,7 @@ public class FavoritesActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityFavoritesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         markService = new MarkService(this);
         bibleService = new BibleService(this);

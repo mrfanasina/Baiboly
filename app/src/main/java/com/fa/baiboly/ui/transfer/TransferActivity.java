@@ -224,6 +224,7 @@ public class TransferActivity extends AppCompatActivity {
 
         binding = ActivityTransferBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         fandaharanaService = new FandaharanaService(this);
         playbackStore = new PlaybackStore(this);

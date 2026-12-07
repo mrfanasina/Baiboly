@@ -72,4 +72,7 @@
     <!-- Fond / surface -->
     <color name="window_bg">#1C1B1F</color>
     <color name="window_stroke">#374151</color>
+
+    <!-- Or du message « Noely sambatra » (accueil, en décembre). -->
+    <color name="noely_gold">#FFDE9B</color>
 </resources>

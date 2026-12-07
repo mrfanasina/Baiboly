@@ -245,4 +245,7 @@
         <item>@color/swatch_deep_pink</item>
         <item>@color/swatch_brown</item>
     </integer-array>
+
+    <!-- Or du message « Noely sambatra » (accueil, en décembre). -->
+    <color name="noely_gold">#E0A93F</color>
 </resources>

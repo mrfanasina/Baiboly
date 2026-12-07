@@ -55,6 +55,7 @@ public class NotesActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         binding = ActivityNotesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         noteService = new NoteService(this);
 

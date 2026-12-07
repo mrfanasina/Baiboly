@@ -52,6 +52,7 @@ public class FandaharanaActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityFandaharanaBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
 
         // Force high refresh rate for smoother scrolling experience

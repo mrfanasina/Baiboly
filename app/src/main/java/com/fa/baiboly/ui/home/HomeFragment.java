@@ -33,6 +33,7 @@ import com.fa.baiboly.models.History;
 import com.fa.baiboly.models.MofonainaData;
 import com.fa.baiboly.models.PerikopaDay;
 import com.fa.baiboly.ui.common.AppBackgrounds;
+import com.fa.baiboly.ui.common.ChristmasMode;
 import com.fa.baiboly.ui.common.GlassCardHelper;
 import com.fa.baiboly.ui.fanekena.CodeAdapter;
 import com.fa.baiboly.ui.fanekena.FanekenaActivity;
@@ -59,6 +60,7 @@ import java.util.concurrent.Executors;
 
 import com.fa.baiboly.SettingsFragment;
 import com.fa.baiboly.data.CardOrderAdapter;
+import com.fa.baiboly.data.HomeCustomCards;
 
 public class HomeFragment extends Fragment {
 
@@ -188,6 +190,9 @@ public class HomeFragment extends Fragment {
         // WIDGET PROMO
         loadWidgetPromo();
 
+        // Mode Noël : message festif, en décembre uniquement.
+        updateChristmasGreeting();
+
         return binding.getRoot();
     }
 
@@ -197,15 +202,27 @@ public class HomeFragment extends Fragment {
         if (binding != null) {
             // Le fond de l'accueil peut avoir été changé dans les paramètres.
             AppBackgrounds.refreshHomeBackground(binding.getRoot());
+            // Le mode Noël a pu être activé ou coupé dans les paramètres.
+            updateChristmasGreeting();
             // Le premier onResume suit onCreateView, qui a déjà chargé la
             // liste : seul un retour depuis un autre écran la rafraîchit.
             if (!firstResume) {
                 loadHistory(true);
                 // Les favoris ou leur sélection ont pu changer.
                 setupFavoritesCarousel(true);
+                // Ordre, visibilité et cartes personnalisées ont pu changer
+                // dans les paramètres.
+                if (binding != null) applyCardOrder();
             }
         }
         firstResume = false;
+    }
+
+    /** « Noely sambatra » ne s'affiche qu'en décembre, si le mode est actif. */
+    private void updateChristmasGreeting() {
+        if (binding == null) return;
+        binding.txtNoelyGreeting.setVisibility(
+                ChristmasMode.shouldShow(requireContext()) ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -673,13 +690,18 @@ public class HomeFragment extends Fragment {
     /** Affiche la carte Aina avec la date de l'entrée du jour. */
     private void renderAina(String date) {
         if (binding == null) return;
-        binding.cardAina.setVisibility(View.VISIBLE);
+        ainaLoaded = true;
         binding.ainaDate.setText(date);
+        applyCardVisibility();
     }
 
     /**
      * Reorder home cards based on user preference from settings.
      * Cards are inside the NestedScrollView's LinearLayout.
+     *
+     * <p>Les cartes masquées restent en place mais invisibles, et les cartes
+     * personnalisées (andininy, hira, fanekena, naoty) sont insérées dans
+     * l'ordre choisi.</p>
      */
     private void applyCardOrder() {
         SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -691,10 +713,22 @@ public class HomeFragment extends Fragment {
             order = new ArrayList<>();
             for (String part : parts) {
                 if (!part.trim().isEmpty()) order.add(part.trim());
-            }                order = CardOrderAdapter.normalize(order);
+            }
+            order = CardOrderAdapter.normalize(order);
         } else {
             order = CardOrderAdapter.getDefaultOrder();
         }
+
+        // Cartes personnalisées : celles ajoutées après l'enregistrement de
+        // l'ordre sont affichées à la fin.
+        List<HomeCustomCards.Card> customCards = HomeCustomCards.getAll(requireContext());
+        Map<String, HomeCustomCards.Card> customById = new HashMap<>();
+        for (HomeCustomCards.Card card : customCards) customById.put(card.id, card);
+        for (HomeCustomCards.Card card : customCards) {
+            if (!order.contains(card.id)) order.add(card.id);
+        }
+
+        hiddenCards = HomeCustomCards.getHidden(requireContext());
 
         // Map preference keys to view IDs
         Map<String, Integer> viewMap = new HashMap<>();
@@ -725,26 +759,170 @@ public class HomeFragment extends Fragment {
 
         if (linearParent == null) return;
 
+        // Les cartes personnalisées sont reconstruites à chaque passage :
+        // on retire les anciennes de l'écran.
+        for (int i = linearParent.getChildCount() - 1; i >= 0; i--) {
+            android.view.View child = linearParent.getChildAt(i);
+            if (child.getTag(R.id.tag_home_custom) != null) {
+                linearParent.removeView(child);
+            }
+        }
+
         // Reorder views : on retire puis réinsère les cartes dans l'ordre
         // choisi (bringToFront inversait l'ordre affiché).
         List<android.view.View> ordered = new ArrayList<>();
         for (int i = 0; i < order.size(); i++) {
-            Integer viewId = viewMap.get(order.get(i));
+            String id = order.get(i);
+
+            HomeCustomCards.Card custom = customById.get(id);
+            if (custom != null) {
+                if (!hiddenCards.contains(id)) {
+                    ordered.add(buildCustomCard(custom, linearParent));
+                }
+                continue;
+            }
+
+            Integer viewId = viewMap.get(id);
             if (viewId == null) continue;
             android.view.View view = linearParent.findViewById(viewId);
             if (view != null && view.getParent() == linearParent && !ordered.contains(view)) {
+                view.setVisibility(View.VISIBLE);
                 ordered.add(view);
             }
         }
-        for (android.view.View card : ordered) {
-            linearParent.removeView(card);
-        }
-        for (android.view.View card : ordered) {
-            linearParent.addView(card);
-        }
 
+        List<android.view.View> attached = new ArrayList<>();
+        for (android.view.View card : ordered) {
+            if (card.getParent() == linearParent) attached.add(card);
+        }
+        for (android.view.View card : attached) linearParent.removeView(card);
+        for (android.view.View card : ordered) linearParent.addView(card);
+
+        applyCardVisibility();
+        // Les cartes personnalisées reçoivent le même fond (photo ou uni)
+        // que les cartes de l'accueil.
+        AppBackgrounds.applyScreen(binding.getRoot(),
+                "com.fa.baiboly.ui.home.HomeFragment");
         linearParent.requestLayout();
         linearParent.invalidate();
+    }
+
+    /** Cartes de l'accueil masquées dans les paramètres. */
+    private Set<String> hiddenCards = new HashSet<>();
+
+    /** Une carte « Aina » n'est montrée qu'une fois sa date chargée. */
+    private boolean ainaLoaded;
+
+    /**
+     * Pose la visibilité de chaque carte : masquée par l'utilisateur, ou
+     * pas encore prête (mofonaina, aina), ou en doublon avec le mofonaina
+     * pour « Vakiteny anio ».
+     */
+    private void applyCardVisibility() {
+        if (binding == null) return;
+
+        // Le mofonaina n'apparaît qu'une fois son contenu chargé.
+        setCardShown(binding.cardMofonaina,
+                currentMofonaina != null && !hiddenCards.contains("mofonaina"));
+        setCardShown(binding.cardReading,
+                !hiddenCards.contains("reading") && !readingDuplicatesMofonaina());
+        setCardShown(binding.cardDictionary,
+                !hiddenCards.contains("diksionera"));
+        setCardShown(binding.cardPerikopa,
+                !hiddenCards.contains("perikopa"));
+        setCardShown(binding.cardHistory,
+                !hiddenCards.contains("history"));
+        setCardShown(binding.cardFavorites,
+                !hiddenCards.contains("favorites"));
+        setCardShown(binding.cardAina,
+                ainaLoaded && !hiddenCards.contains("aina"));
+    }
+
+    private static void setCardShown(android.view.View card, boolean shown) {
+        if (card != null) card.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    /** La carte « Vakiteny anio » fait doublon avec le verset du mofonaina. */
+    private boolean readingDuplicatesMofonaina() {
+        if (binding == null || currentMofonaina == null
+                || currentMofonaina.getVerseOfDay() == null) {
+            return false;
+        }
+        String verse = currentMofonaina.getVerseOfDay().toString().trim();
+        String reading = binding.textHome.getText().toString().trim();
+        return !verse.isEmpty() && verse.equals(reading);
+    }
+
+    /** Construit la vue d'une carte personnalisée de l'accueil. */
+    private android.view.View buildCustomCard(HomeCustomCards.Card card,
+                                              android.view.ViewGroup parent) {
+        android.view.View view = getLayoutInflater()
+                .inflate(R.layout.item_home_custom_card, parent, false);
+        view.setTag(R.id.tag_home_custom, card.id);
+
+        TextView type = view.findViewById(R.id.customCardType);
+        TextView title = view.findViewById(R.id.customCardTitle);
+        TextView body = view.findViewById(R.id.customCardBody);
+        ImageView icon = view.findViewById(R.id.customCardIcon);
+
+        type.setText(card.typeLabel());
+        title.setText(card.title.trim().isEmpty() ? card.typeLabel() : card.title);
+
+        switch (card.type) {
+            case HomeCustomCards.TYPE_SONG:
+                icon.setImageResource(R.drawable.ic_music_note);
+                break;
+            case HomeCustomCards.TYPE_FANEKENA:
+                icon.setImageResource(R.drawable.ic_dashboard_black_24dp);
+                break;
+            case HomeCustomCards.TYPE_NOTE:
+                icon.setImageResource(R.drawable.ic_text_format);
+                break;
+            default:
+                icon.setImageResource(R.drawable.ic_bible);
+                break;
+        }
+
+        // Andininy / hira / fanekena : la carte EST le contenu choisi, un
+        // appui l'ouvre directement. Seule une naoty affiche un texte.
+        String detail = card.content.trim();
+        boolean showDetail = card.isNote()
+                && !detail.isEmpty()
+                && !detail.equals(card.title.trim());
+        body.setText(detail);
+        body.setVisibility(showDetail ? View.VISIBLE : View.GONE);
+
+        view.setOnClickListener(v -> openCustomCard(card));
+        return view;
+    }
+
+    /** Clic sur une carte personnalisée. */
+    private void openCustomCard(HomeCustomCards.Card card) {
+        switch (card.type) {
+            case HomeCustomCards.TYPE_SONG:
+                SongDetailActivity.open(requireContext(), card.content, card.title);
+                animateForward();
+                break;
+            case HomeCustomCards.TYPE_FANEKENA:
+                Intent fanekena = new Intent(requireContext(), FanekenaActivity.class);
+                fanekena.putExtra("code", card.content);
+                startActivity(fanekena);
+                animateForward();
+                break;
+            case HomeCustomCards.TYPE_NOTE:
+                new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle(card.title.trim().isEmpty() ? "Naoty" : card.title)
+                        .setMessage(card.content)
+                        .setPositiveButton(R.string.common_akatona, null)
+                        .show();
+                break;
+            default:
+                Intent verse = new Intent(requireContext(), VersesActivity.class);
+                verse.putExtra("reading", card.content);
+                startActivity(verse);
+                animateForward();
+                break;
+        }
     }
 
 
@@ -870,18 +1048,9 @@ public class HomeFragment extends Fragment {
             );
         }
 
-        // Comparaison avec Vakiteny anio
-        String homeReading = binding.textHome.getText().toString();
-
-        if (verseOfDayStr != null
-                && homeReading != null
-                && homeReading.equals(verseOfDayStr)) {
-
-            binding.cardReading.setVisibility(View.GONE);
-
-        } else {
-            binding.cardReading.setVisibility(View.VISIBLE);
-        }
+        // Comparaison avec Vakiteny anio : la visibilité des cartes est
+        // recalculée en tenant compte des cartes masquées.
+        applyCardVisibility();
     }
 
     /**

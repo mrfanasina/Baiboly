@@ -1,38 +1,33 @@
 package com.fa.baiboly.ui.dictionary;
 
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.fragment.app.Fragment;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
-import com.fa.baiboly.data.dictionary.DictionaryService;
 import com.fa.baiboly.databinding.ActivityDictionaryListBinding;
-import com.fa.baiboly.models.DictionaryEntry;
+import com.fa.baiboly.ui.fanekena.FanekenaListFragment;
+import com.fa.baiboly.ui.fihirana.SongBrowserFragment;
+import com.google.android.material.tabs.TabLayoutMediator;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
- * « Diksionera Baiboly » : la liste complète des mots (3 167 entrées) avec un
- * filtre de recherche instantané. Un tap ouvre la fiche détaillée stylée.
+ * « Diksionera Baiboly » : un hub à onglets, balayable à gauche / à droite.
+ *
+ * <p>La barre d'onglets montre toujours les sections voisines (Diksionera,
+ * Fihirana, Fanekena) : on voit ce qui va s'afficher avant même de swiper.
+ * Chaque page garde sa propre recherche instantanée.</p>
  */
 public class DictionaryListActivity extends AppCompatActivity {
 
     private ActivityDictionaryListBinding binding;
-    private DictionaryAdapter adapter;
-
-    private final List<DictionaryEntry> allEntries = new ArrayList<>();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,81 +36,60 @@ public class DictionaryListActivity extends AppCompatActivity {
 
         binding = ActivityDictionaryListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
-        adapter = new DictionaryAdapter(
-                entry -> DictionaryDetailActivity.open(this, entry.getId()));
+        final List<Fragment> pages = Arrays.asList(
+                new DictionaryWordsFragment(),
+                new SongBrowserFragment(),
+                new FanekenaListFragment());
 
-        binding.recyclerDictionary.setLayoutManager(new LinearLayoutManager(this));
-        binding.recyclerDictionary.setAdapter(adapter);
+        binding.pagerHub.setAdapter(new HubPagerAdapter(this, pages));
+        // Les pages voisines sont prêtes : le swipe montre leur contenu
+        // immédiatement, sans écran vide.
+        binding.pagerHub.setOffscreenPageLimit(1);
 
-        binding.etSearchDictionary.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+        new TabLayoutMediator(binding.tabHub, binding.pagerHub,
+                (tab, position) -> tab.setText(tabTitle(position))).attach();
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                applyFilter(s == null ? "" : s.toString());
-            }
+        binding.pagerHub.registerOnPageChangeCallback(
+                new ViewPager2.OnPageChangeCallback() {
+                    @Override
+                    public void onPageSelected(int position) {
+                        binding.toolbarTitle.setText(tabTitle(position));
+                    }
+                });
 
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-
-        loadEntries();
+        binding.toolbarTitle.setText(tabTitle(0));
     }
 
-    private void loadEntries() {
-        binding.textDictCount.setText(R.string.common_miandry_2);
-
-        executor.execute(() -> {
-            final List<DictionaryEntry> entries =
-                    DictionaryService.get(this).getAll();
-
-            mainHandler.post(() -> {
-                if (isFinishing() || isDestroyed()) return;
-
-                allEntries.clear();
-                allEntries.addAll(entries);
-                applyFilter(binding.etSearchDictionary.getText().toString());
-            });
-        });
+    /** Libellé de chaque section (aussi utilisé comme titre de la barre). */
+    private int tabTitle(int position) {
+        if (position == 1) return R.string.song_detail_fihirana;
+        if (position == 2) return R.string.hub_tab_fanekena;
+        return R.string.hub_tab_dictionary;
     }
 
-    private void applyFilter(String query) {
-        String q = query == null ? "" : query.trim().toLowerCase();
+    /** Adaptateur des trois pages balayables. */
+    private static class HubPagerAdapter extends FragmentStateAdapter {
 
-        List<DictionaryEntry> filtered = new ArrayList<>();
-        for (DictionaryEntry entry : allEntries) {
-            if (q.isEmpty() || matches(entry, q)) {
-                filtered.add(entry);
-            }
+        private final List<Fragment> pages;
+
+        HubPagerAdapter(@NonNull AppCompatActivity activity, List<Fragment> pages) {
+            super(activity);
+            this.pages = pages;
         }
 
-        adapter.submit(filtered);
+        @NonNull
+        @Override
+        public Fragment createFragment(int position) {
+            return pages.get(position);
+        }
 
-        boolean empty = filtered.isEmpty();
-        binding.recyclerDictionary.setVisibility(empty ? View.GONE : View.VISIBLE);
-        binding.textDictEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-
-        binding.textDictCount.setText(q.isEmpty()
-                ? allEntries.size() + " teny"
-                : filtered.size() + " teny hita");
-    }
-
-    private static boolean matches(DictionaryEntry entry, String q) {
-        String headword = entry.getHeadword();
-        String norm = entry.getHeadwordNorm();
-        return (headword != null && headword.toLowerCase().contains(q))
-                || (norm != null && norm.toLowerCase().contains(q));
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        executor.shutdownNow();
+        @Override
+        public int getItemCount() {
+            return pages.size();
+        }
     }
 }

@@ -76,6 +76,7 @@ public class MofonainaYearlyListActivity extends AppCompatActivity {
 
         binding = ActivityMofonainaYearlyListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) {

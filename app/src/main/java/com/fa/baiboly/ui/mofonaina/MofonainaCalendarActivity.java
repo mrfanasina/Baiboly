@@ -61,6 +61,7 @@ public class MofonainaCalendarActivity extends AppCompatActivity {
 
         binding = ActivityMofonainaCalendarBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 

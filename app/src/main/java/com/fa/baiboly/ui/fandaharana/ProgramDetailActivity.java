@@ -68,6 +68,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityProgramDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         service = new FandaharanaService(this);
         programId = getIntent().getLongExtra("programId", -1);

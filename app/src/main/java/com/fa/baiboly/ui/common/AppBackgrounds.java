@@ -343,6 +343,14 @@ public final class AppBackgrounds {
         bar.setTag(R.id.tag_bg_bar, key);
     }
 
+    /**
+     * Photo de fond associée à un écran (classe d'activité ou de fragment).
+     * Sert aussi à peindre la barre du haut en verre flouté.
+     */
+    public static int photoForScreen(Context context, String screenKey) {
+        return photoForKey(context, screenKey);
+    }
+
     /** Dans ces écrans, seule la photo de fond compte : les cartes gardent leur style. */
     private static int photoForKey(Context context, String screenKey) {
         if (HOME.equals(screenKey)) {

@@ -19,15 +19,21 @@ import androidx.fragment.app.Fragment;
 import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.data.CardOrderAdapter;
 import com.fa.baiboly.data.ColorManager;
+import com.fa.baiboly.data.HomeCustomCards;
+import com.fa.baiboly.ui.fandaharana.BiblePickerSheet;
+import com.fa.baiboly.ui.fandaharana.FanekenaPickerSheet;
+import com.fa.baiboly.ui.fandaharana.SongPickerSheet;
 import com.fa.baiboly.data.ai.AiPreferencesService;
 import com.fa.baiboly.databinding.FragmentSettingsBinding;
 import com.fa.baiboly.ui.common.AppBackgrounds;
+import com.fa.baiboly.ui.common.ChristmasMode;
 import com.fa.baiboly.ui.common.EdgeBars;
 import com.fa.baiboly.widgets.MofonainaOfflineWidget;
 import com.fa.baiboly.widgets.MofonainaOnlineWidget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -77,6 +83,7 @@ public class SettingsFragment extends Fragment {
         loadAndApplySettings();
         setupHomeBackground();
         setupCardStyle();
+        setupChristmas();
         setupThemeChanger();
         setupColors();
         setupTextSizeRealTime();
@@ -287,6 +294,38 @@ public class SettingsFragment extends Fragment {
     }
 
     // =========================
+    // MODE NOËL : neige en décembre, désactivable
+    // =========================
+    private void setupChristmas() {
+        binding.switchChristmas.setChecked(ChristmasMode.isEnabled(requireContext()));
+        updateChristmasSummary();
+
+        binding.switchChristmas.setOnCheckedChangeListener((buttonView, checked) -> {
+            ChristmasMode.setEnabled(requireContext(), checked);
+            updateChristmasSummary();
+            // La neige apparaît / disparaît tout de suite, sans recréer l'écran.
+            ChristmasMode.refresh(getActivity());
+        });
+
+        binding.rowChristmas.setOnClickListener(v -> binding.switchChristmas.toggle());
+    }
+
+    /** Résumé : mavitrika, miandry ny Desambra, na vonoina. */
+    private void updateChristmasSummary() {
+        if (binding == null) return;
+
+        int text;
+        if (!ChristmasMode.isEnabled(requireContext())) {
+            text = R.string.settings_noely_disabled;
+        } else if (ChristmasMode.isSeason()) {
+            text = R.string.settings_noely_season_on;
+        } else {
+            text = R.string.settings_noely_season_off;
+        }
+        binding.txtChristmasSummary.setText(text);
+    }
+
+    // =========================
     // THEME (REAL-TIME) : trois cartes tapables
     // =========================
     private void setupThemeChanger() {
@@ -492,36 +531,213 @@ public class SettingsFragment extends Fragment {
     }
 
     // =========================
-    // HOME CARD ORDER
+    // HOME CARD ORDER, VISIBILITÉ ET CARTES PERSONNALISÉES
     // =========================
-    private void setupCardOrder() {
-        List<String> order = getCardOrder();
-        CardOrderAdapter adapter = new CardOrderAdapter(order, newOrder -> {
-            saveCardOrder(newOrder);
-        });
+    private CardOrderAdapter cardOrderAdapter;
 
+    private void setupCardOrder() {
         binding.recyclerCardOrder.setLayoutManager(new LinearLayoutManager(requireContext()));
-        binding.recyclerCardOrder.setAdapter(adapter);
+        rebuildCardOrderList();
 
         ItemTouchHelper touchHelper = new ItemTouchHelper(
-                new CardOrderAdapter.CardTouchHelperCallback(adapter)
+                new CardOrderAdapter.CardTouchHelperCallback(cardOrderAdapter)
         );
         touchHelper.attachToRecyclerView(binding.recyclerCardOrder);
+
+        binding.btnAddCustomCard.setOnClickListener(v -> showAddCardTypePicker());
     }
 
+    /** Reconstruit la liste : cartes de l'accueil + cartes personnalisées. */
+    private void rebuildCardOrderList() {
+        Set<String> hidden = HomeCustomCards.getHidden(requireContext());
+        List<CardOrderAdapter.Item> items = new ArrayList<>();
+
+        for (String id : getCardOrder()) {
+            if (CardOrderAdapter.isBuiltIn(id)) {
+                items.add(new CardOrderAdapter.Item(
+                        id, CardOrderAdapter.labelFor(id), "",
+                        !hidden.contains(id), false));
+                continue;
+            }
+            HomeCustomCards.Card card = HomeCustomCards.get(requireContext(), id);
+            if (card == null) continue;
+            // Andininy / hira / fanekena : le nom suffit (il EST le contenu).
+            String subtitle = card.isNote() ? previewOf(card.content) : "";
+            String label = card.title.trim().isEmpty() ? card.content : card.title;
+            items.add(new CardOrderAdapter.Item(
+                    card.id, label, subtitle,
+                    !hidden.contains(card.id), true));
+        }
+
+        cardOrderAdapter = new CardOrderAdapter(items, cardOrderListener);
+        binding.recyclerCardOrder.setAdapter(cardOrderAdapter);
+    }
+
+    private static String previewOf(String text) {
+        if (text == null) return "";
+        String oneLine = text.replace('\n', ' ').trim();
+        return oneLine.length() > 60 ? oneLine.substring(0, 60) + "…" : oneLine;
+    }
+
+    private final CardOrderAdapter.Listener cardOrderListener =
+            new CardOrderAdapter.Listener() {
+                @Override
+                public void onOrderChanged(List<String> newOrder) {
+                    saveCardOrder(newOrder);
+                }
+
+                @Override
+                public void onVisibilityChanged(String cardId, boolean visible) {
+                    Set<String> hidden = HomeCustomCards.getHidden(requireContext());
+                    if (visible) {
+                        hidden.remove(cardId);
+                    } else {
+                        hidden.add(cardId);
+                    }
+                    HomeCustomCards.setHidden(requireContext(), hidden);
+                }
+
+                @Override
+                public void onCustomDeleted(String cardId) {
+                    confirmDeleteCustomCard(cardId);
+                }
+            };
+
+    private void confirmDeleteCustomCard(String cardId) {
+        HomeCustomCards.Card card = HomeCustomCards.get(requireContext(), cardId);
+        String label = card == null || card.title.trim().isEmpty()
+                ? "ity karatra ity" : "« " + card.title + " »";
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Fafao ity karatra ity ?")
+                .setMessage(label + " tsy hiseho intsony amin'ny fandraisana.")
+                .setPositiveButton("Fafao", (dialog, which) -> {
+                    HomeCustomCards.remove(requireContext(), cardId);
+                    Set<String> hidden = HomeCustomCards.getHidden(requireContext());
+                    hidden.remove(cardId);
+                    HomeCustomCards.setHidden(requireContext(), hidden);
+                    if (cardOrderAdapter != null) cardOrderAdapter.removeById(cardId);
+                })
+                .setNegativeButton(R.string.common_akatona, null)
+                .show();
+    }
+
+    // =========================
+    // AJOUT D'UNE CARTE PERSONNALISÉE
+    // =========================
+
+    private void showAddCardTypePicker() {
+        List<String> labels = HomeCustomCards.typeLabels();
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Karatra manokana vaovao")
+                .setItems(labels.toArray(new String[0]),
+                        (dialog, which) -> openAddCard(HomeCustomCards.typeAt(which)))
+                .setNegativeButton(R.string.common_akatona, null)
+                .show();
+    }
+
+    /** Chaque type ouvre son sélecteur ; le résultat crée la carte. */
+    private void openAddCard(String type) {
+        switch (type) {
+            case HomeCustomCards.TYPE_VERSE:
+                new BiblePickerSheet((reference, title) ->
+                        addCustomCard(type, title, reference))
+                        .show(getChildFragmentManager(), "bible_picker");
+                break;
+            case HomeCustomCards.TYPE_SONG:
+                new SongPickerSheet(song -> addCustomCard(type,
+                        (song.getCategory() == null ? "HIRA"
+                                : song.getCategory().toUpperCase())
+                                + " " + song.getNumber(),
+                        song.getId()))
+                        .show(getChildFragmentManager(), "song_picker");
+                break;
+            case HomeCustomCards.TYPE_FANEKENA:
+                new FanekenaPickerSheet((code, displayName) ->
+                        addCustomCard(type, displayName, code))
+                        .show(getChildFragmentManager(), "fanekena_picker");
+                break;
+            default:
+                showAddNoteCardDialog();
+                break;
+        }
+    }
+
+    /** Carte « naoty » : titre + texte libre. */
+    private void showAddNoteCardDialog() {
+        View view = LayoutInflater.from(requireContext())
+                .inflate(com.fa.baiboly.R.layout.dialog_add_note_card, null);
+        android.widget.EditText title = view.findViewById(R.id.editNoteTitle);
+        android.widget.EditText body = view.findViewById(R.id.editNoteBody);
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle("Karatra naoty")
+                .setView(view)
+                .setPositiveButton("Ampio", null)
+                .setNegativeButton(R.string.common_akatona, null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String titleText = title.getText() == null
+                            ? "" : title.getText().toString().trim();
+                    String bodyText = body.getText() == null
+                            ? "" : body.getText().toString().trim();
+                    if (titleText.isEmpty() && bodyText.isEmpty()) {
+                        title.setError("Fenoy ny lohateny na ny votoatiny");
+                        return;
+                    }
+                    addCustomCard(HomeCustomCards.TYPE_NOTE,
+                            titleText.isEmpty() ? "Naoty" : titleText,
+                            bodyText);
+                    dialog.dismiss();
+                }));
+
+        dialog.show();
+    }
+
+    /** Enregistre la carte, la place à la fin de la liste et rafraîchit. */
+    private void addCustomCard(String type, String title, String content) {
+        HomeCustomCards.add(requireContext(), type, title, content);
+        saveCardOrder(getCardOrder());
+        rebuildCardOrderList();
+        if (binding != null) {
+            binding.recyclerCardOrder.smoothScrollToPosition(
+                    Math.max(0, cardOrderAdapter.getItemCount() - 1));
+        }
+    }
+
+    /**
+     * Ordre complet : ordre enregistré, cartes intégrées normalisées, puis
+     * cartes personnalisées (ajoutées depuis, ou jamais placées).
+     */
     private List<String> getCardOrder() {
         String saved = preferences.getString(KEY_HOME_CARD_ORDER, null);
+        List<String> parsed = new ArrayList<>();
         if (saved != null && !saved.isEmpty()) {
-            String[] parts = saved.split(",");
-            List<String> order = new ArrayList<>();
-            for (String part : parts) {
-                if (!part.trim().isEmpty()) {
-                    order.add(part.trim());
-                }
+            for (String part : saved.split(",")) {
+                if (!part.trim().isEmpty()) parsed.add(part.trim());
             }
-            if (!order.isEmpty()) return CardOrderAdapter.normalize(order);
         }
-        return CardOrderAdapter.getDefaultOrder();
+
+        List<String> order = parsed.isEmpty()
+                ? CardOrderAdapter.getDefaultOrder()
+                : CardOrderAdapter.normalize(parsed);
+
+        Set<String> customIds = new java.util.HashSet<>(HomeCustomCards.ids(requireContext()));
+
+        // Retire les cartes personnalisées supprimées, garde les intégrées.
+        List<String> cleaned = new ArrayList<>();
+        for (String id : order) {
+            if (CardOrderAdapter.isBuiltIn(id) || customIds.contains(id)) {
+                if (!cleaned.contains(id)) cleaned.add(id);
+            }
+        }
+        // Cartes personnalisées jamais placées : à la fin.
+        for (String id : customIds) {
+            if (!cleaned.contains(id)) cleaned.add(id);
+        }
+        return cleaned;
     }
 
     private void saveCardOrder(List<String> order) {

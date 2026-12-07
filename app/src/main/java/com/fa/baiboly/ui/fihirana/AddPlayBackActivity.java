@@ -79,6 +79,7 @@ public class AddPlayBackActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         binding = ActivityAddPlaybackBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         playbackManager = new PlaybackManager(this);
         store = new PlaybackStore(this);

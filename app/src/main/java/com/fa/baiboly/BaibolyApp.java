@@ -15,6 +15,7 @@ import androidx.fragment.app.FragmentManager;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import com.fa.baiboly.ui.common.AppBackgrounds;
+import com.fa.baiboly.ui.common.ChristmasMode;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -77,14 +78,16 @@ public class BaibolyApp extends Application {
 
             @Override
             public void onActivityResumed(@NonNull Activity activity) {
-                if (SKIP_ACTIVITIES.contains(activity.getClass().getName())) {
-                    return;
+                if (!SKIP_ACTIVITIES.contains(activity.getClass().getName())) {
+                    View content = activity.findViewById(android.R.id.content);
+                    if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
+                        AppBackgrounds.applyScreen(((ViewGroup) content).getChildAt(0),
+                                activity.getClass().getName());
+                    }
                 }
-                View content = activity.findViewById(android.R.id.content);
-                if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
-                    AppBackgrounds.applyScreen(((ViewGroup) content).getChildAt(0),
-                            activity.getClass().getName());
-                }
+                // Mode Noël : neige par-dessus l'écran, en décembre seulement
+                // (aucune vue ajoutée le reste de l'année).
+                ChristmasMode.attach(activity);
             }
 
             @Override

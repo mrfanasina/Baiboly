@@ -42,6 +42,7 @@ public class SongListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySongListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         // Performance & Refresh Rate
         WindowManager.LayoutParams params = getWindow().getAttributes();

@@ -164,6 +164,70 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ========================= -->
+        <!-- MODE NOËL : neige en décembre, désactivable -->
+        <!-- ========================= -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardChristmas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            style="@style/Widget.Material3.CardView.Filled"
+            android:layout_marginBottom="16dp">
+
+            <LinearLayout
+                android:id="@+id/rowChristmas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/ic_snowflake"
+                    android:scaleType="centerInside"
+                    android:layout_marginEnd="14dp"
+                    app:tint="?attr/colorPrimary"
+                    android:contentDescription="@string/settings_noely" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_noely"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/colorOnSurface"/>
+
+                    <TextView
+                        android:id="@+id/txtChristmasSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_noely_summary"
+                        android:textSize="13sp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:layout_marginTop="2dp"/>
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchChristmas"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ========================= -->
         <!-- THEME SECTION (MODERNE RADIO) -->
         <!-- ========================= -->
         <com.google.android.material.card.MaterialCardView
@@ -643,7 +707,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ========================= -->
-        <!-- HOME CARD ORDER -->
+        <!-- HOME CARDS : ordre, affichage, cartes personnalisées -->
         <!-- ========================= -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -685,16 +749,28 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/settings_alamino_arak_izay_mety_aminao"
+                    android:text="Tariho (glisser) hanovana ny filaharana. Asehoy na afeno ny karatra tsirairay, ary ampidiro ny karatra manokana : andininy, hira, fanekena na naoty."
                     android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:layout_marginBottom="12dp"/>
+                    android:layout_marginBottom="8dp"/>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recyclerCardOrder"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"/>
+
+                <!-- Ajout d'une carte personnalisée (verset, chant, fanekena, note) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddCustomCard"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Ampio karatra manokana"
+                    app:icon="@drawable/ic_add"
+                    app:iconGravity="textStart"
+                    app:cornerRadius="18dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

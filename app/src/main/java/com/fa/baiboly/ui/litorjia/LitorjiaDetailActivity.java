@@ -90,6 +90,7 @@ public class LitorjiaDetailActivity extends AppCompatActivity
         ColorManager.applyGlobalTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_litorjia_detail);
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, findViewById(android.R.id.content));
 
         WindowManager.LayoutParams wp = getWindow().getAttributes();
         wp.preferredRefreshRate = 120.0f;

@@ -51,6 +51,7 @@ public class DictionaryOccurrencesActivity extends AppCompatActivity {
 
         binding = ActivityDictionaryOccurrencesBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 

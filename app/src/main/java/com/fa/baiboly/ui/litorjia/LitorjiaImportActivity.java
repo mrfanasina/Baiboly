@@ -65,6 +65,7 @@ public class LitorjiaImportActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_litorjia_import);
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, findViewById(android.R.id.content));
 
         repo = new LitorjiaRepository(this);
         mergeMode = getIntent().getBooleanExtra("merge", false);

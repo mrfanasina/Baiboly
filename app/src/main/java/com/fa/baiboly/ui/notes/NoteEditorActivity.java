@@ -99,6 +99,7 @@ public class NoteEditorActivity extends AppCompatActivity {
         binding = com.fa.baiboly.databinding.ActivityNoteEditorBinding
                 .inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         noteService = new NoteService(this);
 

@@ -5,10 +5,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Fond transparent : la photo de l'écran (posée par le verre de la
+         barre) reste visible derrière le contenu. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/background"
+        android:background="@android:color/transparent"
         android:orientation="vertical">
 
         <androidx.appcompat.widget.Toolbar

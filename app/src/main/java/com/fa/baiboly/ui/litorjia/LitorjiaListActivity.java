@@ -68,6 +68,7 @@ public class LitorjiaListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityLitorjiaListBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.preferredRefreshRate = 120.0f;

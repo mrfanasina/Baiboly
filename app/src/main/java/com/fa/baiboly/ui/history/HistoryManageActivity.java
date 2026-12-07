@@ -72,6 +72,7 @@ public class HistoryManageActivity extends AppCompatActivity {
 
         binding = ActivityHistoryManageBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         historyService = new HistoryService(this);
         fihiranaService = new FihiranaService(this);

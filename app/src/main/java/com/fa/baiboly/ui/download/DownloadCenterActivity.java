@@ -136,6 +136,7 @@ public class DownloadCenterActivity extends AppCompatActivity
 
         binding = ActivityDownloadCenterBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         historyStore = new DownloadHistoryStore(this);
         manifestClient = new ServerManifestClient(this);
@@ -330,33 +331,39 @@ public class DownloadCenterActivity extends AppCompatActivity
             binding.cardUpdate.setVisibility(View.GONE);
             return;
         }
-        if (!appUpdate.isNewerThan(installedVersionCode(), installedVersionName())) {
-            binding.cardUpdate.setVisibility(View.GONE);
-            return;
-        }
-        binding.cardUpdate.setVisibility(View.VISIBLE);
-        binding.textUpdateStatus.setText(R.string.download_center_update_available);
-        if (appUpdate.getVersionName() != null
-                && !appUpdate.getVersionName().isEmpty()) {
-            binding.textUpdateVersion.setText(getString(
-                    R.string.download_center_version_prefix, appUpdate.getVersionName()));
-        } else if (appUpdate.getVersionCode() > 0) {
-            binding.textUpdateVersion.setText(getString(
-                    R.string.download_center_version_prefix,
-                    String.valueOf(appUpdate.getVersionCode())));
-        } else {
-            binding.textUpdateVersion.setText("");
-        }
+        // 1 = le serveur publie plus récent, 0 = même version,
+        // -1 = la version installée est plus récente (build debug / beta).
+        int comparison = appUpdate.compareToInstalled(
+                installedVersionCode(), installedVersionName());
+        boolean newer = comparison > 0;
 
-        // Version installée explicitement comparée à la version stable publiée.
         String current = installedVersionName();
-        binding.textCurrentVersion.setText(getString(
-                R.string.download_center_update_versions,
-                current.isEmpty() ? "?" : "v" + current,
-                AppUpdateNotifier.versionLabel(appUpdate)));
+        String currentLabel = current.isEmpty() ? "?" : "v" + current;
+        // La carte affiche toujours la version présente sur le serveur.
+        String serverLabel = AppUpdateNotifier.versionLabel(appUpdate);
+
+        binding.cardUpdate.setVisibility(View.VISIBLE);
+        binding.textUpdateVersion.setText(serverLabel);
+
+        if (newer) {
+            binding.textUpdateStatus.setVisibility(View.VISIBLE);
+            binding.textUpdateStatus.setText(R.string.download_center_update_available);
+            binding.textCurrentVersion.setText(getString(
+                    R.string.download_center_update_versions,
+                    currentLabel, serverLabel));
+            binding.layoutUpdateActions.setVisibility(View.VISIBLE);
+        } else {
+            // Rien à installer : on indique seulement où l'on se situe.
+            binding.textUpdateStatus.setVisibility(View.GONE);
+            binding.textCurrentVersion.setText(comparison == 0
+                    ? getString(R.string.download_center_version_current_stable)
+                    : getString(R.string.download_center_version_debug_newer,
+                            currentLabel));
+            binding.layoutUpdateActions.setVisibility(View.GONE);
+        }
 
         StringBuilder desc = new StringBuilder();
-        List<String> notes = appUpdate.getChangelog();
+        List<String> notes = newer ? appUpdate.getChangelog() : null;
         if (notes != null && !notes.isEmpty()) {
             for (String note : notes) {
                 if (desc.length() > 0) desc.append('\n');
@@ -368,7 +375,7 @@ public class DownloadCenterActivity extends AppCompatActivity
             binding.textUpdateDesc.setVisibility(View.GONE);
         }
 
-        if (appUpdate.getSize() > 0) {
+        if (newer && appUpdate.getSize() > 0) {
             binding.textUpdateSize.setVisibility(View.VISIBLE);
             binding.textUpdateSize.setText(
                     getString(R.string.download_center_size,

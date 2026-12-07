@@ -19,8 +19,8 @@ android {
         applicationId = "com.fa.baiboly"
         minSdk = 23
         targetSdk = 36
-        versionCode = 3
-        versionName = "5.3"
+        versionCode = 4
+        versionName = "5.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

@@ -3,6 +3,7 @@ package com.fa.baiboly.data;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -10,35 +11,55 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fa.baiboly.R;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Adapter for the home card order list in settings.
- * Supports drag-and-drop reordering via ItemTouchHelper.
+ * Adapter de la liste « Filaharana mofonaina » des paramètres.
+ *
+ * <p>Chaque ligne porte l'ordre (glisser-déposer), un interrupteur
+ * « hita / tsy hita » et, pour une carte personnalisée, un bouton de
+ * suppression.</p>
  */
 public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.ViewHolder> {
 
-    private List<String> cardIds;
-    private final List<String> cardLabels;
-    private OnOrderChangedListener listener;
+    /** Une ligne de la liste : carte intégrée ou carte personnalisée. */
+    public static final class Item {
+        public final String id;
+        public final String label;
+        public final String subtitle;
+        public final boolean visible;
+        public final boolean custom;
 
-    public interface OnOrderChangedListener {
-        void onOrderChanged(List<String> newOrder);
-    }
-
-    public CardOrderAdapter(List<String> cardIds, OnOrderChangedListener listener) {
-        this.cardIds = new ArrayList<>(cardIds);
-        this.cardLabels = new ArrayList<>();
-        this.listener = listener;
-
-        // Map IDs to display labels
-        for (String id : cardIds) {
-            cardLabels.add(getLabel(id));
+        public Item(String id, String label, String subtitle,
+                    boolean visible, boolean custom) {
+            this.id = id;
+            this.label = label;
+            this.subtitle = subtitle != null ? subtitle : "";
+            this.visible = visible;
+            this.custom = custom;
         }
     }
+
+    public interface Listener {
+        void onOrderChanged(List<String> newOrder);
+
+        void onVisibilityChanged(String cardId, boolean visible);
+
+        void onCustomDeleted(String cardId);
+    }
+
+    private final List<Item> items;
+
+    public CardOrderAdapter(List<Item> items, Listener listener) {
+        this.items = new ArrayList<>(items);
+        this.listener = listener;
+    }
+
+    private final Listener listener;
 
     @NonNull
     @Override
@@ -50,38 +71,67 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.textCardName.setText(cardLabels.get(position));
+        Item item = items.get(position);
+        holder.textCardName.setText(item.label);
+        holder.textCardSubtitle.setText(item.subtitle);
+        holder.textCardSubtitle.setVisibility(
+                item.subtitle.isEmpty() ? View.GONE : View.VISIBLE);
+
+        // Ne pas rappeler le listener pendant la pose de la valeur.
+        holder.switchVisible.setOnCheckedChangeListener(null);
+        holder.switchVisible.setChecked(item.visible);
+        holder.switchVisible.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (listener != null) {
+                listener.onVisibilityChanged(item.id, isChecked);
+            }
+        });
+
+        holder.btnDelete.setVisibility(item.custom ? View.VISIBLE : View.GONE);
+        holder.btnDelete.setOnClickListener(v -> {
+            if (listener != null) listener.onCustomDeleted(item.id);
+        });
     }
 
     @Override
     public int getItemCount() {
-        return cardIds.size();
+        return items.size();
     }
 
-    /**
-     * Move item from one position to another (for drag-and-drop)
-     */
+    /** Déplace une ligne (glisser-déposer) et enregistre le nouvel ordre. */
     public void moveItem(int fromPosition, int toPosition) {
-        Collections.swap(cardIds, fromPosition, toPosition);
-        Collections.swap(cardLabels, fromPosition, toPosition);
+        if (fromPosition < 0 || toPosition < 0
+                || fromPosition >= items.size() || toPosition >= items.size()) {
+            return;
+        }
+        Collections.swap(items, fromPosition, toPosition);
         notifyItemMoved(fromPosition, toPosition);
+        notifyOrderChanged();
+    }
 
-        if (listener != null) {
-            listener.onOrderChanged(new ArrayList<>(cardIds));
+    /** Retire une carte personnalisée de la liste (déjà supprimée du stockage). */
+    public void removeById(String cardId) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).id.equals(cardId)) {
+                items.remove(i);
+                notifyItemRemoved(i);
+                notifyOrderChanged();
+                return;
+            }
         }
     }
 
-    /**
-     * Get the current card order
-     */
-    public List<String> getCurrentOrder() {
-        return new ArrayList<>(cardIds);
+    private void notifyOrderChanged() {
+        if (listener != null) listener.onOrderChanged(getCurrentOrder());
     }
 
-    /**
-     * Map card ID to display label
-     */
-    private static String getLabel(String id) {
+    public List<String> getCurrentOrder() {
+        List<String> order = new ArrayList<>();
+        for (Item item : items) order.add(item.id);
+        return order;
+    }
+
+    /** Libellé d'une carte intégrée de l'accueil. */
+    public static String labelFor(String id) {
         switch (id) {
             case "aina": return "Aina sy Fahasalamana";
             case "mofonaina": return "Mofonaina";
@@ -92,6 +142,10 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
             case "favorites": return "Tianao indrindra";
             default: return id;
         }
+    }
+
+    public static boolean isBuiltIn(String id) {
+        return getDefaultOrder().contains(id);
     }
 
     /**
@@ -115,9 +169,7 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
         return order;
     }
 
-    /**
-     * Get default card order
-     */
+    /** Ordre par défaut des cartes de l'accueil. */
     public static List<String> getDefaultOrder() {
         List<String> order = new ArrayList<>();
         order.add("mofonaina");
@@ -133,16 +185,20 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         TextView textCardName;
+        TextView textCardSubtitle;
+        MaterialSwitch switchVisible;
+        ImageButton btnDelete;
 
         ViewHolder(View itemView) {
             super(itemView);
             textCardName = itemView.findViewById(R.id.textCardName);
+            textCardSubtitle = itemView.findViewById(R.id.textCardSubtitle);
+            switchVisible = itemView.findViewById(R.id.switchCardVisible);
+            btnDelete = itemView.findViewById(R.id.btnDeleteCard);
         }
     }
 
-    /**
-     * ItemTouchHelper.Callback for drag-and-drop
-     */
+    /** Glisser-déposer vertical (l'ordre est enregistré à chaque déplacement). */
     public static class CardTouchHelperCallback extends ItemTouchHelper.Callback {
 
         private final CardOrderAdapter adapter;
@@ -152,7 +208,8 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
         }
 
         @Override
-        public int getMovementFlags(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder) {
+        public int getMovementFlags(RecyclerView recyclerView,
+                                    RecyclerView.ViewHolder viewHolder) {
             int dragFlags = ItemTouchHelper.UP | ItemTouchHelper.DOWN;
             return makeMovementFlags(dragFlags, 0);
         }
@@ -167,7 +224,7 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
 
         @Override
         public void onSwiped(RecyclerView.ViewHolder viewHolder, int direction) {
-            // No swipe action
+            // Pas d'action au balayage.
         }
     }
 }

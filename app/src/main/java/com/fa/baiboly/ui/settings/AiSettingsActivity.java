@@ -50,6 +50,7 @@ public class AiSettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAiSettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.fa.baiboly.ui.common.GlassTopBar.install(this, binding.getRoot());
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
 
