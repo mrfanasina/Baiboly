@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -34,7 +35,10 @@ import com.fa.baiboly.models.MofonainaData;
 import com.fa.baiboly.models.PerikopaDay;
 import com.fa.baiboly.ui.common.AppBackgrounds;
 import com.fa.baiboly.ui.common.ChristmasMode;
+import com.fa.baiboly.ui.common.FocusHighlighter;
 import com.fa.baiboly.ui.common.GlassCardHelper;
+import com.fa.baiboly.ui.common.RemoteUi;
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.ui.fanekena.CodeAdapter;
 import com.fa.baiboly.ui.fanekena.FanekenaActivity;
 import com.fa.baiboly.ui.fihirana.SongDetailActivity;
@@ -193,6 +197,11 @@ public class HomeFragment extends Fragment {
         // Mode Noël : message festif, en décembre uniquement.
         updateChristmasGreeting();
 
+        // Tablette / Google TV : colonne centrée et navigation à la
+        // télécommande. Sur téléphone, ces deux appels ne changent rien.
+        applyResponsiveLayout();
+        setupRemoteNavigation();
+
         return binding.getRoot();
     }
 
@@ -230,6 +239,14 @@ public class HomeFragment extends Fragment {
         // Les listes arrivent après coup : rien ne doit toucher une vue morte.
         homeHandler.removeCallbacksAndMessages(null);
         binding = null;
+        // La grille est reconstruite avec la nouvelle vue : ses anciennes
+        // colonnes ne doivent pas être réutilisées.
+        columnsContainer = null;
+        gridEnabled = false;
+        gridColumns = 0;
+        gridNeedsRebuild = false;
+        gridCards.clear();
+        gridVisibilitySignature = null;
         super.onDestroyView();
     }
 
@@ -373,6 +390,7 @@ public class HomeFragment extends Fragment {
                 intent.putExtra("reading", verse[1]);
                 startActivity(intent);
             });
+            FocusHighlighter.attach(item);
             container.addView(item);
         }
     }
@@ -413,6 +431,7 @@ public class HomeFragment extends Fragment {
         row.setLayoutParams(lp);
 
         row.setOnClickListener(listener);
+        FocusHighlighter.attach(row);
         container.addView(row);
     }
 
@@ -517,8 +536,14 @@ public class HomeFragment extends Fragment {
      * Shows ALL perikopa readings (up to 3) with liturgical color backgrounds.
      */
     private void loadPerikopa(boolean alreadyShown) {
-        // Carte déjà posée depuis le dernier passage (données du jour).
-        if (alreadyShown) {
+        // Réglage : ne montrer la perikopa que les jours où elle existe.
+        final boolean onlyWhenAvailable = requireContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(SettingsFragment.KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, false);
+
+        // Carte déjà posée depuis le dernier passage (données du jour). Avec
+        // le réglage « jours disponibles », on relit : il a pu changer.
+        if (alreadyShown && !onlyWhenAvailable) {
             HomeCache.Snapshot snapshot = HomeCache.peek();
             if (snapshot != null && snapshot.perikopa != null) return;
         }
@@ -526,14 +551,20 @@ public class HomeFragment extends Fragment {
         final Context context = requireContext().getApplicationContext();
 
         homeExecutor.execute(() -> {
+            // null : pas de perikopa aujourd'hui et réglage « jours
+            // disponibles » → la carte n'est pas affichée.
             final HomeCache.PerikopaData data = HomeCache.loadPerikopa(context);
-            if (data == null) return;
 
             homeHandler.post(() -> {
                 if (binding == null || !isAdded()) return;
 
-                HomeCache.current().perikopa = data;
-                renderPerikopa(data);
+                HomeCache.Snapshot snapshot = HomeCache.current();
+                snapshot.perikopaAvailable = data != null;
+                if (data != null) {
+                    snapshot.perikopa = data;
+                    renderPerikopa(data);
+                }
+                applyCardVisibility();
             });
         });
     }
@@ -610,6 +641,7 @@ public class HomeFragment extends Fragment {
         row.setLayoutParams(lp);
 
         row.setOnClickListener(listener);
+        FocusHighlighter.attach(row);
         container.addView(row);
     }
 
@@ -740,33 +772,21 @@ public class HomeFragment extends Fragment {
         viewMap.put("history", R.id.cardHistory);
         viewMap.put("favorites", R.id.cardFavorites);
 
-        // Find the parent LinearLayout (inside NestedScrollView)
-        android.view.ViewGroup root = binding.getRoot();
-        android.widget.LinearLayout linearParent = null;
-        if (root instanceof android.widget.LinearLayout) {
-            // root -> NestedScrollView -> LinearLayout
-            for (int i = 0; i < ((android.view.ViewGroup) root).getChildCount(); i++) {
-                android.view.View child = ((android.view.ViewGroup) root).getChildAt(i);
-                if (child instanceof androidx.core.widget.NestedScrollView) {
-                    androidx.core.widget.NestedScrollView sv = (androidx.core.widget.NestedScrollView) child;
-                    if (sv.getChildCount() > 0 && sv.getChildAt(0) instanceof android.widget.LinearLayout) {
-                        linearParent = (android.widget.LinearLayout) sv.getChildAt(0);
-                        break;
-                    }
-                }
-            }
-        }
+        // Conteneur des cartes (identifié directement : la structure autour
+        // peut varier selon la taille d'écran).
+        android.widget.LinearLayout linearParent = binding.homeCards;
 
         if (linearParent == null) return;
 
+        // Tablette / TV : les cartes vont dans une grille ; sur téléphone
+        // elles restent empilées verticalement comme avant.
+        ensureColumns();
+        final boolean grid = gridEnabled;
+
         // Les cartes personnalisées sont reconstruites à chaque passage :
-        // on retire les anciennes de l'écran.
-        for (int i = linearParent.getChildCount() - 1; i >= 0; i--) {
-            android.view.View child = linearParent.getChildAt(i);
-            if (child.getTag(R.id.tag_home_custom) != null) {
-                linearParent.removeView(child);
-            }
-        }
+        // on retire les anciennes (la grille est de toute façon reposée
+        // entièrement, voir gridNeedsRebuild).
+        removeCustomCardViews(linearParent);
 
         // Reorder views : on retire puis réinsère les cartes dans l'ordre
         // choisi (bringToFront inversait l'ordre affiché).
@@ -784,19 +804,33 @@ public class HomeFragment extends Fragment {
 
             Integer viewId = viewMap.get(id);
             if (viewId == null) continue;
-            android.view.View view = linearParent.findViewById(viewId);
-            if (view != null && view.getParent() == linearParent && !ordered.contains(view)) {
+            android.view.View view = binding.getRoot().findViewById(viewId);
+            if (view != null && view != linearParent && !ordered.contains(view)) {
                 view.setVisibility(View.VISIBLE);
                 ordered.add(view);
             }
         }
 
-        List<android.view.View> attached = new ArrayList<>();
+        // Détache les cartes déjà posées (pile ou colonnes) avant de les
+        // reposer dans l'ordre : addView refuse un enfant déjà attaché.
         for (android.view.View card : ordered) {
-            if (card.getParent() == linearParent) attached.add(card);
+            if (card.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) card.getParent()).removeView(card);
+            }
         }
-        for (android.view.View card : attached) linearParent.removeView(card);
-        for (android.view.View card : ordered) linearParent.addView(card);
+
+        if (grid) {
+            // Grille de petites cartes : le placement réel est fait après le
+            // calcul de visibilité (applyCardVisibility), pour qu'une carte
+            // masquée ne décale pas l'ordre des cartes visibles.
+            gridCards.clear();
+            gridCards.addAll(ordered);
+            gridVisibilitySignature = null;
+            gridNeedsRebuild = true;
+            for (android.view.View card : ordered) styleCardForLargeScreen(card);
+        } else {
+            for (android.view.View card : ordered) linearParent.addView(card);
+        }
 
         applyCardVisibility();
         // Les cartes personnalisées reçoivent le même fond (photo ou uni)
@@ -805,6 +839,95 @@ public class HomeFragment extends Fragment {
                 "com.fa.baiboly.ui.home.HomeFragment");
         linearParent.requestLayout();
         linearParent.invalidate();
+    }
+
+    // =========================================================
+    // GRAND ÉCRAN : GRILLE DE PETITES CARTES
+    // =========================================================
+
+    /** Vrai quand les cartes de l'accueil sont disposées en grille. */
+    private boolean gridEnabled;
+
+    /** Nombre de colonnes de la grille en cours. */
+    private int gridColumns;
+
+    /** Force la repose complète de la grille (ordre ou cartes changés). */
+    private boolean gridNeedsRebuild;
+
+    /** Conteneur de la grille (rangées empilées), null sur téléphone. */
+    private LinearLayout columnsContainer;
+
+    /**
+     * Nombre de colonnes de l'accueil sur grand écran : 0 sur téléphone,
+     * sinon à peu près une colonne de 400dp de large (2 à 4). Plus de
+     * colonnes = des cartes plus petites, qu'on lit d'un seul regard.
+     */
+    private int gridColumnCount() {
+        Context context = getContext();
+        if (context == null || !RemoteUi.isWide(context)) return 0;
+
+        int width = RemoteUi.screenWidthDp(context);
+        if (width < 700) return 0;
+        return Math.max(2, Math.min(4, Math.round(width / 400f)));
+    }
+
+    /** Grand écran : cartes un peu plus arrondies, relief léger. */
+    private void styleCardForLargeScreen(android.view.View card) {
+        if (!(card instanceof com.google.android.material.card.MaterialCardView)) return;
+        com.google.android.material.card.MaterialCardView materialCard =
+                (com.google.android.material.card.MaterialCardView) card;
+        materialCard.setRadius(UiUtils.dp(requireContext(), 18f));
+        materialCard.setCardElevation(UiUtils.dp(requireContext(), 2f));
+    }
+
+    /**
+     * Construit une seule fois le conteneur horizontal et ses colonnes. Il est
+     * ajouté sous l'en-tête (titre du jour) ; la promo widget peut s'intercaler
+     * entre les deux.
+     */
+    private void ensureColumns() {
+        if (binding == null) return;
+
+        final int count = gridColumnCount();
+        if (count == 0) {
+            gridEnabled = false;
+            columnsContainer = null;
+            return;
+        }
+        if (gridEnabled && columnsContainer != null
+                && columnsContainer.getParent() == binding.homeCards
+                && gridColumns == count) {
+            return;
+        }
+
+        // Le nombre de colonnes a changé : on repart d'un conteneur neuf.
+        if (columnsContainer != null
+                && columnsContainer.getParent() instanceof ViewGroup) {
+            ((ViewGroup) columnsContainer.getParent()).removeView(columnsContainer);
+        }
+        columnsContainer = null;
+
+        gridEnabled = true;
+        gridColumns = count;
+
+        // Conteneur vertical : il empile les rangées (une rangée de colonnes,
+        // ou une carte pleine largeur comme le Mofonaina).
+        columnsContainer = new LinearLayout(requireContext());
+        columnsContainer.setId(View.generateViewId());
+        columnsContainer.setOrientation(LinearLayout.VERTICAL);
+        columnsContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FocusHighlighter.allowOverflow(columnsContainer);
+
+        binding.homeCards.addView(columnsContainer);
+    }
+
+    /** Retire les cartes personnalisées déjà posées dans un conteneur. */
+    private static void removeCustomCardViews(ViewGroup container) {
+        for (int i = container.getChildCount() - 1; i >= 0; i--) {
+            View child = container.getChildAt(i);
+            if (child.getTag(R.id.tag_home_custom) != null) container.removeView(child);
+        }
     }
 
     /** Cartes de l'accueil masquées dans les paramètres. */
@@ -821,6 +944,11 @@ public class HomeFragment extends Fragment {
     private void applyCardVisibility() {
         if (binding == null) return;
 
+        // Télécommande : si la carte qui avait le focus vient d'être masquée
+        // (doublon mofonaina, carte chargée plus tard…), on repose le focus
+        // sur la première carte visible pour ne pas le perdre.
+        final boolean hadFocus = binding.getRoot().findFocus() != null;
+
         // Le mofonaina n'apparaît qu'une fois son contenu chargé.
         setCardShown(binding.cardMofonaina,
                 currentMofonaina != null && !hiddenCards.contains("mofonaina"));
@@ -828,14 +956,214 @@ public class HomeFragment extends Fragment {
                 !hiddenCards.contains("reading") && !readingDuplicatesMofonaina());
         setCardShown(binding.cardDictionary,
                 !hiddenCards.contains("diksionera"));
+        // Perikopa : masquée seulement si le réglage demande de ne l'afficher
+        // que les jours où elle existe (et qu'aucune lecture n'est chargée).
+        HomeCache.Snapshot perikopaSnapshot = HomeCache.peek();
         setCardShown(binding.cardPerikopa,
-                !hiddenCards.contains("perikopa"));
+                (perikopaSnapshot == null || perikopaSnapshot.perikopaAvailable)
+                        && !hiddenCards.contains("perikopa"));
         setCardShown(binding.cardHistory,
                 !hiddenCards.contains("history"));
         setCardShown(binding.cardFavorites,
                 !hiddenCards.contains("favorites"));
         setCardShown(binding.cardAina,
                 ainaLoaded && !hiddenCards.contains("aina"));
+
+        if (hadFocus && binding.getRoot().findFocus() == null
+                && RemoteUi.usesFocusNavigation(requireContext())) {
+            View first = firstFocusableCard();
+            if (first != null) first.requestFocus();
+        }
+
+        // Grand écran : la grille est reposée quand l'ensemble des cartes
+        // visibles change (mofonaina chargé, doublon masqué, aina prêt…).
+        reflowGridIfNeeded();
+    }
+
+    /** Cartes de l'accueil dans l'ordre choisi (grille grand écran). */
+    private final List<View> gridCards = new ArrayList<>();
+
+    /** Ensemble de visibilités au dernier placement en colonnes. */
+    private String gridVisibilitySignature;
+
+    /**
+     * Repose la grille seulement si la liste des cartes visibles a changé :
+     * évite de déplacer les vues à chaque rafraîchissement de données.
+     */
+    private void reflowGridIfNeeded() {
+        if (binding == null || !gridEnabled || columnsContainer == null) return;
+        if (gridCards.isEmpty()) return;
+
+        StringBuilder signature = new StringBuilder(gridCards.size());
+        for (View card : gridCards) {
+            signature.append(card.getVisibility() == View.VISIBLE ? '1' : '0');
+        }
+        String value = signature.toString();
+        if (!gridNeedsRebuild && value.equals(gridVisibilitySignature)) return;
+        gridVisibilitySignature = value;
+        gridNeedsRebuild = false;
+        placeCardsInGrid();
+    }
+
+    /** Cartes empilées au maximum dans une colonne à côté du Mofonaina. */
+    private static final int SIDE_STACK_LIMIT = 2;
+
+    /**
+     * Repose la grille dans l'ordre choisi : des rangées de colonnes de même
+     * largeur. La carte Mofonaina vaut exactement deux colonnes — jamais
+     * trois, et jamais toute la largeur quand la grille en compte davantage.
+     * La ou les colonnes restantes de sa rangée empilent les cartes suivantes
+     * (le petit dictionnaire vient ainsi sous le Vakiteny anio) au lieu de
+     * laisser un grand vide à côté de la carte. Une carte masquée ne décale
+     * pas les cartes visibles.
+     */
+    private void placeCardsInGrid() {
+        if (binding == null || columnsContainer == null || gridCards.isEmpty()) return;
+
+        View focused = binding.getRoot().findFocus();
+
+        // Toute la grille est reconstruite : on détache d'abord les cartes.
+        columnsContainer.removeAllViews();
+        for (View card : gridCards) {
+            if (card.getParent() instanceof ViewGroup) {
+                ((ViewGroup) card.getParent()).removeView(card);
+            }
+        }
+
+        final int count = gridColumns;
+        if (count == 0) return;
+
+        final int gap = requireContext().getResources()
+                .getDimensionPixelSize(R.dimen.home_card_gap);
+
+        final List<View> visible = new ArrayList<>();
+        for (View card : gridCards) {
+            if (card.getVisibility() == View.VISIBLE) visible.add(card);
+        }
+
+        int index = 0;
+        while (index < visible.size()) {
+
+            // Mofonaina : deux colonnes, les autres cartes à côté.
+            if (isSpanningCard(visible.get(index))) {
+                index = addSpanningRow(visible, index, count, gap);
+                continue;
+            }
+
+            // Rangée de cartes normales : une carte par colonne.
+            LinearLayout row = newGridViewRow();
+            int used = 0;
+            while (index < visible.size() && used < count
+                    && !isSpanningCard(visible.get(index))) {
+                addGridCell(row, visible.get(index), 1f, used == 0, gap);
+                used++;
+                index++;
+            }
+            addGridRowSpacers(row, used, count, gap);
+            columnsContainer.addView(row);
+        }
+
+        // Le déplacement a pu faire perdre le focus télécommande.
+        if (focused != null && !focused.hasFocus()) focused.requestFocus();
+    }
+
+    /**
+     * Rangée du Mofonaina : la carte prend deux colonnes, et les colonnes
+     * restantes empilent les cartes suivantes (deux au plus par colonne) pour
+     * remplir la hauteur de la carte au lieu de laisser un vide. Renvoie
+     * l'index de la première carte non utilisée.
+     */
+    private int addSpanningRow(List<View> visible, int index, int count, int gap) {
+        final int span = Math.min(2, count);
+        final int sideColumns = count - span;
+
+        LinearLayout row = newGridViewRow();
+        addGridCell(row, visible.get(index), span, true, gap);
+        index++;
+
+        List<LinearLayout> columns = new ArrayList<>();
+        for (int c = 0; c < sideColumns; c++) {
+            LinearLayout column = new LinearLayout(requireContext());
+            column.setId(View.generateViewId());
+            column.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMarginStart(gap);
+            column.setLayoutParams(lp);
+            FocusHighlighter.allowOverflow(column);
+            columns.add(column);
+            row.addView(column);
+        }
+
+        if (sideColumns > 0) {
+            int slot = 0;
+            int stacked = 0;
+            while (index < visible.size()
+                    && stacked < sideColumns * SIDE_STACK_LIMIT) {
+                View next = visible.get(index);
+                if (isSpanningCard(next)) break;
+                addStackedCell(columns.get(slot % sideColumns), next, gap);
+                slot++;
+                stacked++;
+                index++;
+            }
+        }
+
+        columnsContainer.addView(row);
+        return index;
+    }
+
+    /** Cellule d'une rangée horizontale : largeur en « poids ». */
+    private void addGridCell(LinearLayout row, View card, float weight,
+                            boolean first, int gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+        lp.setMarginStart(first ? 0 : gap);
+        lp.bottomMargin = gap;
+        card.setLayoutParams(lp);
+        row.addView(card);
+    }
+
+    /** Carte empilée dans une colonne : toute la largeur de la colonne. */
+    private void addStackedCell(LinearLayout column, View card, int gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = gap;
+        card.setLayoutParams(lp);
+        column.addView(card);
+    }
+
+    /** Rangée horizontale qui reçoit des cellules de une ou deux colonnes. */
+    private LinearLayout newGridViewRow() {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setId(View.generateViewId());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setBaselineAligned(false);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        FocusHighlighter.allowOverflow(row);
+        return row;
+    }
+
+    /**
+     * Comble les emplacements non utilisés de la rangée : sans eux, les
+     * dernières cartes s'élargiraient et les colonnes n'auraient plus la même
+     * largeur d'une rangée à l'autre.
+     */
+    private void addGridRowSpacers(LinearLayout row, int used, int count, int gap) {
+        for (int slot = used; slot < count; slot++) {
+            View spacer = new View(requireContext());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 0, 1f);
+            lp.setMarginStart(row.getChildCount() == 0 ? 0 : gap);
+            row.addView(spacer, lp);
+        }
+    }
+
+    /** Carte qui vaut deux emplacements de la grille (jamais plus). */
+    private boolean isSpanningCard(View card) {
+        return card != null && card.getId() == R.id.cardMofonaina;
     }
 
     private static void setCardShown(android.view.View card, boolean shown) {
@@ -844,6 +1172,13 @@ public class HomeFragment extends Fragment {
 
     /** La carte « Vakiteny anio » fait doublon avec le verset du mofonaina. */
     private boolean readingDuplicatesMofonaina() {
+        // Par défaut la carte reste toujours affichée : masquer le doublon est
+        // un choix explicite des paramètres.
+        boolean hideDuplicates = requireContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(SettingsFragment.KEY_HIDE_DUPLICATE_READING, false);
+        if (!hideDuplicates) return false;
+
         if (binding == null || currentMofonaina == null
                 || currentMofonaina.getVerseOfDay() == null) {
             return false;
@@ -893,6 +1228,7 @@ public class HomeFragment extends Fragment {
         body.setVisibility(showDetail ? View.VISIBLE : View.GONE);
 
         view.setOnClickListener(v -> openCustomCard(card));
+        FocusHighlighter.attach(view);
         return view;
     }
 
@@ -927,6 +1263,29 @@ public class HomeFragment extends Fragment {
 
 
 
+    /**
+     * Vrai quand la carte Mofonaina doit poser ses lignes sur deux colonnes :
+     * paysage, tablette ou télé. En portrait sur téléphone, la pile d'origine
+     * est conservée.
+     */
+    private boolean useTwoColumnsForMofonaina() {
+        if (RemoteUi.isWide(requireContext())) return true;
+        return getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    /** Une colonne de la carte Mofonaina : largeur partagée, hauteur libre. */
+    private LinearLayout newMofonainaColumn(int startMargin) {
+        LinearLayout column = new LinearLayout(requireContext());
+        column.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginStart(startMargin);
+        column.setLayoutParams(lp);
+        FocusHighlighter.allowOverflow(column);
+        return column;
+    }
+
     private void displayMofonaina(MofonainaData data) {
         if (data == null) return;
 
@@ -940,6 +1299,33 @@ public class HomeFragment extends Fragment {
         binding.textMofonainaSubTitle.setText(data.getDate());
         binding.mofonainaDetailsContainer.removeAllViews();
 
+        // Paysage / tablette / TV : deux colonnes de lignes — le verset puis le
+        // chant 1 à gauche, la lecture biblique puis le chant 2 à droite.
+        final ViewGroup leftColumn;
+        final ViewGroup rightColumn;
+        if (useTwoColumnsForMofonaina()) {
+            LinearLayout rowContainer = new LinearLayout(requireContext());
+            rowContainer.setOrientation(LinearLayout.HORIZONTAL);
+            rowContainer.setBaselineAligned(false);
+            rowContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            FocusHighlighter.allowOverflow(rowContainer);
+
+            final int gap = getResources()
+                    .getDimensionPixelSize(R.dimen.home_card_gap);
+            LinearLayout left = newMofonainaColumn(0);
+            LinearLayout right = newMofonainaColumn(gap);
+            rowContainer.addView(left);
+            rowContainer.addView(right);
+            binding.mofonainaDetailsContainer.addView(rowContainer);
+            leftColumn = left;
+            rightColumn = right;
+        } else {
+            leftColumn = binding.mofonainaDetailsContainer;
+            rightColumn = binding.mofonainaDetailsContainer;
+        }
+
         String verseOfDayStr = null;
 
         // Lecture biblique 1
@@ -948,7 +1334,7 @@ public class HomeFragment extends Fragment {
 
             if (verseOfDayStr == null || !reading1.equals(verseOfDayStr)) {
                 addPremiumRow(
-                        binding.mofonainaDetailsContainer,
+                        rightColumn,
                         reading1,
                         R.drawable.menu_book,
                         v -> openHomeSession(
@@ -967,7 +1353,7 @@ public class HomeFragment extends Fragment {
 
             View verseRow = getLayoutInflater().inflate(
                     R.layout.item_home_row,
-                    binding.mofonainaDetailsContainer,
+                    leftColumn,
                     false
             );
 
@@ -1009,7 +1395,7 @@ public class HomeFragment extends Fragment {
                     )
             );
 
-            binding.mofonainaDetailsContainer.addView(verseRow);
+            leftColumn.addView(verseRow);
         }
 
         // Chant 1
@@ -1019,7 +1405,7 @@ public class HomeFragment extends Fragment {
                     + " " + data.getSong1().getNumber();
 
             addPremiumRow(
-                    binding.mofonainaDetailsContainer,
+                    leftColumn,
                     songName,
                     R.drawable.ic_music_note,
                     v -> openHomeSession(
@@ -1037,7 +1423,7 @@ public class HomeFragment extends Fragment {
                     + " " + data.getSong2().getNumber();
 
             addPremiumRow(
-                    binding.mofonainaDetailsContainer,
+                    rightColumn,
                     songName,
                     R.drawable.ic_music_note,
                     v -> openHomeSession(
@@ -1366,6 +1752,96 @@ public class HomeFragment extends Fragment {
                 ((MainActivity) getActivity()).pinWidgetByClass(MofonainaOfflineWidget.class);
             }
         });
+
+        // Télécommande : les deux boutons de la promo sont atteignables.
+        FocusHighlighter.attach(promoView.findViewById(R.id.btnDismissWidgetPromo));
+        FocusHighlighter.attach(promoView.findViewById(R.id.btnPinMofonainaWidget));
+    }
+
+    // =========================================================
+    // TABLETTE / GOOGLE TV : MISE EN PAGE ET FOCUS À LA TÉLÉCOMMANDE
+    // =========================================================
+
+    /**
+     * Tablette / TV : la colonne de cartes est plafonnée en largeur puis
+     * centrée, pour garder des lignes de texte lisibles sur un grand écran.
+     * Sur téléphone la largeur maximale est immense : le calcul ne retire
+     * rien et le rendu d'origine est conservé à l'identique.
+     */
+    private void applyResponsiveLayout() {
+        if (binding == null) return;
+
+        final int maxWidth = (int) requireContext().getResources()
+                .getDimension(R.dimen.home_content_max_width);
+
+        // La colonne de cartes ne dépasse pas la largeur maximale : les marges
+        // absorbent le reste (aucun effet sur téléphone).
+        RemoteUi.capContent(binding.homeScroll, binding.homeCards, maxWidth);
+    }
+
+    /**
+     * Télécommande / clavier : anneau de focus sur chaque carte, chaque ligne
+     * et chaque bouton de l'accueil. Sur un téléphone, rien n'est appliqué.
+     */
+    private void setupRemoteNavigation() {
+        if (binding == null) return;
+
+        Context context = requireContext();
+        if (!RemoteUi.usesFocusNavigation(context)) return;
+
+        // Cartes cliquables (les cartes « historique » et « favoris » sont des
+        // conteneurs : ce sont leurs lignes qui prennent le focus).
+        int[] cards = {R.id.cardMofonaina, R.id.cardReading, R.id.cardDictionary,
+                R.id.cardAina, R.id.cardPerikopa};
+        for (int id : cards) {
+            FocusHighlighter.attach(binding.getRoot().findViewById(id));
+        }
+
+        FocusHighlighter.attach(binding.btnShuffleWord);
+        FocusHighlighter.attach(binding.btnMofonainaPreviewVoirTout);
+        FocusHighlighter.attach(binding.btnMofonainaVoirTout);
+        FocusHighlighter.attach(binding.btnPerikopaVoirTout);
+        FocusHighlighter.attach(binding.btnVoirToutHistorique);
+        FocusHighlighter.attach(binding.btnFavoritesSeeAll);
+
+        // Sur TV, aucune vue n'a le focus au démarrage : la première pression
+        // sur la télécommande doit déjà agir sur une carte.
+        if (RemoteUi.isTelevision(context)) requestInitialFocus();
+    }
+
+    /** Pose le focus sur la première carte visible (après le chargement). */
+    private void requestInitialFocus() {
+        if (binding == null) return;
+        binding.getRoot().postDelayed(() -> {
+            if (binding == null || !isAdded()) return;
+            if (binding.getRoot().findFocus() != null) return;
+            View first = firstFocusableCard();
+            if (first != null) first.requestFocus();
+        }, 350);
+    }
+
+    /** Première carte visible de la colonne (ordre choisi par l'utilisateur). */
+    private View firstFocusableCard() {
+        if (binding == null || binding.homeCards == null) return null;
+        for (int i = 0; i < binding.homeCards.getChildCount(); i++) {
+            View found = findFocusable(binding.homeCards.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Premier descendant visible qui peut recevoir le focus. */
+    private static View findFocusable(View view) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view.isFocusable() && view.isEnabled()) return view;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findFocusable(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 }
 

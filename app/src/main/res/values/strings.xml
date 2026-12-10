@@ -284,6 +284,17 @@
     <string name="transfer_qr_wifi_open">WiFi : %1$s\nMisokatra : tsy misy teny miafina</string>
     <string name="transfer_qr_no_hotspot">Tsy misy hotspot : mifandray ianareo amin\'ny WiFi iray.</string>
     <string name="transfer_open_switch_off">Ity finday ity dia mitaky teny miafina ho an\'ny hotspot.</string>
+    <string name="transfer_auto_tag">ho azy</string>
+    <string name="transfer_mofonaina_sub">Mofonaina · soloina raha vaovao kokoa</string>
+    <string name="transfer_mofonaina_received">Mofonaina nohavaozina avy amin\'ny namana</string>
+    <string name="transfer_apk_ready_title">APK voaray</string>
+    <string name="transfer_apk_ready_message">Vonona ny fametrahana :\n%1$s\n\nAmpidiro ve izao?</string>
+    <string name="transfer_apk_install">Ampidiro</string>
+    <string name="transfer_apk_later">Aoriana</string>
+    <string name="transfer_apk_permission_title">Mila lalana</string>
+    <string name="transfer_apk_permission_message">Avelao ny fametrahana APK avy amin\'ity application ity, dia andramo indray.</string>
+    <string name="transfer_apk_permission_open">Sokafy ny fikirana</string>
+    <string name="transfer_apk_install_error">Tsy afaka nanokatra ny mpametraka APK</string>
 
     <!-- ======================================== -->
     <!-- Textes des écrans (layouts)             -->
@@ -579,6 +590,10 @@
     <string name="settings_noely">Endrika Noely</string>
     <string name="settings_noely_summary">Ranorano sy tselatra rehefa Desambra</string>
     <string name="settings_noely_disabled">Vonoina</string>
+    <string name="settings_afeno_vakiteny_mitovy">Aza aseho ny Vakiteny anio raha mitovy amin\'ny Mofonaina</string>
+    <string name="settings_afeno_vakiteny_mitovy_summary">Ny karatra Vakiteny anio dia afenina rehefa mitovy amin\'ny andininy ao amin\'ny Mofonaina an-tserasera</string>
+    <string name="settings_perikopa_rehefa_misy">Perikopa amin\'ny andro misy azy ihany</string>
+    <string name="settings_perikopa_rehefa_misy_summary">Raha velona dia tsy aseho ny karatra raha tsy misy perikopa anio. Raha vonoina dia ny perikopa manaraka no aseho.</string>
     <string name="settings_noely_season_off">Ho mavitrika rehefa Desambra</string>
     <string name="settings_noely_season_on">Mavitrika : mianjera ny ranorano</string>
     <string name="home_noely_sambatra">❄ NOELY SAMBATRA ❄</string>

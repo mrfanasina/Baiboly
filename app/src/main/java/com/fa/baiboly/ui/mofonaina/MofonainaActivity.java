@@ -43,6 +43,7 @@ import com.fa.baiboly.models.Song;
 import com.fa.baiboly.ui.common.AppBackgrounds;
 import com.fa.baiboly.ui.common.EdgeBars;
 import com.fa.baiboly.ui.common.ReadingTypography;
+import com.fa.baiboly.ui.common.RemoteUi;
 import com.fa.baiboly.ui.fihirana.SongDetailActivity;
 import com.fa.baiboly.ui.verses.VerseBottomSheetFragment;
 import com.fa.baiboly.ui.verses.VersesActivity;
@@ -74,6 +75,9 @@ public class MofonainaActivity extends AppCompatActivity {
         binding = ActivityMofonainaBinding.inflate(getLayoutInflater());
 
         setContentView(binding.getRoot());
+
+        // Les deux cartes du jour côte à côte dès que l'écran le permet.
+        applyReadingCardsLayout();
 
         // Barre d'état transparente : elle prend la même translucidité que la
         // toolbar au lieu d'un bandeau d'une autre couleur.
@@ -133,6 +137,45 @@ public class MofonainaActivity extends AppCompatActivity {
         });
 
         fetchMofonainaData();
+    }
+
+    /**
+     * « Fitarihana » et « Mofonaina anio » : une seule ligne à deux colonnes
+     * dès que l'écran est assez large (paysage, tablette, TV). En portrait sur
+     * téléphone, les deux cartes restent empilées comme avant.
+     */
+    private void applyReadingCardsLayout() {
+
+        boolean sideBySide = RemoteUi.isWide(this)
+                || getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+
+        binding.readingCardsRow.setOrientation(
+                sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+
+        final int gap =
+                Math.round(16 * getResources().getDisplayMetrics().density);
+
+        applyReadingCardParams(binding.cardReadingToday, sideBySide, gap, true);
+        applyReadingCardParams(binding.cardVerseOfDay, sideBySide, gap, false);
+    }
+
+    /** Largeur / hauteur d'une des deux cartes du jour (colonne ou pile). */
+    private void applyReadingCardParams(View card, boolean sideBySide, int gap,
+                                        boolean first) {
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                sideBySide ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                sideBySide ? ViewGroup.LayoutParams.MATCH_PARENT
+                        : ViewGroup.LayoutParams.WRAP_CONTENT,
+                sideBySide ? 1f : 0f);
+
+        lp.bottomMargin = gap;
+
+        // Espace entre les deux colonnes, jamais après la seconde.
+        if (sideBySide) lp.setMarginEnd(first ? gap : 0);
+
+        card.setLayoutParams(lp);
     }
 
     /**

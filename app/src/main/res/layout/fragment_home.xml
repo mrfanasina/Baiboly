@@ -7,16 +7,24 @@
     android:background="@color/bgColor">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/homeScroll"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipToPadding="false">
 
+        <!-- Colonne des cartes. Sa largeur utile est plafonnée et centrée sur
+             tablette / TV (HomeFragment#applyResponsiveLayout) ; sur téléphone
+             les marges restent celles d'avant. -->
         <LinearLayout
+            android:id="@+id/homeCards"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="24dp">
+            android:paddingHorizontal="@dimen/home_padding_horizontal"
+            android:paddingTop="@dimen/home_padding_top"
+            android:paddingBottom="@dimen/home_padding_bottom">
 
             <!-- HEADER: Lohaehevitra -->
             <LinearLayout
@@ -40,7 +48,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/home_lohehevitra_2026"
                         android:textStyle="bold"
-                        android:textSize="24sp"
+                        android:textSize="@dimen/home_title_size"
                         android:fontFamily="serif#bold"
                         android:gravity="center"
                         android:textColor="?attr/colorOnSurface"
@@ -54,7 +62,7 @@
                         android:layout_marginTop="4dp"
                         android:text="@string/home_noely_sambatra"
                         android:textColor="@color/noely_gold"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/home_meta_size"
                         android:textStyle="bold"
                         android:letterSpacing="0.12"
                         android:gravity="center"
@@ -68,7 +76,7 @@
                 android:id="@+id/cardMofonaina"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="gone"
@@ -82,7 +90,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:backgroundTint="@color/glass"
-                    android:padding="20dp">
+                    android:padding="@dimen/home_card_padding_large">
 
                     <!-- Section header -->
                     <LinearLayout
@@ -105,7 +113,7 @@
                             android:layout_weight="1"
                             android:text="@string/home_mofonaina"
                             android:textColor="?attr/colorPrimary"
-                            android:textSize="12sp"
+                            android:textSize="@dimen/home_section_label_size"
                             android:textStyle="bold"
                             android:letterSpacing="0.1" />
                         <ImageView
@@ -125,7 +133,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/common_miandry"
-                        android:textSize="18sp"
+                        android:textSize="@dimen/home_card_title_size"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
                         android:layout_marginBottom="4dp" />
@@ -134,9 +142,9 @@
                         android:id="@+id/textMofonainaSubTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/home_meta_size"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="12dp" />
+                        android:layout_marginBottom="@dimen/home_card_gap" />
 
                     <!-- Details (versets, chants) -->
                     <LinearLayout
@@ -151,7 +159,7 @@
                 android:id="@+id/cardReading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="visible"
@@ -165,7 +173,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/home_card_padding">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -184,7 +192,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/home_vakiteny_anio"
-                            android:textSize="16sp"
+                            android:textSize="@dimen/home_row_text_size"
                             android:textStyle="bold"
                             android:textColor="?attr/colorSecondary"
                             android:letterSpacing="0.05" />
@@ -194,7 +202,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/common_miandry"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/home_headline_size"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface"
                             android:layout_marginTop="2dp"
@@ -219,7 +227,7 @@
                 android:id="@+id/cardDictionary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="@color/cardColor"
@@ -231,7 +239,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="@dimen/home_card_padding_medium">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -253,7 +261,7 @@
                             android:letterSpacing="0.1"
                             android:text="@string/common_diksionera_baiboly"
                             android:textColor="?attr/colorPrimary"
-                            android:textSize="12sp"
+                            android:textSize="@dimen/home_section_label_size"
                             android:textStyle="bold" />
 
                         <ImageButton
@@ -275,7 +283,7 @@
                         android:fontFamily="serif"
                         android:text="@string/home_miandry"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="23sp"
+                        android:textSize="@dimen/home_word_size"
                         android:textStyle="bold" />
 
                     <TextView
@@ -297,7 +305,7 @@
                         android:maxLines="3"
                         android:text="…"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/home_card_body_size" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -315,7 +323,7 @@
                 android:id="@+id/cardAina"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="gone"
@@ -347,7 +355,7 @@
                         android:padding="6dp"
                         android:layout_margin="8dp"
                         android:textColor="@color/blue"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/home_section_label_size"
                         android:textStyle="bold"
                         android:letterSpacing="0.1" />
                 </FrameLayout>
@@ -358,7 +366,7 @@
                 android:id="@+id/cardPerikopa"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 android:clickable="true"
                 android:focusable="true"
                 app:cardCornerRadius="16dp"
@@ -371,7 +379,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/home_card_padding">
 
                     <!-- Section header -->
                     <LinearLayout
@@ -394,7 +402,7 @@
                             android:layout_weight="1"
                             android:text="@string/home_perikopa"
                             android:textColor="?attr/colorPrimary"
-                            android:textSize="12sp"
+                            android:textSize="@dimen/home_section_label_size"
                             android:textStyle="bold"
                             android:letterSpacing="0.1" />
 
@@ -402,7 +410,7 @@
                             android:id="@+id/textPerikopaDate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textSize="12sp"
+                            android:textSize="@dimen/home_section_label_size"
                             android:textColor="?attr/colorPrimary"
                             android:visibility="gone"
                             android:layout_marginEnd="8dp" />
@@ -423,7 +431,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/common_perikopa"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/home_row_text_size"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
                         android:layout_marginBottom="8dp"
@@ -444,7 +452,7 @@
                 android:id="@+id/cardHistory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp"
@@ -454,7 +462,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/home_card_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -475,7 +483,7 @@
                             android:layout_weight="1"
                             android:text="@string/home_novakiana_farany"
                             android:textColor="?attr/colorSecondary"
-                            android:textSize="12sp"
+                            android:textSize="@dimen/home_section_label_size"
                             android:textStyle="bold"
                             android:letterSpacing="0.1" />
 
@@ -505,7 +513,7 @@
                 android:id="@+id/cardFavorites"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="@dimen/home_card_gap"
                 app:cardBackgroundColor="@color/cardColor"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="2dp"
@@ -515,7 +523,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/home_card_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -536,7 +544,7 @@
                             android:layout_weight="1"
                             android:text="@string/common_tianao_indrindra"
                             android:textColor="?attr/colorPrimary"
-                            android:textSize="12sp"
+                            android:textSize="@dimen/home_section_label_size"
                             android:textStyle="bold"
                             android:letterSpacing="0.1" />
 

@@ -3,6 +3,7 @@ package com.fa.baiboly.data.transfer;
 import android.content.Context;
 import android.net.Uri;
 
+import com.fa.baiboly.data.cache.MofonainaCache;
 import com.fa.baiboly.data.download.DataImportService;
 import com.fa.baiboly.data.download.ServerManifestClient;
 import com.fa.baiboly.data.fandaharana.FandaharanaService;
@@ -34,6 +35,10 @@ import java.util.Locale;
  *   {@link PlaybackStore} comme version locale (source "local").
  */
 public final class TransferData {
+
+    /** Jeu de données « mofonaina androany » (cache du site, hors base). */
+    public static final String DATASET_MOFONAINA = "mofonaina";
+    private static final String FORMAT_MOFONAINA = "baiboly-mofonaina";
 
     private TransferData() {
     }
@@ -127,6 +132,26 @@ public final class TransferData {
             it.size = 0;
             items.add(it);
         }
+
+        // Mofonaina androany : part TOUJOURS, sans sélection (voir
+        // TransferActivity#servableSelection). Le récepteur ne le remplace
+        // que s'il est plus ancien que le sien (MofonainaCache#saveIfNewer).
+        MofonainaCache cache = new MofonainaCache(context);
+        String mofonaina = cache.getHtml();
+        if (mofonaina != null && !mofonaina.isEmpty()) {
+            TransferItem it = new TransferItem();
+            it.type = TransferItem.TYPE_DATA;
+            it.dataset = DATASET_MOFONAINA;
+            it.datasetYear = year;
+            it.auto = true;
+            it.day = cache.getSavedDay();
+            it.title = "Mofonaina androany";
+            String date = cache.getDate();
+            it.subtitle = (date == null || date.trim().isEmpty() ? "Mofonaina"
+                    : date.trim()) + " · mifindra ho azy";
+            it.size = mofonaina.getBytes().length;
+            items.add(it);
+        }
     }
 
     /** Ajoute les fichiers déjà téléchargés (JSON + APK) du dossier downloads. */
@@ -154,6 +179,14 @@ public final class TransferData {
     /** JSON d'un jeu de données, reconstruit depuis la base au moment de l'envoi. */
     public static JSONObject datasetToJson(Context context, TransferItem item)
             throws Exception {
+        if (DATASET_MOFONAINA.equals(item.dataset)) {
+            MofonainaCache cache = new MofonainaCache(context);
+            JSONObject root = new JSONObject();
+            root.put("format", FORMAT_MOFONAINA);
+            root.put("date", cache.getDate() == null ? "" : cache.getDate());
+            root.put("html", cache.getHtml() == null ? "" : cache.getHtml());
+            return root;
+        }
         DataImportService service = new DataImportService(context);
         if (DataImportService.DATASET_PERIKOPA.equals(item.dataset)) {
             return service.exportPerikopa(item.datasetYear);
@@ -165,6 +198,14 @@ public final class TransferData {
     public static String importReceivedData(Context context, File json)
             throws Exception {
         JSONObject root = new JSONObject(readText(json));
+
+        // Mofonaina du jour : on garde le plus récent des deux appareils.
+        if (FORMAT_MOFONAINA.equals(root.optString("format", ""))) {
+            boolean updated = new MofonainaCache(context).saveIfNewer(
+                    root.optString("html", ""), root.optString("date", ""));
+            return updated ? "Mofonaina · nohavaozina" : "Mofonaina · efa vaovao";
+        }
+
         DataImportService.ImportResult result =
                 new DataImportService(context).importFile(json, null);
         if (!result.success) throw new Exception(result.message);
@@ -175,6 +216,9 @@ public final class TransferData {
     public static File importReceivedFile(Context context, File temp) throws Exception {
         File dir = ServerManifestClient.downloadsDir(context);
         File dest = new File(dir, temp.getName());
+        // Déjà dans downloads/ : le fichier EST le fichier final (le copier
+        // sur lui-même le viderait — un APK de 0 octet n'est pas installable).
+        if (temp.getAbsoluteFile().equals(dest.getAbsoluteFile())) return dest;
         copy(new java.io.FileInputStream(temp), new FileOutputStream(dest));
         return dest;
     }

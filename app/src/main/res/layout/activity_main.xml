@@ -33,11 +33,15 @@
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_marginEnd="16dp"/>
+        <!-- Icônes de la barre du haut : cliquables ET focusables pour être
+             atteignables à la télécommande (Google TV) / au clavier. -->
         <ImageView
             android:id="@+id/litorjia"
             android:layout_marginHorizontal="10dp"
             android:layout_width="24dp"
             android:layout_height="24dp"
+            android:clickable="true"
+            android:focusable="true"
             android:src="@drawable/ic_event"
             app:tint="?attr/colorOnSurface"
             android:layout_gravity="end|center_vertical"/>
@@ -46,6 +50,8 @@
             android:layout_marginHorizontal="10dp"
             android:layout_width="24dp"
             android:layout_height="24dp"
+            android:clickable="true"
+            android:focusable="true"
             android:src="@drawable/book_bookmark_svgrepo_com"
             app:tint="?attr/colorOnSurface"
             android:layout_gravity="end|center_vertical"/>
@@ -53,6 +59,8 @@
             android:id="@+id/mitady"
             android:layout_width="24dp"
             android:layout_height="24dp"
+            android:clickable="true"
+            android:focusable="true"
             android:src="@drawable/ic_search"
             android:layout_marginHorizontal="10dp"
             app:tint="?attr/colorOnSurfaceVariant"

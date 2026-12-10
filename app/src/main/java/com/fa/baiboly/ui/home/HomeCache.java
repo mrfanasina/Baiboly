@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.fa.baiboly.SettingsFragment;
 import com.fa.baiboly.data.AinaMofonainaRepository;
 import com.fa.baiboly.data.ColorManager;
 import com.fa.baiboly.data.MofonainaRepository;
@@ -59,6 +60,8 @@ public final class HomeCache {
         String mofonainaSignature;
         long mofonainaCheckedAt;
         PerikopaData perikopa;
+        /** Faux quand la perikopa est masquée (aucune lecture ce jour-là). */
+        boolean perikopaAvailable = true;
         String ainaDate;
         DictionaryEntry word;
         int wordOffset;
@@ -269,12 +272,19 @@ public final class HomeCache {
     /** Carte perikopa du jour (ou la prochaine). */
     static PerikopaData loadPerikopa(Context context) {
         try {
+            // Réglage : uniquement les jours où la perikopa existe. Sinon, on
+            // retombe sur la prochaine (comportement d'origine).
+            boolean onlyWhenAvailable = context
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(SettingsFragment.KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, false);
+
             PerikopaService service = new PerikopaService(context);
             PerikopaDay day = service.getTodayPerikopa();
 
             // Si pas de perikopa aujourd'hui, prendre la prochaine
             boolean fallback = false;
             if (day.getVerses() == null || day.getVerses().isEmpty()) {
+                if (onlyWhenAvailable) return null;
                 day = service.getNextPerikopa();
                 fallback = true;
             }

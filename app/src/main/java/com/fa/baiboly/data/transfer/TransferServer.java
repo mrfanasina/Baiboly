@@ -3,6 +3,8 @@ package com.fa.baiboly.data.transfer;
 import android.content.Context;
 import android.net.Uri;
 
+import com.fa.baiboly.data.cache.MofonainaCache;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -62,6 +64,20 @@ public class TransferServer extends NanoHTTPD {
     }
 
     private volatile ClientListener clientListener;
+
+    /**
+     * Appelé quand un récepteur renvoie SON mofonaina (parce que c'est lui
+     * qui avait la version du jour) : l'émetteur peut prévenir l'utilisateur.
+     */
+    public interface MofonainaListener {
+        void onMofonainaReceived(boolean updated);
+    }
+
+    private volatile MofonainaListener mofonainaListener;
+
+    public void setMofonainaListener(MofonainaListener listener) {
+        this.mofonainaListener = listener;
+    }
     private final java.util.concurrent.atomic.AtomicInteger clientCount =
             new java.util.concurrent.atomic.AtomicInteger();
 
@@ -143,6 +159,16 @@ public class TransferServer extends NanoHTTPD {
             return itemResponse(first(params, "i"));
         }
 
+        // Sens inverse : le récepteur pousse son mofonaina du jour.
+        if ("/q/mofonaina".equals(uri)) {
+            markClient();
+            if (!Method.POST.equals(session.getMethod())) {
+                return newFixedLengthResponse(
+                        Status.METHOD_NOT_ALLOWED, "text/plain", "POST");
+            }
+            return receiveMofonaina(session);
+        }
+
         return newFixedLengthResponse(Status.NOT_FOUND, "text/plain", "Inconnu");
     }
 
@@ -165,6 +191,7 @@ public class TransferServer extends NanoHTTPD {
                 o.put("title", it.title == null ? "" : it.title);
                 o.putOpt("subtitle", it.subtitle);
                 o.put("size", it.size);
+                if (it.auto) o.put("auto", true);
                 if (TransferItem.TYPE_PLAYBACK.equals(it.type)) {
                     o.put("category", it.category);
                     o.put("number", it.number);
@@ -175,6 +202,7 @@ public class TransferServer extends NanoHTTPD {
                 if (TransferItem.TYPE_DATA.equals(it.type)) {
                     o.put("dataset", it.dataset);
                     o.put("year", it.datasetYear);
+                    if (it.day > 0) o.put("day", it.day);
                 }
                 if (TransferItem.TYPE_FILE.equals(it.type)) {
                     o.put("name", it.fileName());
@@ -334,6 +362,61 @@ public class TransferServer extends NanoHTTPD {
                 }
             }
         };
+    }
+
+    // =========================================================
+    // MOFONAINA POUSSÉ PAR LE RÉCEPTEUR
+    // =========================================================
+    /**
+     * Reçoit le mofonaina d'un récepteur plus à jour que nous. Le contenu
+     * n'est gardé que s'il est plus récent (même règle que dans l'autre
+     * sens) : un appareil récent n'est jamais rétrogradé.
+     */
+    private Response receiveMofonaina(IHTTPSession session) {
+        try {
+            Map<String, String> body = new java.util.HashMap<>();
+            session.parseBody(body);
+            String raw = postData(body);
+            if (raw == null || raw.isEmpty()) {
+                return newFixedLengthResponse(
+                        Status.BAD_REQUEST, "text/plain", "Corps vide");
+            }
+            JSONObject json = new JSONObject(raw);
+            boolean updated = new MofonainaCache(context).saveIfNewer(
+                    json.optString("html", ""), json.optString("date", ""));
+            if (updated) {
+                MofonainaListener listener = mofonainaListener;
+                if (listener != null) listener.onMofonainaReceived(true);
+            }
+            JSONObject response = new JSONObject();
+            response.put("updated", updated);
+            return newFixedLengthResponse(Status.OK,
+                    "application/json; charset=utf-8", response.toString());
+        } catch (Exception e) {
+            return error(e);
+        }
+    }
+
+    /** NanoHTTPD met le corps en clair (< 1 Ko) ou dans un fichier temporaire. */
+    private static String postData(Map<String, String> body) throws Exception {
+        String value = body.get("postData");
+        if (value == null) return null;
+        File file = new File(value);
+        if (!value.startsWith("/") || !file.exists()) return value;
+
+        byte[] buffer = new byte[(int) file.length()];
+        FileInputStream in = new FileInputStream(file);
+        try {
+            int read = 0;
+            while (read < buffer.length) {
+                int n = in.read(buffer, read, buffer.length - read);
+                if (n <= 0) break;
+                read += n;
+            }
+        } finally {
+            in.close();
+        }
+        return new String(buffer, "UTF-8");
     }
 
     // =========================================================

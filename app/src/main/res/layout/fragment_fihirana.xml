@@ -8,6 +8,7 @@
     android:background="?attr/colorSurface">
 
     <LinearLayout
+        android:id="@+id/fihiranaContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"

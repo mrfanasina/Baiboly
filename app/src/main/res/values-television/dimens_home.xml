@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accueil sur Google TV / Android TV : mêmes marges généreuses que la
+     tablette, typographie encore un peu plus grande (on lit à 3 mètres) et
+     focus mis en avant. Beaucoup de téléviseurs annoncent 960x540dp : le
+     qualifier sw600dp ne s'applique alors pas, d'où ce dossier. -->
+<resources>
+
+    <dimen name="home_padding_horizontal">36dp</dimen>
+    <dimen name="home_padding_top">28dp</dimen>
+    <dimen name="home_padding_bottom">36dp</dimen>
+
+    <dimen name="home_card_gap">18dp</dimen>
+    <dimen name="home_card_padding">18dp</dimen>
+    <dimen name="home_card_padding_medium">20dp</dimen>
+    <dimen name="home_card_padding_large">22dp</dimen>
+
+    <dimen name="home_section_label_size">14sp</dimen>
+    <dimen name="home_meta_size">15sp</dimen>
+    <dimen name="home_headline_size">28sp</dimen>
+    <dimen name="home_title_size">32sp</dimen>
+    <dimen name="home_card_title_size">22sp</dimen>
+    <dimen name="home_card_body_size">16sp</dimen>
+    <dimen name="home_word_size">28sp</dimen>
+    <dimen name="home_row_text_size">18sp</dimen>
+    <dimen name="home_row_min_height">66dp</dimen>
+    <dimen name="home_custom_title_size">22sp</dimen>
+    <dimen name="home_custom_body_size">16sp</dimen>
+    <dimen name="home_favorite_card_width">340dp</dimen>
+    <dimen name="home_favorite_text_size">15sp</dimen>
+
+    <dimen name="home_content_max_width">1600dp</dimen>
+
+    <integer name="home_focus_scale_percent">104</integer>
+
+</resources>

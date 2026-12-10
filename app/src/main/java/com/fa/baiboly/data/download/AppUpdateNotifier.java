@@ -13,8 +13,10 @@ import com.fa.baiboly.models.DownloadEntry;
  * que l'utilisateur a choisie de ne plus voir.
  *
  * Le point orange du menu et le pop-up de démarrage utilisent tous les deux
- * {@link #isDismissed(Context, DownloadEntry)} : quand la version publiée
- * change (versionCode/versionName différent), l'indication réapparaît.
+ * {@link #isDismissed(Context, DownloadEntry)} : la case « ne plus afficher »
+ * ne vaut QUE pour la version qui était proposée au moment où on l'a cochée.
+ * Dès que le manifeste publie une autre version (versionCode, versionName ou
+ * APK différent), l'indication et le pop-up reviennent.
  */
 public final class AppUpdateNotifier {
 
@@ -83,14 +85,39 @@ public final class AppUpdateNotifier {
         return "";
     }
 
-    /** Identité de la mise à jour, stable pour une version publiée. */
+    /**
+     * Identité de la mise à jour publiée : versionCode ET versionName, tous
+     * ceux qui sont connus (url de l'APK seulement si le manifeste ne donne
+     * aucune version).
+     *
+     * On combine volontairement code et nom : si le serveur ne fait bouger
+     * qu'un seul des deux d'une publication à l'autre (typiquement le nom
+     * sans le code), l'identité change quand même et le pop-up revient. Avec
+     * un seul champ, un `version_code` figé dans update.json rendait la mise
+     * à jour suivante invisible pour toujours.
+     *
+     * L'url n'entre pas dans la clé quand une version est connue : réhéberger
+     * le même paquet ailleurs ne doit pas faire réapparaître le pop-up.
+     */
     public static String versionKey(DownloadEntry entry) {
         if (entry == null) return "";
-        if (entry.getVersionCode() > 0) return "code:" + entry.getVersionCode();
+
+        StringBuilder key = new StringBuilder();
+        if (entry.getVersionCode() > 0) {
+            key.append("code:").append(entry.getVersionCode());
+        }
         String name = entry.getVersionName();
-        if (name != null && !name.isEmpty()) return "name:" + name;
-        String url = entry.getUrl();
-        return url == null || url.isEmpty() ? "" : "url:" + url;
+        if (name != null && !name.trim().isEmpty()) {
+            if (key.length() > 0) key.append('|');
+            key.append("name:").append(name.trim());
+        }
+        if (key.length() == 0) {
+            String url = entry.getUrl();
+            if (url != null && !url.trim().isEmpty()) {
+                key.append("url:").append(url.trim());
+            }
+        }
+        return key.toString();
     }
 
     public static boolean isDismissed(Context context, DownloadEntry entry) {
@@ -101,7 +128,12 @@ public final class AppUpdateNotifier {
         return key.equals(prefs.getString(KEY_DISMISSED_VERSION, null));
     }
 
-    /** Ne plus afficher le pop-up ni le point pour cette version précise. */
+    /**
+     * Ne plus afficher le pop-up ni le point pour cette version précise :
+     * l'identité mémorisée est celle de la mise à jour proposée maintenant,
+     * donc la publication suivante (identité différente) sera de nouveau
+     * annoncée, même si la case avait déjà été cochée auparavant.
+     */
     public static void dismissForVersion(Context context, DownloadEntry entry) {
         String key = versionKey(entry);
         if (key.isEmpty()) return;

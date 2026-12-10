@@ -7,7 +7,7 @@
     android:id="@+id/customCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="@dimen/home_card_gap"
     android:clickable="true"
     android:focusable="true"
     app:cardCornerRadius="16dp"
@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="@dimen/home_card_padding_medium">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -44,7 +44,7 @@
                 android:letterSpacing="0.1"
                 android:text="ANDININY"
                 android:textColor="?attr/colorPrimary"
-                android:textSize="12sp"
+                android:textSize="@dimen/home_section_label_size"
                 android:textStyle="bold" />
 
             <ImageView
@@ -59,7 +59,7 @@
             android:id="@+id/customCardTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
+            android:textSize="@dimen/home_custom_title_size"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"
             android:maxLines="2"
@@ -70,7 +70,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textSize="14sp"
+            android:textSize="@dimen/home_custom_body_size"
             android:lineSpacingExtra="2dp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:maxLines="4"

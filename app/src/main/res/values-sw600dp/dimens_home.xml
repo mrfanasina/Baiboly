@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accueil sur tablette (sw600dp) : marges plus larges, colonne de cartes
+     centrée et typographie un peu plus grande. Aucune de ces valeurs n'est
+     utilisée sur téléphone. -->
+<resources>
+
+    <dimen name="home_padding_horizontal">28dp</dimen>
+    <dimen name="home_padding_top">24dp</dimen>
+    <dimen name="home_padding_bottom">32dp</dimen>
+
+    <dimen name="home_card_gap">16dp</dimen>
+    <dimen name="home_card_padding">16dp</dimen>
+    <dimen name="home_card_padding_medium">18dp</dimen>
+    <dimen name="home_card_padding_large">20dp</dimen>
+
+    <dimen name="home_section_label_size">13sp</dimen>
+    <dimen name="home_meta_size">14sp</dimen>
+    <dimen name="home_headline_size">26sp</dimen>
+    <dimen name="home_title_size">30sp</dimen>
+    <dimen name="home_card_title_size">20sp</dimen>
+    <dimen name="home_card_body_size">15sp</dimen>
+    <dimen name="home_word_size">27sp</dimen>
+    <dimen name="home_row_text_size">17sp</dimen>
+    <dimen name="home_row_min_height">62dp</dimen>
+    <dimen name="home_custom_title_size">20sp</dimen>
+    <dimen name="home_custom_body_size">15sp</dimen>
+    <dimen name="home_favorite_card_width">320dp</dimen>
+    <dimen name="home_favorite_text_size">14sp</dimen>
+
+    <dimen name="home_content_max_width">1080dp</dimen>
+
+    <integer name="home_focus_scale_percent">103</integer>
+
+</resources>

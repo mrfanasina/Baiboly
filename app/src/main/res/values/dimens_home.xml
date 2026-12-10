@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dimensions de l'accueil sur téléphone : ce sont EXACTEMENT les valeurs
+     qui étaient écrites en dur dans fragment_home.xml. Les écrans larges
+     (tablette / Google TV) les surchargent dans values-sw600dp et
+     values-television : le rendu sur téléphone ne change pas. -->
+<resources>
+
+    <dimen name="home_padding_horizontal">16dp</dimen>
+    <dimen name="home_padding_top">16dp</dimen>
+    <dimen name="home_padding_bottom">24dp</dimen>
+
+    <dimen name="home_card_gap">12dp</dimen>
+    <dimen name="home_card_padding">16dp</dimen>
+    <dimen name="home_card_padding_medium">18dp</dimen>
+    <dimen name="home_card_padding_large">20dp</dimen>
+
+    <dimen name="home_section_label_size">12sp</dimen>
+    <dimen name="home_meta_size">13sp</dimen>
+    <dimen name="home_headline_size">22sp</dimen>
+    <dimen name="home_title_size">24sp</dimen>
+    <dimen name="home_card_title_size">18sp</dimen>
+    <dimen name="home_card_body_size">14sp</dimen>
+    <dimen name="home_word_size">23sp</dimen>
+    <dimen name="home_row_text_size">16sp</dimen>
+    <dimen name="home_row_min_height">56dp</dimen>
+    <dimen name="home_custom_title_size">18sp</dimen>
+    <dimen name="home_custom_body_size">14sp</dimen>
+    <dimen name="home_favorite_card_width">270dp</dimen>
+    <dimen name="home_favorite_text_size">13sp</dimen>
+
+    <!-- Largeur maximale de la colonne de cartes. Sur téléphone elle est
+         énorme : le calcul de HomeFragment ne centre donc rien et le
+         remplissage d'origine est conservé. -->
+    <dimen name="home_content_max_width">10000dp</dimen>
+
+    <!-- Agrandissement (en %) de l'élément qui a le focus télécommande.
+         100 = aucun agrandissement sur téléphone. -->
+    <integer name="home_focus_scale_percent">100</integer>
+
+</resources>

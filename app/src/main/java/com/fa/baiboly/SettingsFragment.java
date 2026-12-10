@@ -61,6 +61,12 @@ public class SettingsFragment extends Fragment {
     /** "Un verset par ligne" dans le lecteur (voir VerseTextRenderer). */
     public static final String KEY_VERSE_PER_LINE = "verse_per_line";
 
+    /** Masquer « Vakiteny anio » quand c'est le même verset que le Mofonaina. */
+    public static final String KEY_HIDE_DUPLICATE_READING = "hide_duplicate_reading";
+
+    /** Perikopa : seulement les jours où elle existe (sinon, la prochaine). */
+    public static final String KEY_PERIKOPA_ONLY_WHEN_AVAILABLE = "perikopa_only_when_available";
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container,
@@ -89,6 +95,7 @@ public class SettingsFragment extends Fragment {
         setupTextSizeRealTime();
         setupJustificationRealTime();
         setupVersePerLine();
+        setupHomeReadingOptions();
         setupCardOrder();
         setupWidgetButtons();
         setupAiSettingsEntry();
@@ -504,6 +511,35 @@ public class SettingsFragment extends Fragment {
             preferences.edit().putBoolean(KEY_VERSE_PER_LINE, isChecked).apply();
             notifyTextSettingsChanged();
         });
+    }
+
+    // =========================
+    // AFFICHAGE DES LECTURES DE L'ACCUEIL
+    // =========================
+
+    /**
+     * Deux choix d'affichage : masquer « Vakiteny anio » quand il fait doublon
+     * avec le Mofonaina (désactivé par défaut : la carte reste toujours
+     * visible), et n'afficher la perikopa que les jours où elle existe
+     * (sinon on montre la prochaine).
+     */
+    private void setupHomeReadingOptions() {
+
+        binding.switchHideDuplicateReading.setChecked(
+                preferences.getBoolean(KEY_HIDE_DUPLICATE_READING, false));
+        binding.rowHideDuplicateReading.setOnClickListener(
+                v -> binding.switchHideDuplicateReading.toggle());
+        binding.switchHideDuplicateReading.setOnCheckedChangeListener(
+                (buttonView, isChecked) -> preferences.edit()
+                        .putBoolean(KEY_HIDE_DUPLICATE_READING, isChecked).apply());
+
+        binding.switchPerikopaOnlyWhenAvailable.setChecked(
+                preferences.getBoolean(KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, false));
+        binding.rowPerikopaOnlyWhenAvailable.setOnClickListener(
+                v -> binding.switchPerikopaOnlyWhenAvailable.toggle());
+        binding.switchPerikopaOnlyWhenAvailable.setOnCheckedChangeListener(
+                (buttonView, isChecked) -> preferences.edit()
+                        .putBoolean(KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, isChecked).apply());
     }
 
     // =========================

@@ -55,12 +55,21 @@
                     android:alpha="0.6"
                     android:layout_marginBottom="20dp" />
 
+                <!-- Les deux cartes du jour : empilées sur téléphone, côte à
+                     côte (une ligne, deux colonnes) en paysage / tablette / TV.
+                     Voir MofonainaActivity#applyReadingCardsLayout. -->
+                <LinearLayout
+                    android:id="@+id/readingCardsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="vertical">
+
                 <!-- LECTURE CARD -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardReadingToday"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
                     android:clickable="true"
                     android:focusable="true"
                     app:cardCornerRadius="16dp"
@@ -99,7 +108,6 @@
                     android:id="@+id/cardVerseOfDay"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
                     android:clickable="true"
                     android:focusable="true"
                     app:cardCornerRadius="16dp"
@@ -133,6 +141,8 @@
                     </LinearLayout>
 
                 </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
 
                 <!-- CHANTS SECTION -->
                 <TextView

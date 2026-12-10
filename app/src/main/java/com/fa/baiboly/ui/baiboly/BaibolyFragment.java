@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -20,6 +21,8 @@ import com.fa.baiboly.R;
 import com.fa.baiboly.databinding.FragmentBaibolyBinding;
 import com.fa.baiboly.models.Book;
 import com.fa.baiboly.data.bible.BibleService;
+import com.fa.baiboly.ui.common.RemoteUi;
+import com.fa.baiboly.ui.common.UiUtils;
 import com.fa.baiboly.ui.verses.VersesActivity; // Assurez-vous que l'import est correct
 
 import java.util.List;
@@ -48,6 +51,9 @@ public class BaibolyFragment extends Fragment {
 
         // Afficher skeleton immédiatement (perception de chargement)
         startSkeleton();
+
+        // Tablette / TV : mise en page large (champ de référence compact).
+        applyLargeScreenLayout();
 
         // Champ de référence : même verre flouté que les cartes.
         // Posté : la photo de fond de l'écran est posée sur la racine juste
@@ -117,17 +123,21 @@ public class BaibolyFragment extends Fragment {
                 // Masque le skeleton : les vraies listes prennent le relais
                 stopSkeleton();
 
+                // Colonnes de livres par testament : 1 sur téléphone, 2 à 3
+                // sur tablette / TV.
+                final int span = testamentSpan();
+
                 // Adapters
                 BookAdapter oldAdapter = new BookAdapter(oldTestament, this::onBookSelected);
                 BookAdapter newAdapter = new BookAdapter(newTestament, this::onBookSelected);
 
                 // UI OLD TESTAMENT (Scroll indépendant géré par le layout XML sans NestedScrollView)
-                binding.recyclerOld.setLayoutManager(new GridLayoutManager(requireContext(), 1));
+                binding.recyclerOld.setLayoutManager(new GridLayoutManager(requireContext(), span));
                 binding.recyclerOld.setAdapter(oldAdapter);
                 binding.recyclerOld.setHasFixedSize(true);
 
                 // UI NEW TESTAMENT
-                binding.recyclerNew.setLayoutManager(new GridLayoutManager(requireContext(), 1));
+                binding.recyclerNew.setLayoutManager(new GridLayoutManager(requireContext(), span));
                 binding.recyclerNew.setAdapter(newAdapter);
                 binding.recyclerNew.setHasFixedSize(true);
 
@@ -135,6 +145,35 @@ public class BaibolyFragment extends Fragment {
                 binding.progressBar.setVisibility(View.GONE);
             });
         });
+    }
+
+    /**
+     * Tablette / TV : le champ de référence devient une pilule centrée (une
+     * barre étirée sur 1000dp n'a aucun sens) et les testaments affichent
+     * plusieurs colonnes de livres. Aucun effet sur téléphone.
+     */
+    private void applyLargeScreenLayout() {
+        if (binding == null) return;
+
+        android.content.Context context = requireContext();
+        if (!RemoteUi.isWide(context)) return;
+
+        int width = Math.min(UiUtils.dp(context, 680),
+                Math.round(UiUtils.dp(context, RemoteUi.screenWidthDp(context) * 0.72f)));
+
+        android.view.ViewGroup.LayoutParams params = binding.inputGlass.getLayoutParams();
+        if (params instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) params;
+            lp.width = width;
+            lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            binding.inputGlass.setLayoutParams(lp);
+        }
+    }
+
+    /** Colonnes de livres dans chaque testament (1 sur téléphone). */
+    private int testamentSpan() {
+        float perTestament = RemoteUi.screenWidthDp(requireContext()) / 2f;
+        return RemoteUi.columnsFor(requireContext(), perTestament, 260f, 1, 3);
     }
 
     /**
