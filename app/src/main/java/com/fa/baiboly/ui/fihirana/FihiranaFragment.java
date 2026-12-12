@@ -25,6 +25,7 @@ import com.fa.baiboly.R;
 import com.fa.baiboly.data.fihirana.FihiranaService;
 import com.fa.baiboly.databinding.FragmentFihiranaBinding;
 import com.fa.baiboly.models.Song;
+import com.fa.baiboly.ui.common.HardwareKeys;
 import com.fa.baiboly.ui.common.RemoteUi;
 
 import java.util.ArrayList;
@@ -70,35 +71,7 @@ public class FihiranaFragment extends Fragment {
      * Initializes the numeric keypad logic and constraints.
      */
     private void setupNumPad() {
-        View.OnClickListener numberListener = v -> {
-            String val = (String) v.getTag();
-
-            // Constraint: Prevent leading zeros
-            if (currentInput.isEmpty() && val.equals("0")) {
-                showInputError();
-                return;
-            }
-
-            int maxSongs = selectedCategoryCount;
-            int maxChars = String.valueOf(maxSongs).length();
-
-            if (currentInput.length() < maxChars) {
-                String nextInput = currentInput + val;
-                try {
-                    // Constraint: Check if current typing exceeds max songs
-                    if (Integer.parseInt(nextInput) <= maxSongs) {
-                        currentInput = nextInput;
-                        updateDisplay();
-                    } else {
-                        showInputError(); // Feedback if number is too high
-                    }
-                } catch (NumberFormatException ignored) {
-                    showInputError();
-                }
-            } else {
-                showInputError(); // Feedback if max characters reached
-            }
-        };
+        View.OnClickListener numberListener = v -> appendDigit((String) v.getTag());
 
         for (int i = 0; i < binding.numPad.getChildCount(); i++) {
             View child = binding.numPad.getChildAt(i);
@@ -115,6 +88,83 @@ public class FihiranaFragment extends Fragment {
         });
 
         binding.btnValidate.setOnClickListener(v -> validateAndOpenSong());
+    }
+
+    /**
+     * Ajoute un chiffre à la saisie. La touche peut venir du pavé numérique,
+     * du clavier physique ou de la télécommande : les contraintes sont les
+     * mêmes dans les trois cas.
+     */
+    private void appendDigit(String val) {
+        if (binding == null || val == null || val.isEmpty()) return;
+
+        // Constraint: Prevent leading zeros
+        if (currentInput.isEmpty() && val.equals("0")) {
+            showInputError();
+            return;
+        }
+
+        int maxSongs = selectedCategoryCount;
+        int maxChars = String.valueOf(maxSongs).length();
+
+        if (currentInput.length() < maxChars) {
+            String nextInput = currentInput + val;
+            try {
+                // Constraint: Check if current typing exceeds max songs
+                if (Integer.parseInt(nextInput) <= maxSongs) {
+                    currentInput = nextInput;
+                    updateDisplay();
+                } else {
+                    showInputError(); // Feedback if number is too high
+                }
+            } catch (NumberFormatException ignored) {
+                showInputError();
+            }
+        } else {
+            showInputError(); // Feedback if max characters reached
+        }
+    }
+
+    // =========================================================
+    // CLAVIER PHYSIQUE / TÉLÉCOMMANDE
+    // =========================================================
+
+    private HardwareKeys.Registration hardwareKeys;
+
+    /**
+     * Les chiffres tapés au clavier physique ou à la télécommande alimentent
+     * la même saisie que le pavé numérique, sans ouvrir de clavier virtuel.
+     */
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getActivity() == null) return;
+
+        hardwareKeys = HardwareKeys.attach(getActivity(), new HardwareKeys.Handler() {
+            @Override
+            public void onDigit(int digit) {
+                appendDigit(String.valueOf(digit));
+            }
+
+            @Override
+            public void onBackspace() {
+                backspaceAction();
+            }
+
+            @Override
+            public void onConfirm() {
+                validateAndOpenSong();
+            }
+        });
+    }
+
+    @Override
+    public void onPause() {
+        if (hardwareKeys != null) {
+            hardwareKeys.detach();
+            hardwareKeys = null;
+        }
+        super.onPause();
     }
 
     private final Runnable resetColorRunnable = () -> {
@@ -277,9 +327,11 @@ public class FihiranaFragment extends Fragment {
 
     private void setupRecyclerView() {
         // Téléphone : 2 colonnes. Tablette / TV : la liste occupe la moitié
-        // droite de l'écran, donc 2 à 3 colonnes selon la largeur.
+        // droite de l'écran. Les cartes sont carrées : on vise donc des
+        // colonnes d'environ 180dp pour qu'elles ne s'étirent pas en
+        // rectangles, et on en affiche 3 sur un grand écran.
         float paneWidth = RemoteUi.screenWidthDp(requireContext()) * 0.55f;
-        int span = RemoteUi.columnsFor(requireContext(), paneWidth, 300f, 2, 4);
+        int span = RemoteUi.columnsFor(requireContext(), paneWidth, 180f, 2, 4);
         GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), span);
         binding.recyclerCategories.setLayoutManager(layoutManager);
         binding.recyclerCategories.setHasFixedSize(true);
