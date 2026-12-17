@@ -12,7 +12,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class LitorjiaDbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "litorjia.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
 
     private static LitorjiaDbHelper instance;
 
@@ -42,7 +42,9 @@ public class LitorjiaDbHelper extends SQLiteOpenHelper {
                 "template_id  TEXT NOT NULL," +
                 "notes        TEXT," +
                 "created_at   INTEGER NOT NULL," +
-                "updated_at   INTEGER NOT NULL)");
+                "updated_at   INTEGER NOT NULL," +
+                "rich_mode    INTEGER NOT NULL DEFAULT 0," +
+                "background   TEXT)");
 
         db.execSQL("CREATE TABLE program_node (" +
                 "id        TEXT PRIMARY KEY," +
@@ -72,6 +74,17 @@ public class LitorjiaDbHelper extends SQLiteOpenHelper {
             db.execSQL("DELETE FROM program_template WHERE id IN "
                     + "('level-1','level-2','level-3','level-4',"
                     + "'litorjia-1','litorjia-2','litorjia-3')");
+        }
+        if (oldVersion < 4) {
+            // v4 : mode riche + image de fond, et catalogue refondu
+            // (Litorjia I à IV + Fianakaviana). Les gabarits intégrés sont
+            // réinsérés au prochain démarrage.
+            db.execSQL("ALTER TABLE program ADD COLUMN rich_mode INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE program ADD COLUMN background TEXT");
+            db.execSQL("DELETE FROM program_template WHERE id IN "
+                    + "('level-1','level-2','level-3','level-4',"
+                    + "'litorjia-1','litorjia-2','litorjia-3','litorjia-4',"
+                    + "'fianakaviana')");
         }
     }
 }

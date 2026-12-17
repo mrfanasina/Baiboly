@@ -29,6 +29,11 @@ public class TransferItem {
 
     /** "program", "playback", "data" ou "file". */
     public String type;
+    /**
+     * true = élément ajouté par l'app, pas par l'utilisateur : il part à
+     * chaque session même décoché (mofonaina androany).
+     */
+    public boolean auto;
     /** Titre affichable. */
     public String title;
     /** Sous-titre (nb d'items, taille, version…). */
@@ -57,10 +62,12 @@ public class TransferItem {
     public Playback playback;
 
     // ---- data (reconstruit depuis la base) ----
-    /** "perikopa" ou "aina". */
+    /** "perikopa", "aina" ou "mofonaina". */
     public String dataset;
     /** Année du jeu de données (0 si sans objet). */
     public int datasetYear;
+    /** Jour du contenu (mofonaina), pour comparer deux appareils. */
+    public long day;
 
     // ---- file (déjà téléchargé) ----
     /** Fichier à servir (JSON téléchargé, APK…). */

@@ -19,6 +19,11 @@ public class Program {
     public long createdAt;
     public long updatedAt;
 
+    /** Mode riche : affiche les séparateurs, chants, textes et autres éléments. */
+    public boolean richMode;
+    /** Chemin local de l'image de fond choisie pour ce programme (nullable). */
+    public String background;
+
     /** Noeud racine de l'arbre (rarement affiché directement). */
     public ProgramNode root;
 

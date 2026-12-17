@@ -46,6 +46,7 @@ import com.fa.baiboly.models.DownloadEntry;
 import com.fa.baiboly.databinding.ActivityMainBinding;
 import com.fa.baiboly.ui.common.AppBackgrounds;
 import com.fa.baiboly.ui.common.EdgeBars;
+import com.fa.baiboly.ui.common.FocusHighlighter;
 import com.fa.baiboly.ui.fihirana.PlaybackServiceBridge;
 import com.fa.baiboly.ui.fihirana.SongDetailActivity;
 import com.fa.baiboly.ui.search.SearchActivity;
@@ -120,7 +121,7 @@ public class MainActivity extends AppCompatActivity {
             // Sur l'écran de configuration : flèche retour, et plus d'entrée
             // « Fikirakirana » dans le menu (sinon un second accès aux
             // paramètres apparaîtrait pendant qu'on y est déjà).
-            styleSettingsDestination(destination.getId(), controller);
+            //styleSettingsDestination(destination.getId(), controller);
             // Toolbar en verre flouté : la photo dépend de l'écran affiché.
             applyToolbarGlass(destination.getId());
         });
@@ -198,10 +199,15 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Litorjia (programme de culte — module séparé)
-        binding.litorjia.setOnClickListener(v -> {
-            com.fa.baiboly.ui.litorjia.LitorjiaListActivity.open(this);
-        });
+        // Litorjia et Fandaharana sont réunis dans un seul écran.
+       // binding.litorjia.setOnClickListener(v -> {
+       //     Intent intent = new Intent(this, com.fa.baiboly.ui.fandaharana.FandaharanaActivity.class);
+         //   startActivity(intent);
+        //});
+
+        // Télécommande (Google TV) / clavier : focus visible sur les icônes de
+        // la barre du haut. Sur téléphone, le helper ne fait rien.
+        setupRemoteFocus();
 
         // Mini-lecteur : affiché au-dessus de la bottom nav dès qu'un feo
         // joue (il continue depuis SongDetailActivity via le service).
@@ -229,16 +235,30 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Vérifie update.json en arrière-plan. Le point orange apparaît dès
      * qu'une version plus récente est publiée ; le pop-up n'est proposé
-     * que si l'utilisateur n'a pas coché « ne plus afficher » pour elle.
+     * que si l'utilisateur ne l'a pas déjà écarté POUR CETTE version
+     * (voir {@link AppUpdateNotifier#isDismissed}).
+     *
+     * La requête réseau et la lecture de la version installée se font sur un
+     * thread séparé (dans AppUpdateNotifier). Le pop-up, lui, n'est affiché
+     * qu'après la première passe de dessin de l'écran : l'accueil se charge
+     * d'abord, le dialogue arrive ensuite et ne bloque donc jamais le
+     * démarrage.
      */
     private void checkForAppUpdate(boolean allowPopup) {
         AppUpdateNotifier.check(this, update -> {
             boolean show = update != null
                     && !AppUpdateNotifier.isDismissed(this, update);
             setUpdateIndicator(show);
-            if (show && allowPopup && !updateDialogShown && !isFinishing()) {
+            if (show && allowPopup && !updateDialogShown) {
                 updateDialogShown = true;
-                showUpdateDialog(update);
+                View root = binding.getRoot();
+                // post() : on laisse le contenu se mesurer et se dessiner,
+                // puis le dialogue s'ouvre sur un écran déjà chargé.
+                root.post(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        showUpdateDialog(update);
+                    }
+                });
             }
         });
     }
@@ -544,10 +564,15 @@ public class MainActivity extends AppCompatActivity {
     private void applyToolbarGlass(int destId) {
         if (binding == null) return;
         int photoRes;
-        if (destId == R.id.navigation_dashboard || destId == R.id.navigation_chapter) {
-            photoRes = R.drawable.fond_02;
+        if (destId == R.id.navigation_dashboard) {
+            photoRes = AppBackgrounds.getScreenBackground(this, AppBackgrounds.SCREEN_BAIBOLY);
+        } else if (destId == R.id.navigation_chapter) {
+            photoRes = AppBackgrounds.photoForScreen(this,
+                    "com.fa.baiboly.ui.baiboly.ChapterFragment");
         } else if (destId == R.id.navigation_fihirana) {
-            photoRes = R.drawable.fond_12;
+            photoRes = AppBackgrounds.getScreenBackground(this, AppBackgrounds.SCREEN_FIHIRANA);
+        } else if (destId == R.id.fanekena) {
+            photoRes = AppBackgrounds.getScreenBackground(this, AppBackgrounds.SCREEN_FANEKENA);
         } else {
             photoRes = AppBackgrounds.getHomeBackground(this);
         }
@@ -828,6 +853,16 @@ public class MainActivity extends AppCompatActivity {
             playbackBridge.disconnect(); // le service continue en fond
         }
         super.onDestroy();
+    }
+
+    /**
+     * Icônes de la barre du haut (recherche, fandaharana, litorjia) : anneau
+     * de focus et agrandissement pour la navigation à la télécommande.
+     */
+    private void setupRemoteFocus() {
+        FocusHighlighter.attach(binding.mitady);
+        FocusHighlighter.attach(binding.fandaharana);
+        //FocusHighlighter.attach(binding.litorjia);
     }
 
     /**

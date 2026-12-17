@@ -14,6 +14,8 @@ import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -34,6 +36,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fa.baiboly.R;
 import com.fa.baiboly.data.ColorManager;
+import com.fa.baiboly.data.cache.MofonainaCache;
 import com.fa.baiboly.data.download.DownloadHistoryStore;
 import com.fa.baiboly.data.download.ServerManifestClient;
 import com.fa.baiboly.data.fandaharana.FandaharanaService;
@@ -44,12 +47,14 @@ import com.fa.baiboly.data.transfer.TransferClient;
 import com.fa.baiboly.data.transfer.TransferData;
 import com.fa.baiboly.data.transfer.TransferHotspot;
 import com.fa.baiboly.data.transfer.TransferItem;
+import com.fa.baiboly.data.transfer.TransferLog;
 import com.fa.baiboly.data.transfer.TransferServer;
 import com.fa.baiboly.data.transfer.TransferUtils;
 import com.fa.baiboly.data.transfer.TransferWifiConnect;
 import com.fa.baiboly.databinding.ActivityTransferBinding;
 import com.fa.baiboly.models.Playback;
 import com.fa.baiboly.models.Program;
+import com.fa.baiboly.widgets.MofonainaOnlineWidget;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -172,6 +177,10 @@ public class TransferActivity extends AppCompatActivity {
     private String receivedQr;
     /** Hotspot Baiboly rejoint via le scan auto (pour nettoyage après). */
     private String joinedBaibolySsid;
+    /** APK reçus pendant la session : proposés à l'installation à la fin. */
+    private final List<File> receivedApks = new ArrayList<>();
+    /** Résultat du mofonaina reçu (nohavaozina / efa vaovao), null si aucun. */
+    private String mofonainaResult;
 
     // =========================================================
     // FILE D'ATTENTE (envoi ET réception)
@@ -192,6 +201,8 @@ public class TransferActivity extends AppCompatActivity {
         public int index = -1;
         /** Côté émission : clé stable de l'item. */
         public String key;
+        /** Côté réception : APK reçu, installable depuis la file. */
+        public File apk;
 
         ProgressEntry(String title, String subtitle) {
             this.title = title;
@@ -202,6 +213,14 @@ public class TransferActivity extends AppCompatActivity {
     /** File côté émission (ce qui part) / côté réception (ce qui arrive). */
     private final List<ProgressEntry> sendQueue = new ArrayList<>();
     private final List<ProgressEntry> receiveQueue = new ArrayList<>();
+    /**
+     * Sens inverse : éléments que l'appareil connecté nous a poussés.
+     * Séparée de sendQueue pour survivre à syncSendQueue(), qui la
+     * reconstruit à chaque changement de sélection.
+     */
+    private final List<ProgressEntry> incomingQueue = new ArrayList<>();
+    /** Rechargement de la liste locale après une réception (anti-rafale). */
+    private final Runnable reloadAfterPush = this::loadSendList;
     /** Index de téléchargements annulés par l'utilisateur. */
     private final Set<Integer> receiveCancelled = new HashSet<>();
     private final List<SenderDiscovery.Sender> sendersFound = new ArrayList<>();
@@ -215,6 +234,8 @@ public class TransferActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ColorManager.applyGlobalTheme(this);
+        TransferLog.init(this);
+        TransferLog.add("UI", "Écran transfert ouvert");
 
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.preferredRefreshRate = 120.0f;
@@ -317,7 +338,11 @@ public class TransferActivity extends AppCompatActivity {
 
         if (leavingReceive) stopDiscovery();
 
-        if (index == NAV_SEND && sendItems.isEmpty()) loadSendList();
+        if ((index == NAV_SEND || index == NAV_RECEIVE) && sendItems.isEmpty()) {
+            // La sélection locale part aussi vers l'hôte (sens inverse) :
+            // elle doit être prête même si on arrive directement ici.
+            loadSendList();
+        }
 
         if (enteringReceive) {
             receivedManifest = null;
@@ -354,6 +379,58 @@ public class TransferActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
+    // =========================================================
+    // MENU ⋮ : JOURNAL DU TRANSFERT (sans IDE)
+    // =========================================================
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.transfer_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_transfer_log) {
+            showTransferLogDialog();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    /** Ouvre le journal : lire, partager, effacer. */
+    private void showTransferLogDialog() {
+        String text = TransferLog.text();
+        if (text.trim().isEmpty()) {
+            text = getString(R.string.transfer_log_empty);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.transfer_log_title)
+                .setMessage(text)
+                .setPositiveButton(R.string.transfer_log_share,
+                        (d, w) -> shareTransferLog())
+                .setNeutralButton(R.string.transfer_log_clear, (d, w) -> {
+                    TransferLog.clear();
+                    Toast.makeText(this, R.string.transfer_log_cleared,
+                            Toast.LENGTH_SHORT).show();
+                    showTransferLogDialog();
+                })
+                .setNegativeButton(R.string.transfer_close, null)
+                .show();
+    }
+
+    private void shareTransferLog() {
+        String text = TransferLog.text();
+        if (text.trim().isEmpty()) {
+            text = getString(R.string.transfer_log_empty);
+        }
+        Intent share = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.transfer_log_title))
+                .putExtra(Intent.EXTRA_TEXT, text);
+        startActivity(Intent.createChooser(share,
+                getString(R.string.transfer_log_share)));
+    }
+
     @Override
     protected void onDestroy() {
         stopServer();
@@ -387,6 +464,10 @@ public class TransferActivity extends AppCompatActivity {
             Set<String> known = new HashSet<>();
             for (TransferItem it : items) known.add(it.key());
             sendChecked.retainAll(known);
+            // Les éléments automatiques (mofonaina androany) partent toujours.
+            for (TransferItem it : items) {
+                if (it.auto) sendChecked.add(it.key());
+            }
 
             final int skippedCount = skipped.size();
             runOnUiThread(() -> {
@@ -530,10 +611,22 @@ public class TransferActivity extends AppCompatActivity {
         return list;
     }
 
+    /**
+     * Ce qui est réellement servi : la sélection de l'utilisateur + les
+     * éléments automatiques (mofonaina androany), même décochés.
+     */
+    private List<TransferItem> servableSelection() {
+        List<TransferItem> list = new ArrayList<>();
+        for (TransferItem it : sendItems) {
+            if (it.auto || sendChecked.contains(it.key())) list.add(it);
+        }
+        return list;
+    }
+
     /** Sélection modifiée pendant la session → serveur + file mis à jour. */
     private void updateServerSelection() {
         if (server != null) {
-            server.setItems(currentSelection());
+            server.setItems(servableSelection());
             syncSendQueue();
         }
     }
@@ -543,7 +636,7 @@ public class TransferActivity extends AppCompatActivity {
      * les statuts déjà atteints sont conservés.
      */
     private void syncSendQueue() {
-        List<TransferItem> selection = currentSelection();
+        List<TransferItem> selection = servableSelection();
         List<ProgressEntry> next = new ArrayList<>();
         for (TransferItem it : selection) {
             ProgressEntry found = null;
@@ -562,6 +655,28 @@ public class TransferActivity extends AppCompatActivity {
         sendQueue.clear();
         sendQueue.addAll(next);
         renderProgress();
+    }
+
+    /** L'appareil connecté vient de nous pousser un élément (sens inverse). */
+    private void onItemPushed(String title, boolean ok) {
+        if (isFinishing() || isDestroyed()) return;
+        TransferLog.add("ENVOI", "Élément reçu de l'appareil connecté : "
+                + title + (ok ? " OK" : " ÉCHEC"));
+        ProgressEntry entry = new ProgressEntry(title,
+                getString(R.string.transfer_pushed_host_sub));
+        entry.status = ok ? ProgressEntry.DONE : ProgressEntry.FAILED;
+        entry.progress = ok ? 100 : 0;
+        incomingQueue.add(entry);
+        renderProgress();
+        if (ok) {
+            Toast.makeText(this,
+                    getString(R.string.transfer_pushed_host_toast, title),
+                    Toast.LENGTH_SHORT).show();
+            // Le programme/playback reçu est dans la base : la liste
+            // d'envoi locale doit le voir (sans recharger à chaque item).
+            uiHandler.removeCallbacks(reloadAfterPush);
+            uiHandler.postDelayed(reloadAfterPush, 800);
+        }
     }
 
     /** Un item a réellement été servi (ou a échoué) : la file le montre. */
@@ -609,10 +724,14 @@ public class TransferActivity extends AppCompatActivity {
             missing.add("android.permission.NEARBY_WIFI_DEVICES");
         }
         if (!missing.isEmpty()) {
+            TransferLog.add("ENVOI", "Permissions WiFi demandées : " + missing);
             ActivityCompat.requestPermissions(this,
                     missing.toArray(new String[0]), REQ_WIFI_PERMS);
             return;
         }
+        TransferLog.add("ENVOI", "Démarrage session · bande "
+                + (currentBand == TransferHotspot.BAND_5GHZ ? "5 GHz" : "2,4 GHz")
+                + (sessionOpen ? " · ouvert" : " · protégé"));
 
         if (currentBand == TransferHotspot.BAND_5GHZ
                 && !TransferHotspot.is5GHzSupported(this)) {
@@ -626,11 +745,14 @@ public class TransferActivity extends AppCompatActivity {
         TransferHotspot.start(this, secured, currentBand, new TransferHotspot.Listener() {
             @Override
             public void onStarted(String ssid, String pass, boolean apSecured) {
+                TransferLog.add("HOTSPOT", "Hotspot prêt : " + ssid
+                        + (apSecured ? " (protégé)" : " (ouvert)"));
                 runOnUiThread(() -> beginServing(ssid, pass, apSecured));
             }
 
             @Override
             public void onManualFallback(String reason) {
+                TransferLog.add("HOTSPOT", "Hotspot auto refusé : " + reason);
                 runOnUiThread(() -> {
                     sessionStarting = false;
                     // Si le téléphone vient d'imposer un mot de passe au
@@ -645,6 +767,9 @@ public class TransferActivity extends AppCompatActivity {
     /** Changement du réseau de transfert (bande ou ouverture) pendant la session. */
     private void restartSession() {
         if (sessionLocked) return;
+        TransferLog.add("ENVOI", "Redémarrage hotspot · bande "
+                + (currentBand == TransferHotspot.BAND_5GHZ ? "5 GHz" : "2,4 GHz")
+                + (sessionOpen ? " · ouvert" : " · protégé"));
         sessionRestarting = true;
         stopServer();
         binding.textStatus.setText(getString(R.string.transfer_rebuilding));
@@ -660,7 +785,7 @@ public class TransferActivity extends AppCompatActivity {
 
         token = TransferUtils.newToken();
         final boolean requireToken = secured;
-        final List<TransferItem> initial = currentSelection();
+        final List<TransferItem> initial = servableSelection();
 
         new Thread(() -> {
             // L'interface du hotspot (ap*/swlan*) n'a pas encore son
@@ -689,6 +814,15 @@ public class TransferActivity extends AppCompatActivity {
             final TransferServer srv = started;
             final int boundPort = chosenPort;
             final String urlBase = base;
+            if (ip == null) {
+                TransferLog.add("ENVOI", "IP du hotspot introuvable (8000 ms)");
+            } else if (srv == null) {
+                TransferLog.add("ENVOI", "Aucun port libre sur " + ip
+                        + " (" + PORT_MIN + "–" + PORT_MAX + ")");
+            } else {
+                TransferLog.add("ENVOI", "Serveur démarré sur " + urlBase
+                        + " · hotspot " + ssid);
+            }
             runOnUiThread(() -> onSessionReady(srv, boundPort, urlBase,
                     ssid, pass, requireToken));
         }, "transfer-session").start();
@@ -701,6 +835,9 @@ public class TransferActivity extends AppCompatActivity {
             TransferHotspot.stop();
             sessionStarting = false;
             sessionRestarting = false;
+            TransferLog.add("ENVOI", "Échec session · "
+                    + (urlBase == null ? "IP/URL introuvable" : "serveur absent")
+                    + " · hotspot " + ssid);
             String msg = getString(urlBase == null
                     ? R.string.transfer_url_error
                     : R.string.transfer_server_error);
@@ -713,6 +850,8 @@ public class TransferActivity extends AppCompatActivity {
         server = started;
         serverPort = port;
         qrUrlBase = urlBase;
+        TransferLog.add("ENVOI", "Session prête · " + Build.MODEL + " · "
+                + urlBase + " · hotspot " + (ssid == null ? "aucun" : ssid));
 
         if (announcer == null) announcer = new SenderAnnouncer();
         announcer.announce(serverPort, Build.MODEL, requireToken);
@@ -735,6 +874,18 @@ public class TransferActivity extends AppCompatActivity {
         // Premier appareil connecté → réglages verrouillés
         started.setClientListener(count ->
                 runOnUiThread(() -> onFirstClient(count)));
+        // Le récepteur avait le mofonaina du jour : il vient de nous l'envoyer.
+        started.setMofonainaListener(updated -> runOnUiThread(() -> {
+            if (updated && !isFinishing() && !isDestroyed()) {
+                Toast.makeText(this, R.string.transfer_mofonaina_received,
+                        Toast.LENGTH_SHORT).show();
+                MofonainaOnlineWidget.refresh(getApplicationContext());
+            }
+        }));
+        // Sens inverse : l'appareil connecté peut AUSSI nous envoyer ses
+        // éléments. L'hôte partage donc dans les deux sens.
+        started.setPushListener((title, ok) ->
+                runOnUiThread(() -> onItemPushed(title, ok)));
         syncSendQueue();
 
         String openText = pass == null
@@ -751,6 +902,7 @@ public class TransferActivity extends AppCompatActivity {
         sessionRestarting = false;
 
         updateSelectCount();
+        TransferLog.add("ENVOI", "QR affiché");
         showQrDialog();
         selectNav(NAV_PROGRESS);
     }
@@ -762,6 +914,7 @@ public class TransferActivity extends AppCompatActivity {
      */
     private void onFirstClient(int count) {
         if (count <= 0 || sessionLocked) return;
+        TransferLog.add("ENVOI", "Appareil connecté (" + count + ") · réglages verrouillés");
         sessionLocked = true;
         if (dialogBandLock != null) {
             dialogBandLock.setText(R.string.transfer_band_locked);
@@ -927,6 +1080,7 @@ public class TransferActivity extends AppCompatActivity {
      * son bouton "Réglages WiFi". Aucun modal, aucune mise en attente.
      */
     private void fallbackDirect(String reason) {
+        TransferLog.add("ENVOI", "Secours WiFi courant : " + reason);
         String msg = getString(R.string.transfer_fallback_direct, reason);
         binding.textStatus.setText(msg);
         if (dialogState != null) dialogState.setText(msg);
@@ -936,6 +1090,7 @@ public class TransferActivity extends AppCompatActivity {
 
     private void stopServer() {
         if (server != null) {
+            TransferLog.add("ENVOI", "Arrêt serveur (port " + serverPort + ")");
             try {
                 server.stop();
             } catch (Exception ignored) {
@@ -946,6 +1101,7 @@ public class TransferActivity extends AppCompatActivity {
             announcer.stop();
         }
         TransferHotspot.stop();
+        incomingQueue.clear();
         sessionLocked = false;
         currentQr = null;
         binding.sessionCard.setVisibility(View.GONE);
@@ -1031,6 +1187,7 @@ public class TransferActivity extends AppCompatActivity {
     private void presentSenders(List<SenderDiscovery.Sender> senders) {
         sendersFound.clear();
         sendersFound.addAll(senders);
+        TransferLog.add("ANDRAY", "Découverte terminée · " + sendersFound.size() + " sender(s)");
         boolean empty = sendersFound.isEmpty();
         binding.progressSenders.setVisibility(View.GONE);
         binding.textSendersTitle.setText(empty
@@ -1085,11 +1242,14 @@ public class TransferActivity extends AppCompatActivity {
 
         binding.textReceiveState.setText(
                 getString(R.string.transfer_connecting_to_ssid, ssid));
+        TransferLog.add("ANDRAY", "Connexion au réseau Baiboly " + ssid);
         TransferWifiConnect.connect(this, ssid, null, wcResult -> {
             if (wcResult != null && wcResult.connected) {
+                TransferLog.add("ANDRAY", "Connecté à " + ssid);
                 joinedBaibolySsid = ssid;
                 discoverOnCurrentNetwork();
             } else {
+                TransferLog.add("ANDRAY", "Connexion à " + ssid + " échouée");
                 binding.textReceiveState.setText(
                         getString(R.string.transfer_wifi_connect_failed));
             }
@@ -1194,6 +1354,7 @@ public class TransferActivity extends AppCompatActivity {
         String[] parsed = TransferUtils.parseQr(qrContent);
         if (parsed == null || parsed[2] == null
                 || TransferClient.parseTransferUrl(qrContent) == null) {
+            TransferLog.add("ANDRAY", "QR invalide");
             Toast.makeText(this, getString(R.string.transfer_invalid_qr),
                     Toast.LENGTH_SHORT).show();
             return;
@@ -1202,10 +1363,12 @@ public class TransferActivity extends AppCompatActivity {
         final String ssid = parsed[0];
         final String wifiPass = parsed[1];
         final String url = parsed[2];
+        TransferLog.add("ANDRAY", "QR scanné · SSID=" + ssid + " · URL=" + url);
 
         // Déjà sur le bon réseau (ou QR sans bloc WiFi) : rien à connecter.
         if (ssid == null || ssid.isEmpty() || currentSsidEquals(ssid)) {
             if (ssid != null && !ssid.isEmpty()) joinedBaibolySsid = ssid;
+            TransferLog.add("ANDRAY", "Déjà sur le réseau du QR (ou QR sans WiFi)");
             fetchReceivedManifest(qrContent, url, true);
             return;
         }
@@ -1214,6 +1377,8 @@ public class TransferActivity extends AppCompatActivity {
                 getString(R.string.transfer_connecting_wifi_ssid, ssid));
         TransferWifiConnect.connect(this, ssid, wifiPass, wcResult -> {
             boolean ok = wcResult != null && wcResult.connected;
+            TransferLog.add("ANDRAY", "Connexion WiFi " + ssid
+                    + (ok ? " OK" : " ÉCHEC"));
             if (ok) joinedBaibolySsid = ssid;
             fetchReceivedManifest(qrContent, url, ok);
         });
@@ -1243,12 +1408,14 @@ public class TransferActivity extends AppCompatActivity {
             return;
         }
         receivedQr = qrContent;
+        TransferLog.add("ANDRAY", "Demande manifest · " + manifestUrl);
         binding.textReceiveState.setText(
                 getString(R.string.transfer_fetching_manifest, manifestUrl));
 
         new Thread(() -> {
             TransferClient.Manifest manifest = null;
             Exception error = null;
+            String usedQr = qrContent;
             // On réessaie même si la connexion WiFi n'est pas encore
             // confirmée : le réseau arrive souvent juste après.
             for (int attempt = 0; attempt < 4 && manifest == null; attempt++) {
@@ -1256,6 +1423,8 @@ public class TransferActivity extends AppCompatActivity {
                     manifest = TransferClient.fetchManifest(manifestUrl);
                 } catch (Exception e) {
                     error = e;
+                    TransferLog.add("ANDRAY", "Manifest tentative "
+                            + (attempt + 1) + "/4 échouée : " + e.getMessage());
                     try {
                         Thread.sleep(1200);
                     } catch (InterruptedException ignored) {
@@ -1263,16 +1432,47 @@ public class TransferActivity extends AppCompatActivity {
                     }
                 }
             }
+            // L'IP du QR peut être fausse (l'hôte n'a pas pu lire l'IP de
+            // son propre hotspot et a mis celle de son WiFi domestique).
+            // La passerelle du réseau de transfert EST l'hôte : on
+            // réessaie avec elle avant d'annoncer une erreur.
+            if (manifest == null) {
+                for (String host : TransferUtils.candidateHosts(this)) {
+                    String alt = TransferClient.manifestUrlForHost(qrContent, host);
+                    if (alt == null || alt.equals(manifestUrl)) continue;
+                    try {
+                        manifest = TransferClient.fetchManifest(alt);
+                    } catch (Exception ignored) {
+                        continue;
+                    }
+                    if (manifest != null) {
+                        // Téléchargements + sens inverse utiliseront la
+                        // bonne adresse, pas celle du QR.
+                        TransferLog.add("ANDRAY", "Manifest trouvé via l'hôte de secours "
+                                + host);
+                        usedQr = alt;
+                        break;
+                    }
+                }
+            }
             final TransferClient.Manifest m = manifest;
             final Exception e = error;
+            final String resolvedQr = usedQr;
             runOnUiThread(() -> {
                 if (m != null) {
+                    TransferLog.add("ANDRAY", "Manifest reçu · " + m.deviceName
+                            + " · " + m.items.size() + " élément(s) · "
+                            + (m.secured ? "protégé" : "ouvert"));
+                    receivedQr = resolvedQr;
                     showReceivedManifest(m);
                 } else if (!connectedOk) {
                     // Jamais connecté au réseau du QR → vrai problème WiFi
+                    TransferLog.add("ANDRAY", "Échec : WiFi du QR non connecté");
                     binding.textReceiveState.setText(
                             getString(R.string.transfer_wifi_connect_failed));
                 } else {
+                    TransferLog.add("ANDRAY", "Échec manifest : "
+                            + (e == null ? "inconnu" : e.getMessage()));
                     binding.textReceiveState.setText(
                             getString(R.string.transfer_connection_refused,
                                     (e == null ? getString(R.string.transfer_unknown_error) : e.getMessage())));
@@ -1299,7 +1499,9 @@ public class TransferActivity extends AppCompatActivity {
             if (it.isProgram()) {
                 sub = getString(R.string.transfer_program_type_label);
             } else if (it.isData()) {
-                sub = "Angona · hiditra ao amin'ny base";
+                sub = "mofonaina".equals(it.dataset)
+                        ? getString(R.string.transfer_mofonaina_sub)
+                        : "Angona · hiditra ao amin'ny base";
             } else if (it.isFile()) {
                 sub = TransferData.humanSize(it.size) + " · rakitra";
             } else {
@@ -1321,6 +1523,7 @@ public class TransferActivity extends AppCompatActivity {
         sendMode = false;
         selectNav(NAV_PROGRESS);
         binding.textReceiveState.setText(getString(R.string.transfer_auto_receiving));
+        TransferLog.add("ANDRAY", "Réception auto de " + manifest.items.size() + " élément(s)");
         renderProgress();
         startReceiveQueue();
     }
@@ -1333,6 +1536,17 @@ public class TransferActivity extends AppCompatActivity {
 
         final TransferClient.Manifest manifest = receivedManifest;
         final String qr = receivedQr;
+        receivedApks.clear();
+        mofonainaResult = null;
+
+        // Sens inverse : ce que NOUS allons pousser à l'hôte (notre
+        // sélection locale). Instantané pris sur le thread UI.
+        final List<TransferItem> outgoing = new ArrayList<>();
+        for (TransferItem it : servableSelection()) {
+            if (TransferItem.TYPE_DATA.equals(it.type)
+                    && TransferData.DATASET_MOFONAINA.equals(it.dataset)) continue;
+            outgoing.add(it);
+        }
 
         new Thread(() -> {
             String[] parsedUrl = TransferClient.parseTransferUrl(qr);
@@ -1344,6 +1558,8 @@ public class TransferActivity extends AppCompatActivity {
             String tokenValue = parsedUrl[1];
             String tokenParam = tokenValue == null ? "" : "t=" + tokenValue + "&";
             File tempDir = ServerManifestClient.downloadsDir(TransferActivity.this);
+            long senderMofonainaDay = 0;
+            boolean senderHasMofonaina = false;
 
             for (int i = 0; i < receiveQueue.size(); i++) {
                 final ProgressEntry entry = receiveQueue.get(i);
@@ -1357,13 +1573,42 @@ public class TransferActivity extends AppCompatActivity {
                 markEntry(entry, ProgressEntry.RUNNING, 0);
 
                 TransferClient.ReceivedItem it = manifest.items.get(idx);
+                TransferLog.add("ANDRAY", "Téléchargement " + (idx + 1) + "/"
+                        + manifest.items.size() + " · " + it.type + " · " + labelOf(it));
+                if (TransferData.DATASET_MOFONAINA.equals(it.dataset)) {
+                    senderHasMofonaina = true;
+                    senderMofonainaDay = it.day;
+                    long localDay = new MofonainaCache(this).getSavedDay();
+                    if (it.day > 0 && localDay > it.day) {
+                        // C'est NOUS qui avons la version du jour : on
+                        // n'écrase rien, on la renverra à l'émetteur à la fin.
+                        mofonainaResult = "Mofonaina · efa vaovao";
+                        markEntry(entry, ProgressEntry.DONE, 100);
+                        continue;
+                    }
+                }
                 String label = it.title == null || it.title.isEmpty()
                         ? it.type : it.title;
+                // Extension imposée par le manifest : sans elle un APK
+                // (Content-Type « package-archive ») arrivait en .mp3 et
+                // n'était donc jamais installable.
+                String extHint;
+                String fileName = label;
+                if (it.isProgram() || it.isData()) {
+                    extHint = "json";
+                } else if (it.isFile()) {
+                    extHint = extensionOf(it.name);
+                    fileName = withoutExtension(it.name == null ? label : it.name);
+                } else {
+                    extHint = it.ext == null || it.ext.isEmpty() ? "mp3" : it.ext;
+                }
+
                 File downloaded = null;
+                boolean keep = false;
                 try {
                     downloaded = TransferClient.downloadItem(
                             base + tokenParam + "i=" + idx,
-                            label, tempDir,
+                            fileName, extHint, tempDir,
                             (received, size) -> {
                                 if (receiveCancelled.contains(idx)) return false;
                                 int pct = size > 0
@@ -1377,10 +1622,19 @@ public class TransferActivity extends AppCompatActivity {
                         TransferData.importProgram(this, json);
                     } else if (it.isData()) {
                         // Perikopa / Aina : importé dans la base (il y reste).
-                        TransferData.importReceivedData(this, downloaded);
+                        // Mofonaina : remplacé seulement s'il est plus récent.
+                        String result = TransferData.importReceivedData(this, downloaded);
+                        if (TransferData.DATASET_MOFONAINA.equals(it.dataset)) {
+                            mofonainaResult = result;
+                        }
                     } else if (it.isFile()) {
-                        // JSON ou APK déjà téléchargé : gardé tel quel.
-                        TransferData.importReceivedFile(this, downloaded);
+                        // JSON ou APK déjà téléchargé : gardé dans downloads/.
+                        File saved = TransferData.importReceivedFile(this, downloaded);
+                        keep = true;
+                        if (isApk(saved)) {
+                            entry.apk = saved;
+                            receivedApks.add(saved);
+                        }
                     } else {
                         String ext = (it.ext != null && !it.ext.isEmpty())
                                 ? it.ext : "mp3";
@@ -1397,20 +1651,102 @@ public class TransferActivity extends AppCompatActivity {
                         downloaded = renamed;
                     }
                     markEntry(entry, ProgressEntry.DONE, 100);
+                    TransferLog.add("ANDRAY", "Reçu : " + labelOf(it));
                 } catch (TransferClient.CancelledException ce) {
+                    TransferLog.add("ANDRAY", "Annulé : " + labelOf(it));
                     markEntry(entry, ProgressEntry.CANCELLED, 0);
                 } catch (Exception ex) {
+                    TransferLog.add("ANDRAY", "Échec " + labelOf(it) + " : "
+                            + ex.getClass().getSimpleName() + " · " + ex.getMessage());
                     markEntry(entry, ProgressEntry.FAILED, 0);
                 } finally {
-                    if (downloaded != null) {
+                    if (!keep && downloaded != null) {
                         //noinspection ResultOfMethodCallIgnored
                         downloaded.delete();
                     }
                 }
             }
 
+            // Sens inverse : si ce téléphone a le mofonaina du jour, il le
+            // renvoie à l'émetteur tant que le réseau du partage est actif.
+            pushMofonainaIfNewer(base, tokenParam, senderHasMofonaina, senderMofonainaDay);
+
+            // Sens inverse : nos éléments partent aussi vers l'hôte, peu
+            // importe qui a créé le hotspot. Les deux partagent donc
+            // réellement entre eux.
+            pushOwnSelection(outgoing, base, tokenParam);
+
             runOnUiThread(this::onReceiveQueueFinished);
         }, "transfer-receive").start();
+    }
+
+    /**
+     * Sens inverse : envoie notre mofonaina à l'émetteur s'il est plus
+     * récent que le sien. Aucune action utilisateur, et rien n'est jamais
+     * rétrogradé (l'émetteur applique la même règle).
+     */
+    private void pushMofonainaIfNewer(String base, String tokenParam,
+                                      boolean senderHasMofonaina, long senderDay) {
+        MofonainaCache cache = new MofonainaCache(this);
+        String html = cache.getHtml();
+        long localDay = cache.getSavedDay();
+        if (html == null || html.isEmpty() || localDay <= 0) return;
+        if (senderHasMofonaina && senderDay >= localDay) return;
+        try {
+            if (TransferClient.pushMofonaina(base, tokenParam,
+                    cache.getDate(), html)) {
+                mofonainaResult = "Mofonaina · nalefa tany amin'ny mpandefa";
+                TransferLog.add("ANDRAY", "Mofonaina envoyé à l'hôte");
+            } else {
+                TransferLog.add("ANDRAY", "Mofonaina non retenu par l'hôte");
+            }
+        } catch (Exception e) {
+            TransferLog.add("ANDRAY", "Mofonaina non envoyé : " + e.getMessage());
+        }
+    }
+
+    /**
+     * Envoie notre sélection locale à l'hôte (POST /q/push), avec une
+     * ligne de file par élément. Appelé sur le thread de réception.
+     */
+    private void pushOwnSelection(List<TransferItem> selection, String base,
+                                  String tokenParam) {
+        if (selection == null || selection.isEmpty()) return;
+
+        List<ProgressEntry> entries = new ArrayList<>();
+        for (TransferItem it : selection) {
+            ProgressEntry e = new ProgressEntry(it.title,
+                    getString(R.string.transfer_pushed_sub));
+            entries.add(e);
+        }
+        runOnUiThread(() -> {
+            receiveQueue.addAll(entries);
+            renderProgress();
+        });
+
+        for (int i = 0; i < selection.size(); i++) {
+            final ProgressEntry entry = entries.get(i);
+            markEntry(entry, ProgressEntry.RUNNING, 0);
+            boolean ok = false;
+            try {
+                ok = TransferData.pushItem(this, selection.get(i), base,
+                        tokenParam, (sent, total) -> {
+                            if (total > 0) {
+                                markEntry(entry, ProgressEntry.RUNNING,
+                                        (int) (sent * 100 / total));
+                            }
+                            return true;
+                        });
+            } catch (Exception e) {
+                TransferLog.add("ANDRAY", "Envoi vers l'hôte échoué : "
+                        + selection.get(i).title + " · " + e.getMessage());
+                // Échec réseau : la ligne passera en "Tsy nety".
+            }
+            TransferLog.add("ANDRAY", "Envoi vers l'hôte : "
+                    + selection.get(i).title + (ok ? " OK" : " ÉCHEC"));
+            markEntry(entry, ok ? ProgressEntry.DONE : ProgressEntry.FAILED,
+                    ok ? 100 : 0);
+        }
     }
 
     /** Passe une entrée de la file à un statut (sur le thread UI). */
@@ -1426,16 +1762,37 @@ public class TransferActivity extends AppCompatActivity {
     private void onReceiveQueueFinished() {
         int ok = 0;
         int failed = 0;
+        int pushed = 0;
+        int received = 0;
         for (ProgressEntry e : receiveQueue) {
-            if (e.status == ProgressEntry.DONE) ok++;
-            else if (e.status == ProgressEntry.FAILED) failed++;
+            boolean outgoing = e.index < 0; // poussé vers l'hôte (sens inverse)
+            if (outgoing) {
+                if (e.status == ProgressEntry.DONE) pushed++;
+            } else {
+                received++;
+                if (e.status == ProgressEntry.DONE) ok++;
+                else if (e.status == ProgressEntry.FAILED) failed++;
+            }
         }
         binding.textReceiveState.setText(getString(
-                R.string.transfer_receive_state, ok, receiveQueue.size(),
+                R.string.transfer_receive_state, ok, received,
                 getString(R.string.transfer_returning_home_wifi)));
+        if (pushed > 0) {
+            binding.textReceiveState.append("\n" +
+                    getString(R.string.transfer_pushed_summary, pushed));
+        }
+        if (mofonainaResult != null) {
+            binding.textReceiveState.append("\n" + mofonainaResult);
+            // Le widget en ligne lit le cache : il suit immédiatement.
+            MofonainaOnlineWidget.refresh(getApplicationContext());
+        }
+        TransferLog.add("ANDRAY", "Réception terminée · reçus " + ok + "/" + received
+                + " · échecs " + failed + " · envoyés " + pushed);
         Toast.makeText(this,
                 getString(R.string.transfer_summary_toast, ok, failed),
                 Toast.LENGTH_SHORT).show();
+        // APK reçus : proposés tout de suite à l'installation.
+        if (!receivedApks.isEmpty()) showApksReadyDialog();
         // Le transfert est fini : on libère le réseau de transfert
         cleanupTransferNetwork();
     }
@@ -1487,6 +1844,91 @@ public class TransferActivity extends AppCompatActivity {
         }
     }
 
+    // =========================================================
+    // APK REÇUS : INSTALLATION
+    // =========================================================
+
+    /** Propose d'installer les APK reçus (le plus récent en premier). */
+    private void showApksReadyDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        final File latest = receivedApks.get(receivedApks.size() - 1);
+        StringBuilder list = new StringBuilder();
+        for (int i = receivedApks.size() - 1; i >= 0; i--) {
+            File apk = receivedApks.get(i);
+            if (list.length() > 0) list.append('\n');
+            list.append("• ").append(apk.getName())
+                    .append(" · ").append(TransferData.humanSize(apk.length()));
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.transfer_apk_ready_title)
+                .setMessage(getString(R.string.transfer_apk_ready_message, list.toString()))
+                .setPositiveButton(R.string.transfer_apk_install,
+                        (d, w) -> openApkInstaller(latest))
+                .setNegativeButton(R.string.transfer_apk_later, null)
+                .show();
+    }
+
+    /** Passe la main au système pour installer l'APK reçu. */
+    private void openApkInstaller(File apk) {
+        if (apk == null || !apk.exists()) return;
+
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.transfer_apk_permission_title)
+                    .setMessage(R.string.transfer_apk_permission_message)
+                    .setPositiveButton(R.string.transfer_apk_permission_open, (d, w) -> {
+                        try {
+                            startActivity(new Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    android.net.Uri.parse("package:" + getPackageName())));
+                        } catch (Exception ignored) {
+                            startActivity(new Intent(Settings.ACTION_SETTINGS));
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+
+        try {
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                    this, getPackageName() + ".fileprovider", apk);
+            Intent install = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.transfer_apk_install_error,
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static String labelOf(TransferClient.ReceivedItem it) {
+        if (it == null) return "?";
+        return it.title != null && !it.title.isEmpty()
+                ? it.title : it.name != null ? it.name : String.valueOf(it.type);
+    }
+
+    /** Extension d'un nom de fichier ("apk" par défaut). */
+    private static String extensionOf(String name) {
+        if (name == null) return "apk";
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) return "apk";
+        return name.substring(dot + 1).toLowerCase();
+    }
+
+    private static String withoutExtension(String name) {
+        if (name == null || name.isEmpty()) return "fichier";
+        int dot = name.lastIndexOf('.');
+        return dot <= 0 ? name : name.substring(0, dot);
+    }
+
+    private static boolean isApk(File file) {
+        return file != null && file.getName() != null
+                && file.getName().toLowerCase().endsWith(".apk");
+    }
+
     private static String readAsText(File f) throws Exception {
         java.io.FileInputStream fis = new java.io.FileInputStream(f);
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -1519,13 +1961,17 @@ public class TransferActivity extends AppCompatActivity {
             holder.itemIcon.setImageResource(isProgram
                     ? R.drawable.ic_dashboard_black_24dp
                     : R.drawable.ic_music_note);
+            String autoTag = it.auto
+                    ? " · " + getString(R.string.transfer_auto_tag) : "";
             holder.textTitle.setText(it.title);
-            holder.textSubtitle.setText(isProgram
+            holder.textSubtitle.setText((isProgram
                     ? it.subtitle
                     : (it.category == null ? "" : it.category.toUpperCase() + " ")
-                            + it.number + " · " + it.subtitle);
+                            + it.number + " · " + it.subtitle) + autoTag);
             holder.checkItem.setOnCheckedChangeListener(null);
-            holder.checkItem.setChecked(sendChecked.contains(key));
+            // Un élément automatique reste coché et ne peut pas être retiré.
+            holder.checkItem.setEnabled(!it.auto);
+            holder.checkItem.setChecked(it.auto || sendChecked.contains(key));
             holder.checkItem.setOnCheckedChangeListener((b, c) -> {
                 if (c) sendChecked.add(key);
                 else sendChecked.remove(key);
@@ -1564,9 +2010,17 @@ public class TransferActivity extends AppCompatActivity {
     // =========================================================
     // LA FILE D'ATTENTE (envoi ET réception)
     // =========================================================
-    /** La file du côté courant : ce qui part, ou ce qui arrive. */
+    /**
+     * La file du côté courant : ce qui part, ou ce qui arrive.
+     * Côté émission, les éléments reçus de l'autre appareil (sens
+     * inverse) sont affichés à la suite.
+     */
     private List<ProgressEntry> activeQueue() {
-        return sendMode ? sendQueue : receiveQueue;
+        if (!sendMode) return receiveQueue;
+        if (incomingQueue.isEmpty()) return sendQueue;
+        List<ProgressEntry> merged = new ArrayList<>(sendQueue);
+        merged.addAll(incomingQueue);
+        return merged;
     }
 
     /** Résumé + liste de la file. */
@@ -1741,10 +2195,20 @@ public class TransferActivity extends AppCompatActivity {
             holder.textStatus.setText(label);
             holder.textStatus.setTextColor(color);
 
-            boolean cancellable = entry.status == ProgressEntry.WAITING
-                    || entry.status == ProgressEntry.RUNNING;
-            holder.btnCancel.setVisibility(cancellable ? View.VISIBLE : View.INVISIBLE);
-            holder.btnCancel.setOnClickListener(v -> cancelEntry(pos));
+            boolean apkReady = entry.status == ProgressEntry.DONE && entry.apk != null;
+            boolean cancellable = !apkReady
+                    && (entry.status == ProgressEntry.WAITING
+                    || entry.status == ProgressEntry.RUNNING);
+            holder.btnCancel.setImageResource(
+                    apkReady ? R.drawable.ic_download : R.drawable.ic_close);
+            holder.btnCancel.setContentDescription(getString(
+                    apkReady ? R.string.transfer_apk_install : R.string.transfer_cancel_item));
+            holder.btnCancel.setVisibility(apkReady || cancellable
+                    ? View.VISIBLE : View.INVISIBLE);
+            holder.btnCancel.setOnClickListener(v -> {
+                if (apkReady) openApkInstaller(entry.apk);
+                else cancelEntry(pos);
+            });
         }
 
         @Override

@@ -8,10 +8,11 @@
     android:background="?attr/colorSurface">
 
     <LinearLayout
+        android:id="@+id/fihiranaContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -20,18 +21,18 @@
             android:textStyle="bold"
             android:textSize="14sp"
             android:textColor="?android:attr/textColorSecondary"
-            android:paddingBottom="6dp"/>
+            android:paddingBottom="2dp"/>
 
         <View
             android:layout_width="40dp"
             android:layout_height="3dp"
             android:background="?attr/colorPrimary"
-            android:layout_marginBottom="10dp"/>
+            android:layout_marginBottom="6dp"/>
 
         <!-- BARRE DE SAISIE PREMIUM -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="62dp"
             app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp"
@@ -138,8 +139,8 @@
             android:textSize="12sp"
             android:alpha="0.6"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="24dp"/>
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="10dp"/>
 
         <!-- CLAVIER NUMÉRIQUE -->
         <GridLayout
@@ -164,7 +165,7 @@
                 android:id="@+id/btnBackspacePad"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
-                android:layout_height="70dp"
+                android:layout_height="56dp"
                 android:layout_columnWeight="1"
                 app:icon="@drawable/clear"
                 app:iconSize="26dp"
@@ -181,7 +182,7 @@
                 android:id="@+id/btnValidate"
                 style="@style/Widget.Material3.Button.IconButton.Filled"
                 android:layout_width="0dp"
-                android:layout_height="70dp"
+                android:layout_height="56dp"
                 android:layout_columnWeight="1"
                 app:icon="@drawable/ic_check1"
                 app:iconSize="26dp"
@@ -197,7 +198,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:layout_marginTop="32dp">
+            android:layout_marginTop="24dp">
 
             <TextView
                 android:layout_width="wrap_content"

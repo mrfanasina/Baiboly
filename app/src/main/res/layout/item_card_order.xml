@@ -62,10 +62,15 @@
         android:contentDescription="Fafao"
         android:visibility="gone" />
 
-    <!-- Carte affichée ou non -->
-    <com.google.android.material.materialswitch.MaterialSwitch
-        android:id="@+id/switchCardVisible"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+    <!-- Personnalisation de la carte (affichage, fond, Perikopa) -->
+    <ImageButton
+        android:id="@+id/btnCardSettings"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:padding="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_settings"
+        app:tint="?attr/colorOnSurfaceVariant"
+        android:contentDescription="@string/settings_karatra_personnalisation" />
 
 </LinearLayout>

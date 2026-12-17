@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_edit_toggle"
+        android:icon="@drawable/ic_edit"
+        android:title="@string/fd_menu_edit"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/menu_rich"
+        android:title="@string/fd_menu_rich"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/menu_background"
+        android:title="@string/fd_menu_background"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_clear_bg"
+        android:title="@string/fd_menu_clear_bg"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_undo"
+        android:title="@string/fd_menu_undo"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_restore_perikopa"
+        android:title="@string/fd_menu_restore_perikopa"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_rename"
+        android:title="@string/fd_menu_rename"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_export"
+        android:title="@string/fd_menu_export"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_delete"
+        android:title="@string/fd_menu_delete"
+        app:showAsAction="never" />
+</menu>

@@ -15,6 +15,7 @@ import com.fa.baiboly.R;
 import com.fa.baiboly.data.fanekena.FanekenaService;
 import com.fa.baiboly.databinding.FragmentFanekenaBinding;
 import com.fa.baiboly.models.Fanekena;
+import com.fa.baiboly.ui.common.RemoteUi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,11 @@ public class FanekenaFragment extends Fragment {
 
 
     private void setupRecyclerView() {
-        GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), 1);
+        // Grand écran : 2 à 3 colonnes de credos au lieu d'une seule liste
+        // étirée sur toute la largeur. Téléphone : une colonne, comme avant.
+        int span = RemoteUi.columnsFor(requireContext(),
+                RemoteUi.screenWidthDp(requireContext()), 460f, 1, 3);
+        GridLayoutManager layoutManager = new GridLayoutManager(requireContext(), span);
         binding.recyclerCode.setLayoutManager(layoutManager);
         binding.recyclerCode.setHasFixedSize(true);
     }

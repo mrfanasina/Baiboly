@@ -77,6 +77,9 @@ public final class VerseTextRenderer {
 
         /** Tap sur un verset -> bascule de la sélection. */
         void onVerseToggled(int chapter, int verseNumber);
+
+        /** Tap sur la carte de chapitre ("LIOKA | 1") -> sélecteur. */
+        void onChapterCardClicked(int chapter);
     }
 
     private final BibleService bibleService;
@@ -445,6 +448,23 @@ public final class VerseTextRenderer {
                 startCard, endCard, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         builder.setSpan(new AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
                 startCard, endCard, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        // Carte cliquable sans changer son apparence (aucun soulignement,
+        // aucune couleur ajoutée) : ouvre le choix livre / chapitre.
+        if (callbacks != null) {
+            final int chapterForClick = currentChapter;
+            builder.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(@NonNull View widget) {
+                    callbacks.onChapterCardClicked(chapterForClick);
+                }
+
+                @Override
+                public void updateDrawState(@NonNull TextPaint ds) {
+                    // Apparence de la carte inchangée.
+                }
+            }, startCard, endCard, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
 
         builder.append("\n\n");
     }

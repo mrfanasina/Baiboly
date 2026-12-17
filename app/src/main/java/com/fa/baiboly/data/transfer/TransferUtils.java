@@ -58,6 +58,7 @@ public final class TransferUtils {
                     // Priorité à l'interface du hotspot (ap*, swlan*, ...)
                     if (name.startsWith("ap") || name.startsWith("swlan")
                             || name.contains("swlan") || name.startsWith("wlan1")
+                            || name.contains("softap")
                             || name.startsWith("rndis") || name.startsWith("usb")) {
                         return host;
                     }
@@ -95,6 +96,70 @@ public final class TransferUtils {
         if (ip == null) ip = dhcpIpAddress(context);
         if (ip == null) ip = "192.168.43.1";
         return ip;
+    }
+
+    /**
+     * Hôtes possibles du réseau de transfert, dans l'ordre de confiance.
+     *
+     * L'IP inscrite dans le QR peut être fausse : sur beaucoup de
+     * téléphones, l'interface du hotspot n'expose pas son adresse à
+     * l'app, et le QR contenait alors l'IP du WiFi domestique. Or, sur
+     * un hotspot, la passerelle du réseau EST l'hôte : elle est donc un
+     * excellent secours (avec x.x.x.1, adresse classique de l'AP).
+     */
+    public static java.util.List<String> candidateHosts(Context context) {
+        java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) context.getApplicationContext()
+                            .getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                // Priorité au réseau de transfert réellement boundé (le
+                // WiFi d'origine peut rester le réseau "actif").
+                android.net.Network network = TransferWifiConnect.boundNetwork();
+                if (network != null) collectHosts(cm, network, hosts);
+                collectHosts(cm, cm.getActiveNetwork(), hosts);
+            }
+        } catch (Exception ignored) {
+        }
+        // Secours pour les anciens Android : passerelle DHCP du WiFi.
+        try {
+            WifiManager wm = (WifiManager) context.getApplicationContext()
+                    .getSystemService(Context.WIFI_SERVICE);
+            android.net.DhcpInfo info = wm == null ? null : wm.getDhcpInfo();
+            if (info != null && info.gateway != 0) {
+                int ip = info.gateway;
+                hosts.add((ip & 0xff) + "." + ((ip >> 8) & 0xff) + "."
+                        + ((ip >> 16) & 0xff) + "." + ((ip >> 24) & 0xff));
+            }
+        } catch (Exception ignored) {
+        }
+        return new java.util.ArrayList<>(hosts);
+    }
+
+    /** Ajoute la passerelle + x.x.x.1 du réseau donné aux hôtes possibles. */
+    private static void collectHosts(android.net.ConnectivityManager cm,
+                                     android.net.Network network,
+                                     java.util.Set<String> hosts) {
+        if (network == null) return;
+        android.net.LinkProperties lp = cm.getLinkProperties(network);
+        if (lp == null) return;
+        for (android.net.RouteInfo route : lp.getRoutes()) {
+            if (!route.isDefaultRoute()) continue;
+            InetAddress gateway = route.getGateway();
+            if (gateway instanceof java.net.Inet4Address) {
+                String host = gateway.getHostAddress();
+                if (host != null) hosts.add(host);
+            }
+        }
+        for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+            InetAddress addr = la.getAddress();
+            if (!(addr instanceof java.net.Inet4Address)) continue;
+            String host = addr.getHostAddress();
+            if (host == null) continue;
+            int dot = host.lastIndexOf('.');
+            if (dot > 0) hosts.add(host.substring(0, dot) + ".1");
+        }
     }
 
     /** Dernier recours : adresse IP du WifiManager (DhcpInfo). */

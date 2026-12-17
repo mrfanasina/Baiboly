@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bannière du lanceur Google TV / Android TV (320x180 attendu par le
+     lanceur). Dessinée en XML pour ne pas embarquer d'image : dégradé du
+     thème + icône de l'application centrée. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="45"
+                android:endColor="#C40E5A"
+                android:startColor="#1F2937" />
+        </shape>
+    </item>
+
+    <item
+        android:width="110dp"
+        android:height="110dp"
+        android:drawable="@mipmap/ic_launcher_foreground"
+        android:gravity="center" />
+
+</layer-list>

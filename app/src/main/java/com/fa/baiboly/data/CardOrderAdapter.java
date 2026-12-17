@@ -11,7 +11,6 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fa.baiboly.R;
-import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +30,7 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
         public final String id;
         public final String label;
         public final String subtitle;
-        public final boolean visible;
+        public boolean visible;
         public final boolean custom;
 
         public Item(String id, String label, String subtitle,
@@ -47,7 +46,7 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
     public interface Listener {
         void onOrderChanged(List<String> newOrder);
 
-        void onVisibilityChanged(String cardId, boolean visible);
+        void onCardSettings(String cardId);
 
         void onCustomDeleted(String cardId);
     }
@@ -77,18 +76,16 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
         holder.textCardSubtitle.setVisibility(
                 item.subtitle.isEmpty() ? View.GONE : View.VISIBLE);
 
-        // Ne pas rappeler le listener pendant la pose de la valeur.
-        holder.switchVisible.setOnCheckedChangeListener(null);
-        holder.switchVisible.setChecked(item.visible);
-        holder.switchVisible.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (listener != null) {
-                listener.onVisibilityChanged(item.id, isChecked);
-            }
-        });
-
         holder.btnDelete.setVisibility(item.custom ? View.VISIBLE : View.GONE);
         holder.btnDelete.setOnClickListener(v -> {
             if (listener != null) listener.onCustomDeleted(item.id);
+        });
+
+        holder.btnSettings.setOnClickListener(v -> {
+            if (listener != null) listener.onCardSettings(item.id);
+        });
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onCardSettings(item.id);
         });
     }
 
@@ -106,6 +103,17 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
         Collections.swap(items, fromPosition, toPosition);
         notifyItemMoved(fromPosition, toPosition);
         notifyOrderChanged();
+    }
+
+    /** Met à jour l'état « affichée / masquée » d'une ligne. */
+    public void updateVisibility(String cardId, boolean visible) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).id.equals(cardId)) {
+                items.get(i).visible = visible;
+                notifyItemChanged(i);
+                return;
+            }
+        }
     }
 
     /** Retire une carte personnalisée de la liste (déjà supprimée du stockage). */
@@ -186,15 +194,15 @@ public class CardOrderAdapter extends RecyclerView.Adapter<CardOrderAdapter.View
     static class ViewHolder extends RecyclerView.ViewHolder {
         TextView textCardName;
         TextView textCardSubtitle;
-        MaterialSwitch switchVisible;
         ImageButton btnDelete;
+        ImageButton btnSettings;
 
         ViewHolder(View itemView) {
             super(itemView);
             textCardName = itemView.findViewById(R.id.textCardName);
             textCardSubtitle = itemView.findViewById(R.id.textCardSubtitle);
-            switchVisible = itemView.findViewById(R.id.switchCardVisible);
             btnDelete = itemView.findViewById(R.id.btnDeleteCard);
+            btnSettings = itemView.findViewById(R.id.btnCardSettings);
         }
     }
 

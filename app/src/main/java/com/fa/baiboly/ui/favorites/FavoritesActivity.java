@@ -93,6 +93,7 @@ public class FavoritesActivity extends AppCompatActivity {
 
         setupModeToggle();
         setupBackgroundPicker();
+        migrateLegacyCardBackground();
         updateBackgroundPreview();
 
         loadFavorites();
@@ -125,22 +126,31 @@ public class FavoritesActivity extends AppCompatActivity {
         binding.rowBackground.setOnClickListener(v -> showBackgroundPicker());
     }
 
+    /** Ancien réglage propre à l'écran Favoris : migré vers le fond de carte. */
+    private void migrateLegacyCardBackground() {
+        if (AppBackgrounds.getCardBackground(this, "favorites") != 0) return;
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int legacy = prefs.getInt(KEY_FAVORITES_CARD_BG, 0);
+        if (legacy > 0) {
+            AppBackgrounds.setCardBackground(this, "favorites", legacy);
+            prefs.edit().remove(KEY_FAVORITES_CARD_BG).apply();
+        }
+    }
+
     private void updateBackgroundPreview() {
-        int bgRes = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .getInt(KEY_FAVORITES_CARD_BG, 0);
+        int bgRes = AppBackgrounds.getCardBackground(this, "favorites");
         if (bgRes != 0) {
             binding.imgBackgroundPreview.setImageResource(bgRes);
+            binding.imgBackgroundPreview.setAlpha(1f);
         } else {
             binding.imgBackgroundPreview.setImageResource(AppBackgrounds.getHomeBackground(this));
             binding.imgBackgroundPreview.setAlpha(0.5f);
         }
-        if (bgRes != 0) binding.imgBackgroundPreview.setAlpha(1f);
     }
 
     private void showBackgroundPicker() {
         int[] choices = AppBackgrounds.getHomeBackgroundChoices();
-        int current = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .getInt(KEY_FAVORITES_CARD_BG, 0);
+        int current = AppBackgrounds.getCardBackground(this, "favorites");
 
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(3);
@@ -170,8 +180,7 @@ public class FavoritesActivity extends AppCompatActivity {
             lp.setMargins(gap, gap, gap, gap);
             grid.addView(thumb, lp);
             thumb.setOnClickListener(v -> {
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                        .edit().putInt(KEY_FAVORITES_CARD_BG, resId).apply();
+                AppBackgrounds.setCardBackground(this, "favorites", resId);
                 updateBackgroundPreview();
                 dialog.dismiss();
             });

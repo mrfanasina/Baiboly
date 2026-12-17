@@ -17,7 +17,7 @@ Baiboly est une application Android complète d'étude biblique en **malgache** 
 ### Culte et programmes (Worship and programs)
 - **Fihirana / cantiques** (`SongListActivity`, `SongDetailActivity`, `SolfaActivity`) — textes de chants et solfège (`FihiranaService`, `SongParser`).
 - **Lecture audio** — `PlaybackService` en **foreground service** (type `mediaPlayback`), piloté par `PlaybackManager` avec persistance d'état (`PlaybackStore`). L'utilisateur peut ajouter ses propres playbacks (`AddPlayBackActivity`).
-- **Fandaharana / programmes** (`FandaharanaActivity`, `ProgramDetailActivity`) — gestion des programmes, adossée à la base de données locale.
+- **Fandaharana** (`FandaharanaActivity`) — écran unique qui réunit les anciens programmes tsotra et les programmes de culte (Litorjia I–IV, Fianakaviana). Le bouton + ouvre **Hamorona Fandaharana** (`CreateFandaharanaActivity`). Le détail (`ProgramCulteActivity`) affiche des cartes déplaçables, un mode simple (vakiteny) / mode riche (séparateurs, chants, textes…), une image de fond, et ouvre l'édition d'un élément en plein écran (`NodeEditActivity`).
 
 ### Notes et données (Data and services)
 - **Fanamarihana / notes** (`NotesActivity`, `NoteEditorActivity`) — éditeur de notes enrichies encodées via `RichTextCodec`, service dédié `NoteService`.
@@ -34,10 +34,15 @@ Baiboly est une application Android complète d'étude biblique en **malgache** 
 
 ### Utilitaires et partage (Utilities and sharing)
 - **Download center** (`DownloadCenterActivity`) — catalogue de contenus téléchargeables et **mise à jour de l'application** via `ServerManifestClient`, avec `DownloadHistoryStore`, partage des fichiers et installation d'APK directement depuis l'écran.
-- **Transferto (WiFi)** (`TransferActivity`) — transfert de données entre appareils via un **serveur HTTP embarqué NanoHttpd** (`TransferClient`, `TransferUtils`), connexion par **QR code** (ZXing, capture forcée en portrait).
+- **Transferto (WiFi)** (`TransferActivity`) — transfert de données entre appareils via un **serveur HTTP embarqué NanoHttpd** (`TransferServer`/`TransferClient`, `TransferUtils`), connexion par **QR code** (ZXing, capture forcée en portrait).
+  - Les **APK** déjà téléchargés partent comme les autres fichiers et s'installent depuis la file de réception (`FileProvider`, permission « sources inconnues »).
+  - Le **mofonaina du jour** est synchronisé automatiquement dans **les deux sens** (élément `auto` du manifest, endpoint `POST /q/mofonaina`, `MofonainaCache.saveIfNewer`) : un contenu plus récent n'est jamais remplacé par un ancien.
 
 ### Widgets
 - Deux widgets pour l'écran d'accueil : `MofonainaOnlineWidget` et `MofonainaOfflineWidget`, pour lire le texte du jour sans ouvrir l'app.
+
+### Grands écrans (tablette / Google TV)
+- La mise en page s'adapte aux grands écrans (`values-sw600dp`, `values-television`, `RemoteUi`) : cartes carrées et pavé numérique visible sur les programmes, colonne centrée sur l'accueil, navigation à la télécommande (`FocusHighlighter`).
 
 ---
 

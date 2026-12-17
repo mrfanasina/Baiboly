@@ -3,6 +3,7 @@ package com.fa.baiboly.data.transfer;
 import android.content.Context;
 import android.net.Uri;
 
+import com.fa.baiboly.data.cache.MofonainaCache;
 import com.fa.baiboly.data.download.DataImportService;
 import com.fa.baiboly.data.download.ServerManifestClient;
 import com.fa.baiboly.data.fandaharana.FandaharanaService;
@@ -34,6 +35,10 @@ import java.util.Locale;
  *   {@link PlaybackStore} comme version locale (source "local").
  */
 public final class TransferData {
+
+    /** Jeu de données « mofonaina androany » (cache du site, hors base). */
+    public static final String DATASET_MOFONAINA = "mofonaina";
+    private static final String FORMAT_MOFONAINA = "baiboly-mofonaina";
 
     private TransferData() {
     }
@@ -127,6 +132,26 @@ public final class TransferData {
             it.size = 0;
             items.add(it);
         }
+
+        // Mofonaina androany : part TOUJOURS, sans sélection (voir
+        // TransferActivity#servableSelection). Le récepteur ne le remplace
+        // que s'il est plus ancien que le sien (MofonainaCache#saveIfNewer).
+        MofonainaCache cache = new MofonainaCache(context);
+        String mofonaina = cache.getHtml();
+        if (mofonaina != null && !mofonaina.isEmpty()) {
+            TransferItem it = new TransferItem();
+            it.type = TransferItem.TYPE_DATA;
+            it.dataset = DATASET_MOFONAINA;
+            it.datasetYear = year;
+            it.auto = true;
+            it.day = cache.getSavedDay();
+            it.title = "Mofonaina androany";
+            String date = cache.getDate();
+            it.subtitle = (date == null || date.trim().isEmpty() ? "Mofonaina"
+                    : date.trim()) + " · mifindra ho azy";
+            it.size = mofonaina.getBytes().length;
+            items.add(it);
+        }
     }
 
     /** Ajoute les fichiers déjà téléchargés (JSON + APK) du dossier downloads. */
@@ -154,6 +179,14 @@ public final class TransferData {
     /** JSON d'un jeu de données, reconstruit depuis la base au moment de l'envoi. */
     public static JSONObject datasetToJson(Context context, TransferItem item)
             throws Exception {
+        if (DATASET_MOFONAINA.equals(item.dataset)) {
+            MofonainaCache cache = new MofonainaCache(context);
+            JSONObject root = new JSONObject();
+            root.put("format", FORMAT_MOFONAINA);
+            root.put("date", cache.getDate() == null ? "" : cache.getDate());
+            root.put("html", cache.getHtml() == null ? "" : cache.getHtml());
+            return root;
+        }
         DataImportService service = new DataImportService(context);
         if (DataImportService.DATASET_PERIKOPA.equals(item.dataset)) {
             return service.exportPerikopa(item.datasetYear);
@@ -165,6 +198,14 @@ public final class TransferData {
     public static String importReceivedData(Context context, File json)
             throws Exception {
         JSONObject root = new JSONObject(readText(json));
+
+        // Mofonaina du jour : on garde le plus récent des deux appareils.
+        if (FORMAT_MOFONAINA.equals(root.optString("format", ""))) {
+            boolean updated = new MofonainaCache(context).saveIfNewer(
+                    root.optString("html", ""), root.optString("date", ""));
+            return updated ? "Mofonaina · nohavaozina" : "Mofonaina · efa vaovao";
+        }
+
         DataImportService.ImportResult result =
                 new DataImportService(context).importFile(json, null);
         if (!result.success) throw new Exception(result.message);
@@ -173,8 +214,24 @@ public final class TransferData {
 
     /** Enregistre un fichier reçu (JSON/APK) dans le dossier downloads. */
     public static File importReceivedFile(Context context, File temp) throws Exception {
+        return importReceivedFile(context, temp, null);
+    }
+
+    /**
+     * Même chose avec le nom d'origine : le fichier poussé par l'autre
+     * appareil arrive dans un fichier temporaire au nom aléatoire, il
+     * faut donc lui rendre son nom (extension comprise) pour qu'un APK
+     * reste installable et un JSON reconnaissable.
+     */
+    public static File importReceivedFile(Context context, File temp,
+                                          String name) throws Exception {
         File dir = ServerManifestClient.downloadsDir(context);
-        File dest = new File(dir, temp.getName());
+        String safe = name == null ? null : new File(name).getName();
+        File dest = new File(dir, safe == null || safe.trim().isEmpty()
+                ? temp.getName() : safe);
+        // Déjà dans downloads/ : le fichier EST le fichier final (le copier
+        // sur lui-même le viderait — un APK de 0 octet n'est pas installable).
+        if (temp.getAbsoluteFile().equals(dest.getAbsoluteFile())) return dest;
         copy(new java.io.FileInputStream(temp), new FileOutputStream(dest));
         return dest;
     }
@@ -364,8 +421,23 @@ public final class TransferData {
     public static String importPlayback(Context context, File audio,
                                         String category, int number,
                                         String playTitle, String label) throws Exception {
+        return importPlayback(context, audio, category, number,
+                playTitle, label, null);
+    }
+
+    /**
+     * Même chose avec l'extension annoncée par l'émetteur : le fichier
+     * reçu (temporaire, sans extension) serait sinon toujours enregistré
+     * en .mp3, même pour un m4a/ogg.
+     */
+    public static String importPlayback(Context context, File audio,
+                                        String category, int number,
+                                        String playTitle, String label,
+                                        String extHint) throws Exception {
         PlaybackStore store = new PlaybackStore(context);
-        String ext = extensionOf(audio.getName());
+        String ext = extHint != null && !extHint.trim().isEmpty()
+                ? extHint.trim().toLowerCase(Locale.US)
+                : extensionOf(audio.getName());
         File dest = store.internalFileFor(category, number, ext);
         copy(new java.io.FileInputStream(audio), new FileOutputStream(dest));
 
@@ -376,6 +448,108 @@ public final class TransferData {
                 Playback.SOURCE_LOCAL, version, null);
 
         return category.toUpperCase() + " " + number;
+    }
+
+    // =========================================================
+    // SENS INVERSE : ENVOYER NOS ÉLÉMENTS À L'HÔTE
+    // =========================================================
+
+    /**
+     * Pousse un élément local vers l'hôte de la session (POST /q/push).
+     * C'est le pendant de {@link #importPlayback}/{@link #importProgram} :
+     * le rôle d'hôte ne bloque plus aucun partage, les deux appareils
+     * peuvent envoyer ET recevoir.
+     *
+     * @return true si l'hôte a bien importé l'élément.
+     */
+    public static boolean pushItem(Context context, TransferItem item,
+                                   String baseUrl, String tokenParam,
+                                   TransferClient.Progress progress) throws Exception {
+        if (item == null || baseUrl == null) return false;
+
+        byte[] json = null;
+        InputStream in = null;
+        long size = 0;
+        String contentType = "application/octet-stream";
+
+        if (TransferItem.TYPE_PROGRAM.equals(item.type)) {
+            if (item.program == null) return false;
+            json = programToJson(item.program).toString().getBytes("UTF-8");
+            contentType = "application/json; charset=utf-8";
+        } else if (TransferItem.TYPE_DATA.equals(item.type)) {
+            // Le mofonaina a déjà son propre envoi (seulement s'il est
+            // plus récent) : pas de doublon.
+            if (DATASET_MOFONAINA.equals(item.dataset)) return false;
+            json = datasetToJson(context, item).toString().getBytes("UTF-8");
+            contentType = "application/json; charset=utf-8";
+        } else if (TransferItem.TYPE_FILE.equals(item.type)) {
+            File f = item.dataFile;
+            if (f == null || !f.exists() || !f.canRead()) return false;
+            in = new java.io.FileInputStream(f);
+            size = f.length();
+        } else {
+            if (item.contentUri != null) {
+                in = context.getContentResolver().openInputStream(item.contentUri);
+                size = item.size;
+            } else if (item.file != null && item.file.canRead()) {
+                in = new java.io.FileInputStream(item.file);
+                size = item.file.length();
+            }
+            if (in == null) return false;
+            contentType = item.contentType != null && !item.contentType.isEmpty()
+                    ? item.contentType : mimeForExt(item.ext);
+        }
+
+        InputStream body = json != null
+                ? new java.io.ByteArrayInputStream(json) : in;
+        long bodySize = json != null ? json.length : size;
+        try {
+            return TransferClient.pushStream(baseUrl, tokenParam,
+                    pushQuery(item), body, bodySize, contentType, progress);
+        } finally {
+            try {
+                body.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** Paramètres décrivant l'élément poussé (métadonnées uniquement). */
+    private static String pushQuery(TransferItem item) {
+        StringBuilder q = new StringBuilder("type=").append(item.type);
+        if (TransferItem.TYPE_PLAYBACK.equals(item.type)) {
+            appendParam(q, "category", item.category);
+            q.append("&number=").append(item.number);
+            appendParam(q, "ext", item.ext);
+            appendParam(q, "label", item.label);
+            appendParam(q, "play_title", item.playTitle);
+        } else if (TransferItem.TYPE_DATA.equals(item.type)) {
+            appendParam(q, "dataset", item.dataset);
+            q.append("&year=").append(item.datasetYear);
+        } else if (TransferItem.TYPE_FILE.equals(item.type)) {
+            appendParam(q, "name", item.fileName());
+        }
+        return q.toString();
+    }
+
+    private static void appendParam(StringBuilder q, String key, String value) {
+        if (value == null || value.isEmpty()) return;
+        q.append('&').append(key).append('=').append(Uri.encode(value));
+    }
+
+    /** Type MIME d'une extension audio (pour le POST du sens inverse). */
+    private static String mimeForExt(String ext) {
+        if (ext == null) return "application/octet-stream";
+        switch (ext.toLowerCase(Locale.US)) {
+            case "mp3": return "audio/mpeg";
+            case "m4a":
+            case "mp4": return "audio/mp4";
+            case "wav": return "audio/wav";
+            case "ogg":
+            case "oga": return "audio/ogg";
+            case "flac": return "audio/flac";
+            default: return "application/octet-stream";
+        }
     }
 
     private static void copy(InputStream in, OutputStream out) throws Exception {
