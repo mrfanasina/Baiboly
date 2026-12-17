@@ -3,6 +3,7 @@ package com.fa.baiboly.ui.verses;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,6 +31,7 @@ import com.fa.baiboly.data.history.HistoryService;
 import com.fa.baiboly.data.marks.MarkService;
 import com.fa.baiboly.data.parser.ReadingParser;
 import com.fa.baiboly.databinding.ActivityVersesBinding;
+import com.fa.baiboly.models.Book;
 import com.fa.baiboly.models.Reading;
 import com.fa.baiboly.models.Verse;
 import com.fa.baiboly.ui.ai.AiExplanationActivity;
@@ -160,6 +162,13 @@ public class VersesActivity extends AppCompatActivity
         markService = new MarkService(this);
 
         setupFloatingActionBar();
+
+        // Choix livre / chapitre depuis la carte de chapitre cliquable
+        getSupportFragmentManager().setFragmentResultListener(
+                ReadingPickerSheet.REQUEST_KEY, this,
+                (requestKey, result) -> navigateToBookChapter(
+                        result.getInt(ReadingPickerSheet.RESULT_BOOK_ID, -1),
+                        result.getInt(ReadingPickerSheet.RESULT_CHAPTER, -1)));
 
         // =====================================================
         // MODE SESSION : vakiteny du programme, puis item suivant
@@ -610,6 +619,13 @@ public class VersesActivity extends AppCompatActivity
         }
     }
 
+    /** Clic sur la carte de chapitre "LIOKA | 1" -> sélecteur livre/chapitre. */
+    @Override
+    public void openChapterPicker(int bookId, int chapter) {
+        if (bookId <= 0 || chapter <= 0) return;
+        ReadingPickerSheet.show(getSupportFragmentManager(), bookId, chapter);
+    }
+
     @Override
     public void openBibleReference(String reference) {
         VerseBottomSheetFragment.display(
@@ -965,6 +981,35 @@ public class VersesActivity extends AppCompatActivity
                 finish();
             }
         });
+    }
+
+    /** Navigation demandée depuis le sélecteur livre / chapitre. */
+    private void navigateToBookChapter(int bookId, int chapter) {
+        if (bookId <= 0 || chapter <= 0) return;
+
+        Book book = bibleService.getBookById(bookId);
+        if (book == null) return;
+
+        String ref = book.getShortName() + " " + chapter;
+        int index = pages.indexOf(ref);
+
+        if (index >= 0) {
+            clearSelection();
+            binding.viewPager.setCurrentItem(index, true);
+            if (getSupportActionBar() != null) {
+                getSupportActionBar().setTitle(ref);
+            }
+            return;
+        }
+
+        // Mode programme / session : ce chapitre n'est pas dans le pager.
+        // On ouvre la lecture standard sur le chapitre choisi.
+        Intent intent = new Intent(this, VersesActivity.class);
+        intent.putExtra("reading", ref);
+        intent.putExtra("bookNumber", bookId);
+        intent.putExtra("startChapter", chapter);
+        intent.putExtra("endChapter", chapter);
+        startActivity(intent);
     }
 
     @Override

@@ -1,6 +1,7 @@
 <resources>
     <item name="tag_bg_screen" type="id" />
     <item name="tag_bg_card" type="id" />
+    <item name="tag_bg_card_original" type="id" />
     <item name="tag_bg_bar" type="id" />
     <item name="tag_home_custom" type="id" />
     <item name="tag_top_bar_inset" type="id" />

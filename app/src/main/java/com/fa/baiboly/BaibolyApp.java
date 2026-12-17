@@ -2,6 +2,7 @@ package com.fa.baiboly;
 
 import android.app.Activity;
 import android.app.Application;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +15,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
+import com.fa.baiboly.data.transfer.TransferLog;
 import com.fa.baiboly.ui.common.AppBackgrounds;
 import com.fa.baiboly.ui.common.ChristmasMode;
 
@@ -52,6 +54,11 @@ public class BaibolyApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Journal du transfert (lisible depuis l'app, sans IDE).
+        TransferLog.init(this);
+        TransferLog.add("APP", "Démarrage · " + Build.MANUFACTURER + " "
+                + Build.MODEL + " · Android " + Build.VERSION.RELEASE
+                + " (SDK " + Build.VERSION.SDK_INT + ")");
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
 
             @Override

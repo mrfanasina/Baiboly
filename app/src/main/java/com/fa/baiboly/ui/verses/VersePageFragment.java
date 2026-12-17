@@ -66,6 +66,9 @@ public class VersePageFragment extends Fragment implements VerseTextRenderer.Cal
         /** Tap sur une référence biblique -> bottom sheet d'aperçu. */
         void openBibleReference(String reference);
 
+        /** Tap sur la carte de chapitre -> sélecteur livre / chapitre. */
+        void openChapterPicker(int bookId, int chapter);
+
         /** Tap sur une annotation -> dialog flottant. */
         void showAnnotationDialog(String word, String annotation);
     }
@@ -373,6 +376,14 @@ public class VersePageFragment extends Fragment implements VerseTextRenderer.Cal
         Host host = getPageHost();
         if (host != null) {
             host.openBibleReference(reference);
+        }
+    }
+
+    @Override
+    public void onChapterCardClicked(int chapter) {
+        Host host = getPageHost();
+        if (host != null && reading != null && reading.getBook() != null) {
+            host.openChapterPicker(reading.getBook().getId(), chapter);
         }
     }
 

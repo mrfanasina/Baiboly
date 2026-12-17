@@ -55,6 +55,13 @@ public final class TransferWifiConnect {
 
     /** Callback du réseau spécifié : garder pour le libérer à la fin. */
     private static volatile ConnectivityManager.NetworkCallback sSpecifierCallback;
+    /** Réseau de transfert réellement obtenu (pour retrouver son IP d'hôte). */
+    private static volatile Network sBoundNetwork;
+
+    /** Réseau de transfert courant, null si aucun. */
+    public static Network boundNetwork() {
+        return sBoundNetwork;
+    }
 
     private TransferWifiConnect() {
     }
@@ -66,6 +73,8 @@ public final class TransferWifiConnect {
     public static void connect(Context context, String ssid,
                                @Nullable String pass, Listener listener) {
         Context app = context.getApplicationContext();
+        TransferLog.add("WIFI", "Connexion vers " + ssid
+                + (pass == null || pass.isEmpty() ? " (ouvert)" : " (protégé)"));
         new Thread(() -> {
             Result result = run(app, ssid, pass);
             new Handler(Looper.getMainLooper())
@@ -81,6 +90,7 @@ public final class TransferWifiConnect {
 
         // ---------- Android 10+ : la voie fiable d'abord ----------
         if (Build.VERSION.SDK_INT >= 29 && specifierConnect(app, ssid, pass)) {
+            TransferLog.add("WIFI", "Connecté via WifiNetworkSpecifier : " + ssid);
             result.connected = true;
             result.confirmed = true;
             return result;
@@ -96,6 +106,9 @@ public final class TransferWifiConnect {
         } else {
             asked = legacyConnect(wm, ssid, pass);
         }
+        TransferLog.add("WIFI", "Secours réseau "
+                + (Build.VERSION.SDK_INT >= 29 ? "suggéré" : "legacy")
+                + (asked ? " · demande envoyée" : " · refusé"));
         if (!asked) return result;
 
         // ---------- Attente de la connexion ----------
@@ -109,12 +122,14 @@ public final class TransferWifiConnect {
             }
             String current = currentSsid(wm);
             if (current != null && current.equalsIgnoreCase(ssid)) {
+                TransferLog.add("WIFI", "SSID confirmé après attente : " + ssid);
                 result.connected = true;
                 result.confirmed = true;
                 return result;
             }
         }
         // Laissons le récepteur réessayer le manifest : réponse incertaine
+        TransferLog.add("WIFI", "Délai dépassé, SSID non confirmé : " + ssid);
         result.connected = false;
         result.confirmed = false;
         return result;
@@ -138,6 +153,7 @@ public final class TransferWifiConnect {
         ConnectivityManager cm = app.getSystemService(ConnectivityManager.class);
         if (cm == null) return false;
 
+        TransferLog.add("WIFI", "WifiNetworkSpecifier → " + ssid);
         final CountDownLatch latch = new CountDownLatch(1);
         final boolean[] ok = {false};
         try {
@@ -161,14 +177,17 @@ public final class TransferWifiConnect {
                             // Tout le processus parle au hotspot
                             try {
                                 cm.bindProcessToNetwork(network);
+                                sBoundNetwork = network;
                             } catch (Exception ignored) {
                             }
+                            TransferLog.add("WIFI", "Réseau du hotspot disponible et lié");
                             ok[0] = true;
                             latch.countDown();
                         }
 
                         @Override
                         public void onUnavailable() {
+                            TransferLog.add("WIFI", "Hotspot indisponible (specifier)");
                             latch.countDown();
                         }
 
@@ -182,6 +201,7 @@ public final class TransferWifiConnect {
             sSpecifierCallback = callback;
             cm.requestNetwork(request, callback, SPECIFIER_TIMEOUT_MS);
         } catch (Exception e) {
+            TransferLog.add("WIFI", "Specifier erreur : " + e.getMessage());
             sSpecifierCallback = null;
             return false;
         }
@@ -192,6 +212,7 @@ public final class TransferWifiConnect {
         } catch (InterruptedException e) {
             return false;
         }
+        if (!ok[0]) TransferLog.add("WIFI", "Specifier sans résultat (délai)");
         return ok[0];
     }
 
@@ -199,6 +220,7 @@ public final class TransferWifiConnect {
     public static void release(Context app) {
         ConnectivityManager.NetworkCallback cb = sSpecifierCallback;
         sSpecifierCallback = null;
+        sBoundNetwork = null;
         if (cb != null) {
             try {
                 ConnectivityManager cm =

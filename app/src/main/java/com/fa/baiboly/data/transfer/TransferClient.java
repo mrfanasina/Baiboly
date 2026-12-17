@@ -73,12 +73,16 @@ public final class TransferClient {
 
     /** Lit le manifest du sender. manifestUrl = URL du QR (avec réseau ouvert, sans token). */
     public static Manifest fetchManifest(String manifestUrl) throws Exception {
+        TransferLog.add("CLIENT", "GET manifest " + manifestUrl);
         HttpURLConnection conn = (HttpURLConnection) new URL(manifestUrl).openConnection();
         conn.setConnectTimeout(4000);
         conn.setReadTimeout(8000);
         try {
             int code = conn.getResponseCode();
-            if (code != 200) throw new Exception("HTTP " + code);
+            if (code != 200) {
+                TransferLog.add("CLIENT", "Manifest HTTP " + code);
+                throw new Exception("HTTP " + code);
+            }
             String body = readAll(conn);
             JSONObject root = new JSONObject(body);
 
@@ -108,6 +112,8 @@ public final class TransferClient {
                     manifest.items.add(it);
                 }
             }
+            TransferLog.add("CLIENT", "Manifest OK · " + manifest.deviceName
+                    + " · " + manifest.items.size() + " élément(s)");
             return manifest;
         } finally {
             conn.disconnect();
@@ -164,7 +170,10 @@ public final class TransferClient {
 
         try {
             int code = conn.getResponseCode();
-            if (code != 200) throw new Exception("HTTP " + code);
+            if (code != 200) {
+                TransferLog.add("CLIENT", "Élément HTTP " + code);
+                throw new Exception("HTTP " + code);
+            }
 
             long total = conn.getContentLength();
 
@@ -256,6 +265,98 @@ public final class TransferClient {
     }
 
     // =========================================================
+    // SENS INVERSE : NOS ÉLÉMENTS POUSSÉS À L'HÔTE
+    // =========================================================
+
+    /**
+     * Envoie un élément à l'hôte (POST /q/push). Que l'on soit l'hôte ou
+     * le récepteur, les deux appareils peuvent ainsi partager : l'hôte
+     * sert ses éléments (manifest/download) et reçoit les nôtres ici.
+     *
+     * @param baseUrl    base du manifest : « http://ip:port/q? ».
+     * @param tokenParam « t=TOKEN& » ou "" (réseau ouvert).
+     * @param extraQuery paramètres décrivant l'élément (type=…&category=…).
+     */
+    public static boolean pushBytes(String baseUrl, String tokenParam,
+                                    String extraQuery, byte[] data,
+                                    String contentType) throws Exception {
+        if (data == null || data.length == 0) return false;
+        return pushStream(baseUrl, tokenParam, extraQuery,
+                new java.io.ByteArrayInputStream(data), data.length,
+                contentType, null);
+    }
+
+    /** Même chose en streaming (gros fichiers audio) avec progression. */
+    public static boolean pushStream(String baseUrl, String tokenParam,
+                                     String extraQuery, InputStream in,
+                                     long size, String contentType,
+                                     Progress progress) throws Exception {
+        if (in == null) return false;
+
+        String token = tokenParam == null ? "" : tokenParam;
+        if (token.endsWith("&")) token = token.substring(0, token.length() - 1);
+        int marker = baseUrl == null ? -1 : baseUrl.lastIndexOf("/q?");
+        String root = marker >= 0 ? baseUrl.substring(0, marker) : baseUrl;
+        if (root == null) return false;
+
+        StringBuilder url = new StringBuilder(root).append("/q/push");
+        boolean hasQuery = false;
+        if (!token.isEmpty()) {
+            url.append("?t=").append(token);
+            hasQuery = true;
+        }
+        if (extraQuery != null && !extraQuery.isEmpty()) {
+            url.append(hasQuery ? "&" : "?").append(extraQuery);
+        }
+
+        HttpURLConnection conn = (HttpURLConnection) new URL(url.toString()).openConnection();
+        conn.setConnectTimeout(5000);
+        conn.setReadTimeout(30000);
+        conn.setRequestMethod("POST");
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type",
+                contentType == null || contentType.isEmpty()
+                        ? "application/octet-stream" : contentType);
+        if (size > 0) {
+            conn.setFixedLengthStreamingMode(size);
+        } else {
+            conn.setChunkedStreamingMode(16384);
+        }
+        try {
+            OutputStream out = conn.getOutputStream();
+            byte[] buffer = new byte[16384];
+            long sent = 0;
+            int len;
+            try {
+                while ((len = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, len);
+                    sent += len;
+                    if (progress != null
+                            && !progress.onProgress(sent, size)) {
+                        throw new CancelledException();
+                    }
+                }
+                out.flush();
+            } finally {
+                try {
+                    out.close();
+                } catch (Exception ignored) {
+                }
+            }
+            int code = conn.getResponseCode();
+            if (code != 200) {
+                TransferLog.add("CLIENT", "Envoi élément HTTP " + code);
+                return false;
+            }
+            boolean ok = new JSONObject(readAll(conn)).optBoolean("ok", false);
+            if (!ok) TransferLog.add("CLIENT", "Envoi élément refusé par l'hôte");
+            return ok;
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    // =========================================================
     // OUTILS RÉSEAU
     // =========================================================
     /**
@@ -299,6 +400,20 @@ public final class TransferClient {
         String[] parsed = parseTransferUrl(qrContent);
         if (parsed == null) return null;
         return parsed[0] + (parsed[1] == null ? "" : "t=" + parsed[1]);
+    }
+
+    /**
+     * Même manifest (même port, même token) mais avec un autre hôte.
+     * Sert de secours quand l'IP du QR est fausse : voir
+     * {@link TransferUtils#candidateHosts}.
+     */
+    public static String manifestUrlForHost(String qrContent, String host) {
+        String[] parsed = parseTransferUrl(qrContent);
+        if (parsed == null || host == null || host.isEmpty()) return null;
+        android.net.Uri uri = android.net.Uri.parse(parsed[0]);
+        int port = uri.getPort();
+        return "http://" + host + (port > 0 ? ":" + port : "") + "/q?"
+                + (parsed[1] == null ? "" : "t=" + parsed[1]);
     }
 
     /** Base d'un item pour téléchargement (…/q? + token appelé baseUrl). */

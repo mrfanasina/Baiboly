@@ -328,9 +328,6 @@ public class HomeFragment extends Fragment {
     private void setupFavoritesCarousel(boolean alreadyShown) {
         if (binding == null) return;
 
-        // Fond choisi pour la carte (écran Favoris).
-        applyFavoritesCardBackground();
-
         final Context context = requireContext().getApplicationContext();
 
         homeExecutor.execute(() -> {
@@ -395,18 +392,19 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    /** Photo choisie dans l'écran Favoris pour la carte « Tianao indrindra ». */
-    private void applyFavoritesCardBackground() {
-        if (binding == null) return;
-        int bgRes = requireContext()
-                .getSharedPreferences(FavoritesActivity.PREFS_NAME, Context.MODE_PRIVATE)
-                .getInt(FavoritesActivity.KEY_FAVORITES_CARD_BG, 0);
-        if (bgRes == 0) return;
-        if (AppBackgrounds.CARD_STYLE_SOLID.equals(
-                AppBackgrounds.getCardBackgroundStyle(requireContext()))) {
-            return;
+    /** Ancien réglage du fond de la carte « Tianao indrindra » : migré vers le
+     *  réglage par carte, puis effacé pour que le retour au fond par défaut
+     *  reste possible depuis les paramètres. */
+    private void migrateLegacyFavoritesCardBackground() {
+        Context context = requireContext();
+        if (AppBackgrounds.getCardBackground(context, "favorites") != 0) return;
+        SharedPreferences prefs = context.getSharedPreferences(
+                FavoritesActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        int legacy = prefs.getInt(FavoritesActivity.KEY_FAVORITES_CARD_BG, 0);
+        if (legacy > 0) {
+            AppBackgrounds.setCardBackground(context, "favorites", legacy);
+            prefs.edit().remove(FavoritesActivity.KEY_FAVORITES_CARD_BG).apply();
         }
-        AppBackgrounds.applyPhotoToCard(binding.cardFavorites, bgRes);
     }
 
     /**
@@ -761,6 +759,7 @@ public class HomeFragment extends Fragment {
         }
 
         hiddenCards = HomeCustomCards.getHidden(requireContext());
+        migrateLegacyFavoritesCardBackground();
 
         // Map preference keys to view IDs
         Map<String, Integer> viewMap = new HashMap<>();

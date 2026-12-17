@@ -199,10 +199,11 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Litorjia (programme de culte — module séparé)
-        binding.litorjia.setOnClickListener(v -> {
-            com.fa.baiboly.ui.litorjia.LitorjiaListActivity.open(this);
-        });
+        // Litorjia et Fandaharana sont réunis dans un seul écran.
+       // binding.litorjia.setOnClickListener(v -> {
+       //     Intent intent = new Intent(this, com.fa.baiboly.ui.fandaharana.FandaharanaActivity.class);
+         //   startActivity(intent);
+        //});
 
         // Télécommande (Google TV) / clavier : focus visible sur les icônes de
         // la barre du haut. Sur téléphone, le helper ne fait rien.
@@ -563,10 +564,15 @@ public class MainActivity extends AppCompatActivity {
     private void applyToolbarGlass(int destId) {
         if (binding == null) return;
         int photoRes;
-        if (destId == R.id.navigation_dashboard || destId == R.id.navigation_chapter) {
-            photoRes = R.drawable.fond_02;
+        if (destId == R.id.navigation_dashboard) {
+            photoRes = AppBackgrounds.getScreenBackground(this, AppBackgrounds.SCREEN_BAIBOLY);
+        } else if (destId == R.id.navigation_chapter) {
+            photoRes = AppBackgrounds.photoForScreen(this,
+                    "com.fa.baiboly.ui.baiboly.ChapterFragment");
         } else if (destId == R.id.navigation_fihirana) {
-            photoRes = R.drawable.fond_12;
+            photoRes = AppBackgrounds.getScreenBackground(this, AppBackgrounds.SCREEN_FIHIRANA);
+        } else if (destId == R.id.fanekena) {
+            photoRes = AppBackgrounds.getScreenBackground(this, AppBackgrounds.SCREEN_FANEKENA);
         } else {
             photoRes = AppBackgrounds.getHomeBackground(this);
         }
@@ -856,7 +862,7 @@ public class MainActivity extends AppCompatActivity {
     private void setupRemoteFocus() {
         FocusHighlighter.attach(binding.mitady);
         FocusHighlighter.attach(binding.fandaharana);
-        FocusHighlighter.attach(binding.litorjia);
+        //FocusHighlighter.attach(binding.litorjia);
     }
 
     /**

@@ -9,9 +9,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.util.ArrayList;
+import java.io.FileOutputStream;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -78,6 +79,22 @@ public class TransferServer extends NanoHTTPD {
     public void setMofonainaListener(MofonainaListener listener) {
         this.mofonainaListener = listener;
     }
+
+    /**
+     * Appelé quand l'appareil connecté pousse un de SES éléments (sens
+     * inverse) : l'hôte importe dans sa base, puis la file de l'écran
+     * « En cours » peut le montrer. Il n'y a donc plus de « côté » qui
+     * ne fait que recevoir.
+     */
+    public interface PushListener {
+        void onItemPushed(String title, boolean ok);
+    }
+
+    private volatile PushListener pushListener;
+
+    public void setPushListener(PushListener listener) {
+        this.pushListener = listener;
+    }
     private final java.util.concurrent.atomic.AtomicInteger clientCount =
             new java.util.concurrent.atomic.AtomicInteger();
 
@@ -88,8 +105,9 @@ public class TransferServer extends NanoHTTPD {
     private void markClient() {
         if (clientListener == null) return; // pas d'écoute : pas de comptage
         try {
-            clientListener.onClientConnected(
-                    clientCount.incrementAndGet());
+            int n = clientCount.incrementAndGet();
+            if (n == 1) TransferLog.add("SRV", "Premier client sur le serveur");
+            clientListener.onClientConnected(n);
         } catch (Exception ignored) {
         }
     }
@@ -102,6 +120,15 @@ public class TransferServer extends NanoHTTPD {
     }
 
     private void notifyServed(int index, boolean ok) {
+        String title = null;
+        List<TransferItem> list = items;
+        if (list != null && index >= 0 && index < list.size()) {
+            TransferItem it = list.get(index);
+            title = it.title != null && !it.title.isEmpty()
+                    ? it.title : it.type;
+        }
+        TransferLog.add("SRV", "Item #" + index + " "
+                + (ok ? "servi" : "échec") + (title == null ? "" : " · " + title));
         ServeListener l = serveListener;
         if (l != null) l.onItemServed(index, ok);
     }
@@ -145,18 +172,30 @@ public class TransferServer extends NanoHTTPD {
 
         // Token obligatoire en mode sécurisé uniquement
         if (requireToken && !token.equals(first(params, "t"))) {
+            TransferLog.add("SRV", "Requête refusée (token) : " + uri);
             return newFixedLengthResponse(
                     Status.FORBIDDEN, "text/plain", "SECURED");
         }
 
         if ("/q".equals(uri)) {
             markClient();
+            TransferLog.add("SRV", "Manifest demandé");
             return manifestResponse();
         }
 
         if ("/q/item".equals(uri)) {
             markClient();
             return itemResponse(first(params, "i"));
+        }
+
+        // Sens inverse : l'appareil connecté pousse ses propres éléments.
+        if ("/q/push".equals(uri)) {
+            markClient();
+            if (!Method.POST.equals(session.getMethod())) {
+                return newFixedLengthResponse(
+                        Status.METHOD_NOT_ALLOWED, "text/plain", "POST");
+            }
+            return receivePush(session);
         }
 
         // Sens inverse : le récepteur pousse son mofonaina du jour.
@@ -384,6 +423,8 @@ public class TransferServer extends NanoHTTPD {
             JSONObject json = new JSONObject(raw);
             boolean updated = new MofonainaCache(context).saveIfNewer(
                     json.optString("html", ""), json.optString("date", ""));
+            TransferLog.add("SRV", "Mofonaina reçu · "
+                    + (updated ? "mis à jour" : "ignoré (pas plus récent)"));
             if (updated) {
                 MofonainaListener listener = mofonainaListener;
                 if (listener != null) listener.onMofonainaReceived(true);
@@ -394,6 +435,126 @@ public class TransferServer extends NanoHTTPD {
                     "application/json; charset=utf-8", response.toString());
         } catch (Exception e) {
             return error(e);
+        }
+    }
+
+    // =========================================================
+    // ÉLÉMENTS POUSSÉS PAR L'APPAREIL CONNECTÉ (SENS INVERSE)
+    // =========================================================
+    /**
+     * Reçoit un élément (programme, jeu de données, playback, fichier)
+     * poussé par l'autre appareil et l'importe immédiatement. Les
+     * métadonnées sont dans la query, le contenu dans le corps POST :
+     * gros fichiers audio compris (pas de copie en mémoire).
+     */
+    private Response receivePush(IHTTPSession session) {
+        File content = null;
+        String title = null;
+        boolean ok = false;
+        try {
+            Map<String, List<String>> params = session.getParameters();
+            String type = first(params, "type");
+
+            Map<String, String> body = new java.util.HashMap<>();
+            session.parseBody(body);
+            content = bodyFile(body);
+            if (content == null) {
+                return newFixedLengthResponse(
+                        Status.BAD_REQUEST, "text/plain", "Corps vide");
+            }
+
+            if (TransferItem.TYPE_PROGRAM.equals(type)) {
+                title = TransferData.importProgram(context,
+                        new JSONObject(readText(content)));
+            } else if (TransferItem.TYPE_DATA.equals(type)) {
+                title = TransferData.importReceivedData(context, content);
+            } else if (TransferItem.TYPE_PLAYBACK.equals(type)) {
+                int number;
+                try {
+                    number = Integer.parseInt(first(params, "number"));
+                } catch (Exception e) {
+                    number = 0;
+                }
+                title = TransferData.importPlayback(context, content,
+                        decode(first(params, "category")), number,
+                        decode(first(params, "play_title")),
+                        decode(first(params, "label")),
+                        decode(first(params, "ext")));
+            } else if (TransferItem.TYPE_FILE.equals(type)) {
+                title = TransferData.importReceivedFile(context, content,
+                        decode(first(params, "name"))).getName();
+            } else {
+                return newFixedLengthResponse(
+                        Status.BAD_REQUEST, "text/plain", "Type inconnu");
+            }
+            ok = title != null;
+            TransferLog.add("SRV", "Élément poussé reçu · " + type + " · "
+                    + title + (ok ? " OK" : " ÉCHEC"));
+        } catch (Exception e) {
+            title = e.getMessage();
+            TransferLog.add("SRV", "Élément poussé en erreur : " + e.getMessage());
+        } finally {
+            if (content != null) {
+                //noinspection ResultOfMethodCallIgnored
+                content.delete();
+            }
+        }
+
+        PushListener listener = pushListener;
+        if (listener != null) {
+            try {
+                listener.onItemPushed(title == null ? "?" : title, ok);
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            JSONObject response = new JSONObject();
+            response.put("ok", ok);
+            if (title != null) response.put("title", title);
+            return newFixedLengthResponse(Status.OK,
+                    "application/json; charset=utf-8", response.toString());
+        } catch (Exception e) {
+            return error(e);
+        }
+    }
+
+    /**
+     * Corps POST sous forme de fichier. NanoHTTPD garde les petits corps
+     * en mémoire (String) et écrit les gros dans un fichier temporaire.
+     */
+    private File bodyFile(Map<String, String> body) throws Exception {
+        String value = body.get("postData");
+        if (value == null) return null;
+        File file = new File(value);
+        if (value.startsWith("/") && file.exists()) return file;
+
+        File tmp = File.createTempFile("push", ".bin", context.getCacheDir());
+        FileOutputStream out = new FileOutputStream(tmp);
+        try {
+            out.write(value.getBytes("UTF-8"));
+        } finally {
+            out.close();
+        }
+        return tmp;
+    }
+
+    private static String readText(File file) throws Exception {
+        FileInputStream in = new FileInputStream(file);
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int len;
+        while ((len = in.read(buffer)) > 0) bos.write(buffer, 0, len);
+        in.close();
+        return bos.toString("UTF-8");
+    }
+
+    /** Métadonnées envoyées encodées dans l'URL (titres accentués). */
+    private static String decode(String value) {
+        if (value == null) return null;
+        try {
+            return java.net.URLDecoder.decode(value, "UTF-8");
+        } catch (Exception e) {
+            return value;
         }
     }
 

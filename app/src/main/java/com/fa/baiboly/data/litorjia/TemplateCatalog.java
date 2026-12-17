@@ -7,14 +7,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Catalogue des gabarits (niveaux 1 à 4 + litorjia I à III) — §4.1 du
- * document technique. Chaque gabarit est un arbre JSON de briques
- * réutilisables stocké dans la table program_template : modifiable en
- * base sans mise à jour de l'application.
- *
- * <p>Note §14.3 : l'ordre exact des litorjia II et III reste à confirmer
- * (les diaporamas fournis sont identiques à Litorjia I) — les arbres
- * ci-dessous assembleront les mêmes briques dans un ordre ajustable.</p>
+ * Catalogue des gabarits du module Fandaharana :
+ * <ul>
+ *   <li>Litorjia I à IV : ordre et éléments tirés des deux JSON de synthèse
+ *       ({@code litorjia_cas_general.json} et {@code litorjia_cas_rares.json}) ;</li>
+ *   <li>Fianakaviana : éléments du mofonaina du jour (remplis à la génération,
+ *       vides sinon pour être complétés plus tard).</li>
+ * </ul>
+ * Les cas rares ne sont jamais ajoutés d'office : ils sont proposés comme
+ * suggestions dans l'écran d'ajout d'un élément (voir {@link #rareSuggestions()}).
  */
 public final class TemplateCatalog {
 
@@ -28,32 +29,58 @@ public final class TemplateCatalog {
         }
     }
 
-    /** Catalogue dans l'ordre d'affichage : litorjia puis niveaux. */
+    /** Suggestion d'élément rare (libellé, type de noeud). */
+    public static class Suggestion {
+        public final String label;
+        public final String type;
+        public Suggestion(String label, String type) {
+            this.label = label; this.type = type;
+        }
+    }
+
+    /** Catalogue dans l'ordre d'affichage : Litorjia I à IV puis Fianakaviana. */
     public static List<TemplateInfo> catalog() {
         List<TemplateInfo> list = new ArrayList<>();
-        // Les litorjia passent avant les niveaux : c'est le choix courant
-        // lors de la création d'un programme de culte.
         list.add(new TemplateInfo("litorjia-1", "Litorjia I", "litorjia", 1));
         list.add(new TemplateInfo("litorjia-2", "Litorjia II", "litorjia", 2));
         list.add(new TemplateInfo("litorjia-3", "Litorjia III", "litorjia", 3));
-        list.add(new TemplateInfo("level-1", "Tsotra indrindra (1)", "level", 10));
-        list.add(new TemplateInfo("level-2", "Mahazatra (2)", "level", 11));
-        list.add(new TemplateInfo("level-3", "Feno kokoa (3)", "level", 12));
-        list.add(new TemplateInfo("level-4", "Antsam-panahy", "level", 13));
+        list.add(new TemplateInfo("litorjia-4", "Litorjia IV", "litorjia", 4));
+        list.add(new TemplateInfo("fianakaviana", "Fianakaviana", "fianakaviana", 5));
         return list;
     }
 
-    /** Version par défaut du Fanekem-pinoana par gabarit (§14.6). */
+    /**
+     * Cas rares (présents dans moins de 5 programmes sur 10) : proposés en
+     * suggestion, jamais insérés directement dans un gabarit.
+     */
+    public static List<Suggestion> rareSuggestions() {
+        List<Suggestion> out = new ArrayList<>();
+        out.add(new Suggestion("Famela-keloka", ProgramNode.TYPE_SECTION));
+        out.add(new Suggestion("Firaisana latabatra amin'i Tompo", ProgramNode.TYPE_SECTION));
+        out.add(new Suggestion("Fanambarana / Vavaka Sitrapon'Andriamanitra", ProgramNode.TYPE_SECTION));
+        out.add(new Suggestion("Asan'ny Fiangonana", ProgramNode.TYPE_SECTION));
+        out.add(new Suggestion("Fiaiken-keloka", ProgramNode.TYPE_SECTION));
+        out.add(new Suggestion("Lavatin'kira", ProgramNode.TYPE_CUSTOM));
+        out.add(new Suggestion("Fandatsa / Fanaterana ny valopy", ProgramNode.TYPE_CUSTOM));
+        out.add(new Suggestion("Fiarahabana tsingerin'androm-pahasoavana", ProgramNode.TYPE_CUSTOM));
+        out.add(new Suggestion("Asa fampaherezana", ProgramNode.TYPE_CUSTOM));
+        out.add(new Suggestion("Fampianaram-pinoana", ProgramNode.TYPE_CUSTOM));
+        out.add(new Suggestion("Fanamarihana", ProgramNode.TYPE_TEXT));
+        out.add(new Suggestion("Fandaharana iombonana", ProgramNode.TYPE_TITLE));
+        out.add(new Suggestion("Fiarahabana ny vahiny", ProgramNode.TYPE_CUSTOM));
+        out.add(new Suggestion("Fidirana", ProgramNode.TYPE_TITLE));
+        out.add(new Suggestion("Filazan-draharaha / Famakiana ny hafatra", ProgramNode.TYPE_TITLE));
+        out.add(new Suggestion("Hira Tanora", ProgramNode.TYPE_HYMN));
+        return out;
+    }
+
+    /** Version par défaut du Fanekem-pinoana par gabarit. */
     public static int defaultCreedVersion(String templateId) {
-        if (templateId != null && templateId.startsWith("litorjia-")) return 2; // I & II vus dans les diaporamas
+        if (templateId != null && templateId.startsWith("litorjia-")) return 2;
         return 1;
     }
 
-    /**
-     * Aperçu des sections de premier niveau d'un gabarit, pour l'écran de
-     * création : "Fitarihana · Vavaka · Vakiteny · Vavaka hira". Les
-     * libellés viennent du catalogue en base, jamais d'une liste codée ici.
-     */
+    /** Aperçu des sections de premier niveau d'un gabarit (écran de création). */
     public static String preview(String treeJson) {
         if (treeJson == null) return "";
         StringBuilder sb = new StringBuilder();
@@ -63,6 +90,8 @@ public final class TemplateCatalog {
             for (int i = 0; i < arr.length() && shown < 6; i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
+                String type = o.optString("type", "");
+                if (ProgramNode.TYPE_SEPARATOR.equals(type)) continue;
                 String title = o.optString("title", "").trim();
                 if (title.isEmpty()) continue;
                 if (sb.length() > 0) sb.append(" · ");
@@ -80,9 +109,11 @@ public final class TemplateCatalog {
 
     private static JSONObject node(String type, String title, String payload) {
         JSONObject o = new JSONObject();
-        try { o.put("type", type); if (title != null) o.put("title", title);
-              if (payload != null && !payload.isEmpty()) o.put("payload", payload); }
-        catch (Exception ignored) {}
+        try {
+            o.put("type", type);
+            if (title != null) o.put("title", title);
+            if (payload != null && !payload.isEmpty()) o.put("payload", payload);
+        } catch (Exception ignored) {}
         return o;
     }
 
@@ -98,33 +129,76 @@ public final class TemplateCatalog {
         return a;
     }
 
-    private static JSONArray arr(JSONArray... groups) {
-        JSONArray a = new JSONArray();
-        for (JSONArray g : groups) for (int i = 0; i < g.length(); i++) a.put(g.opt(i));
-        return a;
+    private static JSONObject sec(String title, JSONObject... children) {
+        return node(ProgramNode.TYPE_SECTION, title, null, arr(children));
     }
 
-    private static JSONArray empty() { return new JSONArray(); }
+    private static JSONObject sep() {
+        return node(ProgramNode.TYPE_SEPARATOR, null, null);
+    }
+
+    private static JSONObject title(String title) {
+        return node(ProgramNode.TYPE_TITLE, title, null);
+    }
+
+    private static JSONObject custom(String title) {
+        return node(ProgramNode.TYPE_CUSTOM, title, null);
+    }
+
+    private static JSONObject hymn(String book, Integer number, int... stanzas) {
+        List<Integer> st = new ArrayList<>();
+        if (stanzas != null) for (int s : stanzas) st.add(s);
+        return node(ProgramNode.TYPE_HYMN, null,
+                NodePayloadParser.hymnPayload(book, number, st, null));
+    }
+
+    /** Chant présent mais sans numéro : à compléter plus tard. */
+    private static JSONObject hymnEmpty() {
+        return node(ProgramNode.TYPE_HYMN, null,
+                NodePayloadParser.hymnPayload(null, null, null, null));
+    }
+
+    /** Lecture biblique à compléter (livre seul, sans chapitre). */
+    private static JSONObject bibleToFill(String book) {
+        List<ProgramNode.BibleRef> refs = new ArrayList<>();
+        ProgramNode.BibleRef r = new ProgramNode.BibleRef();
+        if (book != null) {
+            r.book = book;
+            r.bookNumber = com.fa.baiboly.data.parser.BibleRefParser.resolveBookNumber(book);
+        }
+        refs.add(r);
+        return node(ProgramNode.TYPE_BIBLE, null,
+                NodePayloadParser.biblePayload(refs));
+    }
+
+    private static JSONObject prayer(String kind) {
+        return node(ProgramNode.TYPE_PRAYER, null,
+                NodePayloadParser.prayerPayload(kind, null));
+    }
+
+    private static JSONObject creed(int version) {
+        return node(ProgramNode.TYPE_CREED, "Fanekem-pinoana apostolika",
+                NodePayloadParser.creedPayload(version));
+    }
+
+    private static JSONObject text(String body) {
+        return node(ProgramNode.TYPE_TEXT, null, NodePayloadParser.bodyPayload(body));
+    }
+
+    private static JSONObject offering() {
+        return node(ProgramNode.TYPE_OFFERING, "Rakitra", null);
+    }
 
     /** Titre d'en-tête utilisé tant que le lohahevitra du jour est inconnu. */
     private static final String TITRE_DEFAUT = "Mivavaha mandrakariva";
 
-    /**
-     * Noeud d'en-tête du culte : le lohahevitra (thème du mois courant,
-     * table perikopa). Le catalogue est statique : le thème est passé par
-     * l'appelant qui dispose d'un Context (voir LitorjiaRepository).
-     */
     private static JSONObject lohahevitraNode(String lohahevitra) {
         String theme = lohahevitra == null ? "" : lohahevitra.trim();
         return node(ProgramNode.TYPE_TITLE,
                 theme.isEmpty() ? TITRE_DEFAUT : theme, null);
     }
 
-    /**
-     * Remplace le titre du noeud d'en-tête d'un arbre par le lohahevitra.
-     * Les arbres stockés en base gardent le titre de repli : le thème du
-     * mois est appliqué à la lecture, sans migration de la base.
-     */
+    /** Remplace le titre du noeud d'en-tête d'un arbre par le lohahevitra. */
     public static String withLohahevitra(String treeJson, String lohahevitra) {
         if (treeJson == null || treeJson.trim().isEmpty()) return treeJson;
         String theme = lohahevitra == null ? "" : lohahevitra.trim();
@@ -134,6 +208,7 @@ public final class TemplateCatalog {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null || !ProgramNode.TYPE_TITLE.equals(o.optString("type"))) continue;
+                if (o.optString("title", "").isEmpty()) continue;
                 o.put("title", theme);
                 return arr.toString();
             }
@@ -141,72 +216,10 @@ public final class TemplateCatalog {
         return treeJson;
     }
 
-    // hymn payload sans numéro = chant à compléter
-    static String toggleHymn(String book, Integer n, int[] stanzas) {
-        List<Integer> st = new ArrayList<>();
-        if (stanzas != null) for (int s : stanzas) st.add(s);
-        return NodePayloadParser.hymnPayload(book, n, st, null);
-    }
-
-    // NOTE : aucun verset n'est écrit en dur dans les gabarits. Les seules
-    // lectures d'un programme sont celles du perikopa de la date, lues dans
-    // la base et placées dans le noeud « Vakiteny » (§4.2).
-
-    // Brique 1 : Fiderana sy fisaorana
-    static JSONArray brickFiderana() {
-        return arr(
-                node(ProgramNode.TYPE_HYMN, "Hira", toggleHymn("FFPM", null, null)),
-                node(ProgramNode.TYPE_HYMN, null, toggleHymn("FFPM", 12, new int[]{1, 2, 3})),
-                node(ProgramNode.TYPE_PRAYER, "Vavaka fisaorana",
-                        NodePayloadParser.prayerPayload("fisaorana", null)));
-    }
-
-    // Brique 2 : Fanambarana ny sitrapon'Andriamanitra
-    static JSONArray brickFanambarana() {
-        return arr(
-                node(ProgramNode.TYPE_HYMN, null, toggleHymn("FIF", 105, new int[]{1, 2})),
-                node(ProgramNode.TYPE_PRAYER, "Vavaka fianken-keloka",
-                        NodePayloadParser.prayerPayload("keloka", null)));
-    }
-
-    // Brique 3 : Famelan-keloka
-    static JSONArray brickFamelanKeloka() {
-        return arr(
-                node(ProgramNode.TYPE_HYMN, null, toggleHymn("FIF", 324, new int[]{1, 2})));
-    }
-
-    // Brique 4 : Raharaham-piangonana
-    static JSONArray brickRaharaham() {
-        return arr(
-                node(ProgramNode.TYPE_TITLE, "Famakiana ny hafatra avy amin'ny foibe", null),
-                node(ProgramNode.TYPE_OFFERING, "Rakitra", null),
-                node(ProgramNode.TYPE_CUSTOM, "Tenin'Andriamanitra · Sekoly alahady 5 mn", null),
-                node(ProgramNode.TYPE_HYMN, null, toggleHymn("FIF", 326, new int[]{1, 2})));
-    }
-
-    // Brique 5 : Fangatahana sy asa (ligne 16 du culte du 25/10)
-    static JSONArray brickFangatahana() {
-        return arr(
-                node(ProgramNode.TYPE_HYMN, null, toggleHymn("FFPM", null, null)),
-                node(ProgramNode.TYPE_PRAYER, "Vavaka fangatahana",
-                        NodePayloadParser.prayerPayload("fangatahana", null)),
-                node(ProgramNode.TYPE_CUSTOM, "Asa vavolombelona", null),
-                node(ProgramNode.TYPE_CUSTOM, "Harona mamangy · Lavanti-kira SAFIF", null));
-    }
-
-    // Brique 6 : Vakiteny (rôle readings — rempli par le perikopa)
-    static JSONArray brickVakiteny() { return empty(); }
-
-    /** Section Vakiteny commune aux niveaux, remplie par le perikopa. */
+    /** Section des lectures remplies automatiquement (rôle readings). */
     static JSONObject readingsSection() {
         return node(ProgramNode.TYPE_SECTION, "Vakiteny",
-                rolePayload(ProgramNode.ROLE_READINGS), brickVakiteny());
-    }
-
-    /** Section Fanazavana (niveaux 2 à 4). */
-    static JSONObject fanazavanaSection() {
-        return node(ProgramNode.TYPE_SECTION, "Fanazavana", null,
-                arr(node(ProgramNode.TYPE_CUSTOM, "Fanambarana", null)));
+                rolePayload(ProgramNode.ROLE_READINGS), new JSONArray());
     }
 
     static String rolePayload(String role) { return NodePayloadParser.rolePayload(role); }
@@ -215,183 +228,133 @@ public final class TemplateCatalog {
     // Arbres des gabarits
     // =========================================================
 
-    /**
-     * Arbre type d'un gabarit. Renvoie null si l'identifiant est inconnu.
-     */
     public static String tree(String templateId) {
         return tree(templateId, null);
     }
 
-    /**
-     * Arbre type d'un gabarit, le lohahevitra servant de titre d'en-tête.
-     * {@code null} ou vide conserve le titre de repli.
-     */
     public static String tree(String templateId, String lohahevitra) {
         switch (safe(templateId)) {
-            case "level-1": {
-                // Essentiel : Fitarihana, Vavaka, Vakiteny, Vavaka hira
-                // (sans Hira ni Fanazavana, cf. §4.1)
+            case "litorjia-1":
+                // Ordre Litorjia I (cas_general.json)
                 return arr(
                         lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fitarihana", null),
+                        sep(),
+                        sec("Fiderana", bibleToFill("Salamo"), hymnEmpty(),
+                                prayer("fiderana")),
+                        sec("Fanambarana / Vavaka Sitrapon'Andriamanitra",
+                                bibleToFill(null), hymnEmpty()),
+                        sec("Fiaiken-keloka", hymnEmpty()),
+                        sec("Famelan-keloka", hymnEmpty()),
+                        sec("Fanekem-pinoana", creed(2)),
+                        sec("Raharaham-piangonana", custom("Raharahan'ny Fiangonana")),
+                        sec("Rakitra", offering()),
+                        sec("Fanolorana ny rakitra", hymnEmpty()),
+                        sec("Fankalazana ny Tenin'Andriamanitra",
+                                readingsSection(), hymnEmpty(), prayer("fangatahana"),
+                                title("Toriteny")),
+                        sec("Asa vavolombelona", custom("Harona mamangy")),
+                        sec("Famarana", hymnEmpty()),
+                        title("Tsodrano"),
+                        title("Soli Deo Gloria")
+                ).toString();
+            case "litorjia-2":
+                // Ordre Litorjia II (cas_general.json)
+                return arr(
+                        lohahevitraNode(lohahevitra),
+                        sep(),
+                        sec("Fiarabana apostolika", bibleToFill("Salamo"), hymnEmpty()),
+                        sec("Fiderana", bibleToFill("Salamo"), hymnEmpty(),
+                                prayer("fiderana")),
+                        sec("Tenin'Andriamanitra / Fanambarana ny Tenin'Andriamanitra",
+                                readingsSection(), hymnEmpty(), title("Toriteny"),
+                                prayer("fangatahana"), creed(2)),
+                        sec("Asan'ny Fiangonana / Asan'Andriamanitra",
+                                custom("Raharahan'ny Fiangonana"), offering(),
+                                hymnEmpty(), custom("Fanolorana ny rakitra")),
+                        sec("Asa vavolombelona", custom("Harona mamangy"),
+                                custom("Lavatin'kira")),
+                        sec("Famarana", hymnEmpty()),
+                        title("Tsodrano"),
+                        title("Soli Deo Gloria")
+                ).toString();
+            case "litorjia-3":
+                // Ordre Litorjia III (cas_general.json)
+                return arr(
+                        lohahevitraNode(lohahevitra),
+                        sep(),
+                        sec("Fiarahabana sy Fiderana", bibleToFill("Salamo"),
+                                hymnEmpty(), prayer("fiderana")),
+                        sec("Fanambarana ny Tenin'Andriamanitra",
+                                readingsSection(), hymnEmpty(), title("Toriteny"),
+                                prayer("fangatahana")),
+                        sec("Famelan-keloka", hymnEmpty(), creed(2)),
+                        sec("Rakitra", offering(), custom("Fanolorana ny rakitra"),
+                                hymnEmpty()),
+                        sec("Raharaham-piangonana", custom("Asa vavolombelona"),
+                                custom("Harona mamangy")),
+                        sec("Famarana", hymnEmpty()),
+                        title("Tsodrano"),
+                        title("Soli Deo Gloria")
+                ).toString();
+            case "litorjia-4":
+                // Ordre Litorjia IV (cas_general.json)
+                return arr(
+                        lohahevitraNode(lohahevitra),
+                        sep(),
+                        sec("Fiarabana apostolika"),
+                        sec("Fiderana", hymnEmpty()),
+                        sec("Raharaham-piangonana", bibleToFill("Salamo")),
+                        sec("Fanambarana ny Tenin'Andriamanitra",
+                                readingsSection(), hymnEmpty(), title("Toriteny"),
+                                prayer("fangatahana"), custom("Fampianaram-pinoana")),
+                        creed(2),
+                        sec("Asa vavolombelona", custom("Harona mamangy")),
+                        sec("Rakitra", offering()),
+                        sec("Fanolorana ny rakitra", hymnEmpty()),
+                        sec("Famarana", hymnEmpty()),
+                        title("Tsodrano"),
+                        title("Soli Deo Gloria")
+                ).toString();
+            case "fianakaviana":
+                // Éléments du mofonaina du jour ; vides si le contenu manque.
+                // Ordre : Fitarihana (1re lecture), Hira, Vavaka,
+                // Vakiteny (verset du jour), Vavaka, Hira, Famaranana.
+                return arr(
+                        node(ProgramNode.TYPE_TITLE, "Mofonaina", null),
+                        node(ProgramNode.TYPE_BIBLE, "Fitarihana",
+                                NodePayloadParser.biblePayload(new ArrayList<>())),
+                        node(ProgramNode.TYPE_HYMN, "Hira",
+                                NodePayloadParser.hymnPayload(null, null, null, null)),
                         node(ProgramNode.TYPE_PRAYER, "Vavaka",
-                                NodePayloadParser.prayerPayload("fiderana", null)),
-                        readingsSection(),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka hira",
-                                NodePayloadParser.prayerPayload("hira", null))
-                ).toString();
-            }
-            case "level-2": {
-                // Standard : niveau 1 + Hira, Fanazavana
-                return arr(
-                        lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fitarihana", null),
-                        node(ProgramNode.TYPE_HYMN, "Hira", toggleHymn("FFPM", null, null)),
+                                NodePayloadParser.prayerPayload(null, null)),
+                        node(ProgramNode.TYPE_BIBLE, "Vakiteny",
+                                NodePayloadParser.biblePayload(new ArrayList<>())),
                         node(ProgramNode.TYPE_PRAYER, "Vavaka",
-                                NodePayloadParser.prayerPayload("fiderana", null)),
-                        readingsSection(),
-                        fanazavanaSection(),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka hira",
-                                NodePayloadParser.prayerPayload("hira", null))
+                                NodePayloadParser.prayerPayload(null, null)),
+                        node(ProgramNode.TYPE_HYMN, "Hira",
+                                NodePayloadParser.hymnPayload(null, null, null, null)),
+                        title("Famaranana")
                 ).toString();
-            }
-            case "level-3": {
-                // Étendu : niveau 2 + Fanekem-pinoana, Rakitra, Toriteny, Tsodrano
-                return arr(
-                        lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fitarihana", null),
-                        node(ProgramNode.TYPE_HYMN, "Hira", toggleHymn("FFPM", null, null)),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka",
-                                NodePayloadParser.prayerPayload("fiderana", null)),
-                        readingsSection(),
-                        fanazavanaSection(),
-                        node(ProgramNode.TYPE_CREED, "Fanekem-pinoana apostolika",
-                                NodePayloadParser.creedPayload(1)),
-                        node(ProgramNode.TYPE_OFFERING, "Rakitra", null),
-                        node(ProgramNode.TYPE_TITLE, "Toriteny", null),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka hira",
-                                NodePayloadParser.prayerPayload("hira", null)),
-                        node(ProgramNode.TYPE_TITLE, "Tsodrano", null)
-                ).toString();
-            }
-            case "level-4": {
-                // Détaillé : niveau 3 + Raharaham-piangonana,
-                // Vavaka fangatahana, Asa vavolombelona, Famaranana.
-                return arr(
-                        lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fitarihana", null),
-                        node(ProgramNode.TYPE_HYMN, "Hira", toggleHymn("FFPM", null, null)),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka",
-                                NodePayloadParser.prayerPayload("fiderana", null)),
-                        readingsSection(),
-                        fanazavanaSection(),
-                        node(ProgramNode.TYPE_CREED, "Fanekem-pinoana apostolika",
-                                NodePayloadParser.creedPayload(1)),
-                        node(ProgramNode.TYPE_SECTION, "Raharaham-piangonana", null,
-                                arr(node(ProgramNode.TYPE_TITLE,
-                                                "Famakiana ny hafatra avy amin'ny foibe", null),
-                                        node(ProgramNode.TYPE_CUSTOM, "Fanambarana", null))),
-                        node(ProgramNode.TYPE_OFFERING, "Rakitra", null),
-                        node(ProgramNode.TYPE_TITLE, "Toriteny", null),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka hira",
-                                NodePayloadParser.prayerPayload("hira", null)),
-                        node(ProgramNode.TYPE_PRAYER, "Vavaka fangatahana",
-                                NodePayloadParser.prayerPayload("fangatahana", null)),
-                        node(ProgramNode.TYPE_CUSTOM, "Asa vavolombelona", null),
-                        node(ProgramNode.TYPE_TITLE, "Tsodrano", null),
-                        node(ProgramNode.TYPE_TEXT, "Famaranana",
-                                NodePayloadParser.bodyPayload(""))
-                ).toString();
-            }
-            case "litorjia-1": {
-                // Séquence complète du culte du 25/10/2026 (§2.2)
-                return arr(
-                        lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fiderana sy fisaorana an'Andriamanitra",
-                                null, brickFiderana()),
-                        node(ProgramNode.TYPE_SECTION, "Fanambarana ny sitrapon'Andriamanitra",
-                                null, brickFanambarana()),
-                        node(ProgramNode.TYPE_SECTION, "Famelan-keloka", null, brickFamelanKeloka()),
-                        node(ProgramNode.TYPE_CREED, "Fanekem-pinoana apostolika",
-                                NodePayloadParser.creedPayload(2)),
-                        node(ProgramNode.TYPE_SECTION, "Raharaham-piangonana", null, brickRaharaham()),
-                        node(ProgramNode.TYPE_SECTION, "Vakiteny", rolePayload(ProgramNode.ROLE_READINGS),
-                                brickVakiteny()),
-                        node(ProgramNode.TYPE_TITLE, "Toriteny", null),
-                        node(ProgramNode.TYPE_HYMN, null, toggleHymn("FIF", 328, new int[]{1, 2})),
-                        node(ProgramNode.TYPE_SECTION, "Fangatahana sy asa", null, brickFangatahana()),
-                        node(ProgramNode.TYPE_SECTION, "Asa fampaherezena", null,
-                                arr(node(ProgramNode.TYPE_HYMN, null,
-                                        toggleHymn("FFPM", 356, new int[]{1, 3})))),
-                        node(ProgramNode.TYPE_TITLE, "Tsodrano", null),
-                        node(ProgramNode.TYPE_TEXT, "Fanamarihana", null),
-                        node(ProgramNode.TYPE_TEXT, "Famaranana",
-                                NodePayloadParser.bodyPayload("Doxa"))
-                ).toString();
-            }
-            case "litorjia-2": {
-                // Mêmes briques que Litorjia I, ordre différent : le credo
-                // avant la Famelan-keloka, Raharaham avant la Fanambarana.
-                // (variantes à valider d'après les diaporamas réels, §14.3)
-                return arr(
-                        lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fiderana sy fisaorana an'Andriamanitra",
-                                null, brickFiderana()),
-                        node(ProgramNode.TYPE_SECTION, "Raharaham-piangonana", null, brickRaharaham()),
-                        node(ProgramNode.TYPE_CREED, "Fanekem-pinoana apostolika",
-                                NodePayloadParser.creedPayload(2)),
-                        node(ProgramNode.TYPE_SECTION, "Fanambarana ny sitrapon'Andriamanitra",
-                                null, brickFanambarana()),
-                        node(ProgramNode.TYPE_SECTION, "Famelan-keloka", null, brickFamelanKeloka()),
-                        node(ProgramNode.TYPE_SECTION, "Vakiteny", rolePayload(ProgramNode.ROLE_READINGS),
-                                brickVakiteny()),
-                        node(ProgramNode.TYPE_TITLE, "Toriteny", null),
-                        node(ProgramNode.TYPE_SECTION, "Fangatahana sy asa", null, brickFangatahana()),
-                        node(ProgramNode.TYPE_SECTION, "Asa fampaherezena", null,
-                                arr(node(ProgramNode.TYPE_HYMN, null,
-                                        toggleHymn("FFPM", 356, new int[]{1, 3})))),
-                        node(ProgramNode.TYPE_TITLE, "Tsodrano", null),
-                        node(ProgramNode.TYPE_TEXT, "Famaranana",
-                                NodePayloadParser.bodyPayload("Doxa"))
-                ).toString();
-            }
-            case "litorjia-3": {
-                // Mêmes briques : credo après les Vakiteny.
-                // (variante à valider d'après les diaporamas réels, §14.3)
-                return arr(
-                        lohahevitraNode(lohahevitra),
-                        node(ProgramNode.TYPE_SECTION, "Fiderana sy fisaorana an'Andriamanitra",
-                                null, brickFiderana()),
-                        node(ProgramNode.TYPE_SECTION, "Fanambarana ny sitrapon'Andriamanitra",
-                                null, brickFanambarana()),
-                        node(ProgramNode.TYPE_SECTION, "Famelan-keloka", null, brickFamelanKeloka()),
-                        node(ProgramNode.TYPE_SECTION, "Vakiteny", rolePayload(ProgramNode.ROLE_READINGS),
-                                brickVakiteny()),
-                        node(ProgramNode.TYPE_CREED, "Fanekem-pinoana apostolika",
-                                NodePayloadParser.creedPayload(2)),
-                        node(ProgramNode.TYPE_TITLE, "Toriteny", null),
-                        node(ProgramNode.TYPE_SECTION, "Raharaham-piangonana", null, brickRaharaham()),
-                        node(ProgramNode.TYPE_HYMN, null, toggleHymn("FIF", 328, new int[]{1, 2})),
-                        node(ProgramNode.TYPE_SECTION, "Fangatahana sy asa", null, brickFangatahana()),
-                        node(ProgramNode.TYPE_TITLE, "Tsodrano", null),
-                        node(ProgramNode.TYPE_TEXT, "Famaranana",
-                                NodePayloadParser.bodyPayload("Doxa"))
-                ).toString();
-            }
             default:
                 return null;
         }
     }
 
-    /** Seed du catalogue en base (idempotent). */
+
+    // =========================================================
+    // Seed en base (idempotent)
+    // =========================================================
+
     public static void seed(android.database.sqlite.SQLiteDatabase db) {
         seed(db, null);
     }
 
-    /** Seed du catalogue, chaque arbre portant le lohahevitra du jour. */
     public static void seed(android.database.sqlite.SQLiteDatabase db, String lohahevitra) {
         try {
             db.execSQL("BEGIN IMMEDIATE");
+            // Les anciens gabarits « niveaux » n'existent plus.
+            db.execSQL("DELETE FROM program_template WHERE id IN "
+                    + "('level-1','level-2','level-3','level-4','level-5')");
             for (TemplateInfo t : catalog()) {
                 android.database.Cursor c = db.rawQuery(
                         "SELECT id FROM program_template WHERE id=?", new String[]{t.id});
@@ -400,11 +363,11 @@ public final class TemplateCatalog {
                 String tree = tree(t.id, lohahevitra);
                 if (tree == null) continue;
                 if (exists) {
-                    // Le catalogue embarqué fait foi : une base créée par une
-                    // version antérieure est réalignée (sinon les anciens
-                    // versets codés en dur y resteraient).
                     android.content.ContentValues upd = new android.content.ContentValues();
                     upd.put("tree", tree);
+                    upd.put("label", t.label);
+                    upd.put("kind", t.kind);
+                    upd.put("rank", t.rank);
                     db.update("program_template", upd, "id=?", new String[]{t.id});
                     continue;
                 }

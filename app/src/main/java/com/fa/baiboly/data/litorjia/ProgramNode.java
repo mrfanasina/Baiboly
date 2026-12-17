@@ -32,10 +32,13 @@ public class ProgramNode {
     public static final String TYPE_TEXT     = "text";
     public static final String TYPE_OFFERING = "offering";
     public static final String TYPE_CUSTOM   = "custom";
+    /** Séparateur (trait visuel entre deux moments du culte). */
+    public static final String TYPE_SEPARATOR = "separator";
 
     public static final List<String> ALL_TYPES = Collections.unmodifiableList(Arrays.asList(
             TYPE_SECTION, TYPE_TITLE, TYPE_HYMN, TYPE_BIBLE, TYPE_PRAYER,
-            TYPE_CREED, TYPE_CHOIR, TYPE_TEXT, TYPE_OFFERING, TYPE_CUSTOM));
+            TYPE_CREED, TYPE_CHOIR, TYPE_TEXT, TYPE_OFFERING, TYPE_CUSTOM,
+            TYPE_SEPARATOR));
 
     // =========================
     // Origine (où vient l'élément)
@@ -231,8 +234,23 @@ public class ProgramNode {
             case TYPE_CHOIR:    return "Antsan'ny Salema";
             case TYPE_TEXT:     return "Lahatsoratra";
             case TYPE_OFFERING: return "Rakitra";
+            case TYPE_SEPARATOR: return "Fasaka";
             default:            return "Hafa";
         }
+    }
+
+    /** Vrai si le noeud est un simple séparateur visuel. */
+    public boolean isSeparator() {
+        return TYPE_SEPARATOR.equals(type);
+    }
+
+    /** Texte long affiché dans le mode riche (corps, note ou référence). */
+    public String displayText() {
+        String body = body();
+        if (body != null && !body.trim().isEmpty()) return body.trim();
+        String note = note();
+        if (note != null && !note.trim().isEmpty()) return note.trim();
+        return "";
     }
 
     /** Titre affichable : titre propre, sinon défaut. */
@@ -253,6 +271,7 @@ public class ProgramNode {
             case TYPE_CHOIR:    return R.drawable.lit_ic_hymn;
             case TYPE_TEXT:     return R.drawable.lit_ic_text;
             case TYPE_OFFERING: return R.drawable.lit_ic_offering;
+            case TYPE_SEPARATOR: return R.drawable.lit_ic_title;
             default:            return R.drawable.lit_ic_custom;
         }
     }

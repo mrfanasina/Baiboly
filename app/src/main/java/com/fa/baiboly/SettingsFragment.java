@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.fa.baiboly.ui.common.UiUtils;
@@ -88,6 +89,7 @@ public class SettingsFragment extends Fragment {
 
         loadAndApplySettings();
         setupHomeBackground();
+        setupTabBackgrounds();
         setupCardStyle();
         setupChristmas();
         setupThemeChanger();
@@ -183,6 +185,101 @@ public class SettingsFragment extends Fragment {
             thumb.setOnClickListener(v -> {
                 AppBackgrounds.setHomeBackground(context, resId);
                 updateHomeBackgroundPreview();
+                dialog.dismiss();
+            });
+        }
+
+        dialog.show();
+    }
+
+    // =========================
+    // FONDS DES ONGLETS PRINCIPAUX (BAIBOLY, FIHIRANA, FANEKENA)
+    // =========================
+    private void setupTabBackgrounds() {
+        updateTabBackgroundPreviews();
+        binding.rowTabBackgroundBaiboly.setOnClickListener(v ->
+                showScreenBackgroundPicker(AppBackgrounds.SCREEN_BAIBOLY));
+        binding.rowTabBackgroundFihirana.setOnClickListener(v ->
+                showScreenBackgroundPicker(AppBackgrounds.SCREEN_FIHIRANA));
+        binding.rowTabBackgroundFanekena.setOnClickListener(v ->
+                showScreenBackgroundPicker(AppBackgrounds.SCREEN_FANEKENA));
+    }
+
+    private void updateTabBackgroundPreviews() {
+        if (binding == null) return;
+        Context context = requireContext();
+        binding.imgTabBackgroundBaiboly.setImageResource(
+                AppBackgrounds.getScreenBackground(context, AppBackgrounds.SCREEN_BAIBOLY));
+        binding.imgTabBackgroundFihirana.setImageResource(
+                AppBackgrounds.getScreenBackground(context, AppBackgrounds.SCREEN_FIHIRANA));
+        binding.imgTabBackgroundFanekena.setImageResource(
+                AppBackgrounds.getScreenBackground(context, AppBackgrounds.SCREEN_FANEKENA));
+    }
+
+    private void showScreenBackgroundPicker(String screenKey) {
+        int current = AppBackgrounds.getScreenBackground(requireContext(), screenKey);
+        showPhotoPicker(getString(R.string.settings_fon_ny_onglets), current, true, resId -> {
+            AppBackgrounds.setScreenBackground(requireContext(), screenKey, resId);
+            updateTabBackgroundPreviews();
+        });
+    }
+
+    /** Grille de vignettes : photos de fond + entrée « Ara-dalàna » si demandé. */
+    private interface PhotoPickedListener {
+        void onPhotoPicked(int resId);
+    }
+
+    private void showPhotoPicker(String title, int current, boolean allowDefault,
+                                 PhotoPickedListener listener) {
+        Context context = requireContext();
+        int[] choices = AppBackgrounds.getHomeBackgroundChoices();
+
+        GridLayout grid = new GridLayout(context);
+        grid.setColumnCount(3);
+        int pad = UiUtils.dpRound(context, 8);
+        grid.setPadding(pad, pad, pad, pad);
+        int cell = UiUtils.dpRound(context, 92);
+        int gap = UiUtils.dpRound(context, 6);
+
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(grid);
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setView(scroll)
+                .setNegativeButton(R.string.common_akatona, null)
+                .create();
+
+        if (allowDefault) {
+            android.widget.TextView defaultCell = new android.widget.TextView(context);
+            defaultCell.setText(R.string.settings_karatra_fon_default);
+            defaultCell.setGravity(android.view.Gravity.CENTER);
+            defaultCell.setTextSize(13);
+            defaultCell.setTextColor(ContextCompat.getColor(context, R.color.blue));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = cell;
+            lp.height = cell;
+            lp.setMargins(gap, gap, gap, gap);
+            grid.addView(defaultCell, lp);
+            defaultCell.setOnClickListener(v -> {
+                listener.onPhotoPicked(0);
+                dialog.dismiss();
+            });
+        }
+
+        for (int resId : choices) {
+            ImageView thumb = new ImageView(context);
+            thumb.setImageResource(resId);
+            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.setContentDescription("Sary");
+            thumb.setAlpha(resId == current ? 1f : 0.6f);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = cell;
+            lp.height = cell;
+            lp.setMargins(gap, gap, gap, gap);
+            grid.addView(thumb, lp);
+            thumb.setOnClickListener(v -> {
+                listener.onPhotoPicked(resId);
                 dialog.dismiss();
             });
         }
@@ -518,10 +615,10 @@ public class SettingsFragment extends Fragment {
     // =========================
 
     /**
-     * Deux choix d'affichage : masquer « Vakiteny anio » quand il fait doublon
-     * avec le Mofonaina (désactivé par défaut : la carte reste toujours
-     * visible), et n'afficher la perikopa que les jours où elle existe
-     * (sinon on montre la prochaine).
+     * Masquer « Vakiteny anio » quand il fait doublon avec le Mofonaina
+     * (désactivé par défaut : la carte reste toujours visible). Les autres
+     * options par carte (affichage, fond, Perikopa) sont dans le rouage de
+     * chaque ligne de la liste ci-dessous.
      */
     private void setupHomeReadingOptions() {
 
@@ -532,14 +629,6 @@ public class SettingsFragment extends Fragment {
         binding.switchHideDuplicateReading.setOnCheckedChangeListener(
                 (buttonView, isChecked) -> preferences.edit()
                         .putBoolean(KEY_HIDE_DUPLICATE_READING, isChecked).apply());
-
-        binding.switchPerikopaOnlyWhenAvailable.setChecked(
-                preferences.getBoolean(KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, false));
-        binding.rowPerikopaOnlyWhenAvailable.setOnClickListener(
-                v -> binding.switchPerikopaOnlyWhenAvailable.toggle());
-        binding.switchPerikopaOnlyWhenAvailable.setOnCheckedChangeListener(
-                (buttonView, isChecked) -> preferences.edit()
-                        .putBoolean(KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, isChecked).apply());
     }
 
     // =========================
@@ -623,14 +712,8 @@ public class SettingsFragment extends Fragment {
                 }
 
                 @Override
-                public void onVisibilityChanged(String cardId, boolean visible) {
-                    Set<String> hidden = HomeCustomCards.getHidden(requireContext());
-                    if (visible) {
-                        hidden.remove(cardId);
-                    } else {
-                        hidden.add(cardId);
-                    }
-                    HomeCustomCards.setHidden(requireContext(), hidden);
+                public void onCardSettings(String cardId) {
+                    showCardSettingsDialog(cardId);
                 }
 
                 @Override
@@ -638,6 +721,83 @@ public class SettingsFragment extends Fragment {
                     confirmDeleteCustomCard(cardId);
                 }
             };
+
+    /** Dialogue ouvert par le rouage d'une carte : affichage, fond, Perikopa. */
+    private void showCardSettingsDialog(String cardId) {
+        if (getContext() == null) return;
+        Context context = requireContext();
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_card_settings, null);
+
+        HomeCustomCards.Card custom = HomeCustomCards.get(context, cardId);
+        String label;
+        if (custom != null) {
+            label = custom.title.trim().isEmpty()
+                    ? custom.content.trim() : custom.title.trim();
+        } else {
+            label = CardOrderAdapter.labelFor(cardId);
+        }
+
+        com.google.android.material.materialswitch.MaterialSwitch switchShow =
+                view.findViewById(R.id.switchCardShow);
+        View rowShow = view.findViewById(R.id.rowCardShow);
+        View rowBackground = view.findViewById(R.id.rowCardBackground);
+        ImageView imgPreview = view.findViewById(R.id.imgCardBackgroundPreview);
+        View rowPerikopa = view.findViewById(R.id.rowCardPerikopaMode);
+        com.google.android.material.materialswitch.MaterialSwitch switchPerikopa =
+                view.findViewById(R.id.switchCardPerikopaMode);
+
+        switchShow.setChecked(!HomeCustomCards.isHidden(context, cardId));
+        switchShow.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Set<String> hidden = HomeCustomCards.getHidden(context);
+            if (isChecked) {
+                hidden.remove(cardId);
+            } else {
+                hidden.add(cardId);
+            }
+            HomeCustomCards.setHidden(context, hidden);
+            if (cardOrderAdapter != null) {
+                cardOrderAdapter.updateVisibility(cardId, isChecked);
+            }
+        });
+        rowShow.setOnClickListener(v -> switchShow.toggle());
+
+        Runnable updatePreview = () -> {
+            int saved = AppBackgrounds.getCardBackground(context, cardId);
+            if (saved > 0) {
+                imgPreview.setImageResource(saved);
+                imgPreview.setAlpha(1f);
+            } else {
+                imgPreview.setImageResource(AppBackgrounds.getHomeBackground(context));
+                imgPreview.setAlpha(0.5f);
+            }
+        };
+        updatePreview.run();
+        rowBackground.setOnClickListener(v -> {
+            int saved = AppBackgrounds.getCardBackground(context, cardId);
+            showPhotoPicker(getString(R.string.settings_karatra_fon), saved, true, resId -> {
+                AppBackgrounds.setCardBackground(context, cardId, resId);
+                updatePreview.run();
+            });
+        });
+
+        if ("perikopa".equals(cardId)) {
+            rowPerikopa.setVisibility(View.VISIBLE);
+            switchPerikopa.setChecked(preferences.getBoolean(
+                    KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, false));
+            switchPerikopa.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    preferences.edit().putBoolean(
+                            KEY_PERIKOPA_ONLY_WHEN_AVAILABLE, isChecked).apply());
+            rowPerikopa.setOnClickListener(v -> switchPerikopa.toggle());
+        } else {
+            rowPerikopa.setVisibility(View.GONE);
+        }
+
+        new AlertDialog.Builder(context)
+                .setTitle(label)
+                .setView(view)
+                .setPositiveButton(R.string.common_akatona, null)
+                .show();
+    }
 
     private void confirmDeleteCustomCard(String cardId) {
         HomeCustomCards.Card card = HomeCustomCards.get(requireContext(), cardId);

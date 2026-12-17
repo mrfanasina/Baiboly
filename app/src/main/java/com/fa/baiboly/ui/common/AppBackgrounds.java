@@ -76,8 +76,19 @@ public final class AppBackgrounds {
     private static final String BAIBOLY = "com.fa.baiboly.ui.baiboly.BaibolyFragment";
     private static final String CHAPTER = "com.fa.baiboly.ui.baiboly.ChapterFragment";
     private static final String FIHIRANA = "com.fa.baiboly.ui.fihirana.FihiranaFragment";
+    private static final String FANEKENA = "com.fa.baiboly.ui.fanekena.FanekenaFragment";
     private static final String SONG_PICKER = "com.fa.baiboly.ui.fandaharana.SongPickerSheet";
     private static final String BIBLE_PICKER = "com.fa.baiboly.ui.fandaharana.BiblePickerSheet";
+
+    /** Clés des onglets principaux dont le fond est réglable. */
+    public static final String SCREEN_HOME = HOME;
+    public static final String SCREEN_BAIBOLY = BAIBOLY;
+    public static final String SCREEN_FIHIRANA = FIHIRANA;
+    public static final String SCREEN_FANEKENA = FANEKENA;
+
+    private static final String KEY_SCREEN_BG_PREFIX = "screen_background_";
+    /** Préfixe du fond choisi pour une carte précise. */
+    private static final String KEY_CARD_BG_PREFIX = "card_background_";
 
     /** Voile posé sur la photo de l'écran, selon le mode clair/sombre. */
     private static int screenScrim(Context context, boolean night) {
@@ -149,6 +160,59 @@ public final class AppBackgrounds {
                 .edit().putInt(KEY_HOME_BACKGROUND, resId).apply();
     }
 
+    /** Image de fond d'un onglet principal (accueil, Baiboly, Fihirana, Fanekena). */
+    public static int getScreenBackground(Context context, String screenKey) {
+        if (screenKey == null) return DEFAULT_HOME;
+        if (HOME.equals(screenKey)) return getHomeBackground(context);
+        int saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getInt(KEY_SCREEN_BG_PREFIX + screenKey, 0);
+        if (isHomeChoice(saved)) return saved;
+        return defaultPhotoForKey(screenKey);
+    }
+
+    /** Enregistre le fond d'un onglet principal (0 = fond par défaut). */
+    public static void setScreenBackground(Context context, String screenKey, int resId) {
+        if (screenKey == null) return;
+        if (HOME.equals(screenKey)) {
+            setHomeBackground(context, resId);
+            return;
+        }
+        android.content.SharedPreferences.Editor editor = context
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+        if (resId > 0 && isHomeChoice(resId)) {
+            editor.putInt(KEY_SCREEN_BG_PREFIX + screenKey, resId);
+        } else {
+            editor.remove(KEY_SCREEN_BG_PREFIX + screenKey);
+        }
+        editor.apply();
+    }
+
+    /** Fond choisi pour une carte de l'accueil (0 = fond par défaut). */
+    public static int getCardBackground(Context context, String cardKey) {
+        if (cardKey == null || cardKey.isEmpty()) return 0;
+        int saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getInt(KEY_CARD_BG_PREFIX + cardKey, 0);
+        return isHomeChoice(saved) ? saved : 0;
+    }
+
+    /** Enregistre le fond d'une carte de l'accueil (0 = fond par défaut). */
+    public static void setCardBackground(Context context, String cardKey, int resId) {
+        if (cardKey == null || cardKey.isEmpty()) return;
+        android.content.SharedPreferences.Editor editor = context
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+        if (resId > 0 && isHomeChoice(resId)) {
+            editor.putInt(KEY_CARD_BG_PREFIX + cardKey, resId);
+        } else {
+            editor.remove(KEY_CARD_BG_PREFIX + cardKey);
+        }
+        editor.apply();
+    }
+
+    /** Images proposées pour le fond d'une carte de l'accueil. */
+    public static int[] getCardBackgroundChoices() {
+        return HOME_CHOICES.clone();
+    }
+
     private static boolean isHomeChoice(int resId) {
         for (int choice : HOME_CHOICES) {
             if (choice == resId) {
@@ -207,11 +271,12 @@ public final class AppBackgrounds {
             return;
         }
         float radius = Math.max(0f, card.getRadius());
-        card.setTag(R.id.tag_bg_card, Boolean.TRUE);
+        rememberOriginalCardBackground(card);
+        boolean night = isNight(card.getContext());
+        card.setTag(R.id.tag_bg_card, "p:" + photoRes + ":" + night);
         card.setClipToOutline(true);
         card.setBackground(new PhotoBackgroundDrawable(bitmap,
-                cardScrim(card.getContext(), isNight(card.getContext())),
-                radius));
+                cardScrim(card.getContext(), night), radius));
     }
 
     /**
@@ -356,6 +421,18 @@ public final class AppBackgrounds {
         if (HOME.equals(screenKey)) {
             return getHomeBackground(context);
         }
+        if (BAIBOLY.equals(screenKey) || FIHIRANA.equals(screenKey)
+                || FANEKENA.equals(screenKey)) {
+            return getScreenBackground(context, screenKey);
+        }
+        return defaultPhotoForKey(screenKey);
+    }
+
+    /** Photo par défaut d'un écran quand aucun choix n'est enregistré. */
+    private static int defaultPhotoForKey(String screenKey) {
+        if (HOME.equals(screenKey)) {
+            return DEFAULT_HOME;
+        }
         if (BAIBOLY.equals(screenKey) || CHAPTER.equals(screenKey)) {
             return R.drawable.fond_12;
         }
@@ -407,39 +484,88 @@ public final class AppBackgrounds {
             return;
         }
 
-        if (CARD_STYLE_SOLID.equals(getCardBackgroundStyle(card.getContext()))) {
+        Context context = card.getContext();
+        if (CARD_STYLE_SOLID.equals(getCardBackgroundStyle(context))) {
             applySolidCard(card, night);
             return;
         }
 
-        // Déjà décorée par applyPhotoToCard ou un passage précédent.
-        if (card.getBackground() instanceof PhotoBackgroundDrawable
-                && card.getTag(R.id.tag_bg_card) != null) {
-            return;
-        }
-        card.setTag(R.id.tag_bg_card, null);
+        // Fond choisi pour cette carte précise dans les paramètres.
+        String cardKey = cardKeyFor(card);
+        int customPhoto = getCardBackground(context, cardKey);
 
-        int photoRes = mappedPhotoFor(card.getContext(), card.getId());
-        if (photoRes < 0) {
-            // Absente du fichier : photo de l'écran, aucune pour cardAina.
-            photoRes = card.getId() == R.id.cardAina ? 0 : screenPhoto;
+        int photoRes;
+        if (customPhoto > 0) {
+            photoRes = customPhoto;
+        } else {
+            photoRes = mappedPhotoFor(context, card.getId());
+            if (photoRes < 0) {
+                // Carte personnalisée : photo de l'écran. La carte Aina garde
+                // son image de contenu par défaut.
+                photoRes = card.getTag(R.id.tag_home_custom) != null
+                        ? screenPhoto
+                        : (card.getId() == R.id.cardAina ? 0 : screenPhoto);
+            }
         }
         if (photoRes == 0) {
+            if (card.getTag(R.id.tag_bg_card) != null) {
+                card.setTag(R.id.tag_bg_card, null);
+                restoreOriginalCardBackground(card);
+            }
             return;
         }
-        Bitmap bitmap = getBitmap(card.getContext(), photoRes);
+        String signature = "p:" + photoRes + ":" + night;
+        if (signature.equals(card.getTag(R.id.tag_bg_card))
+                && card.getBackground() instanceof PhotoBackgroundDrawable) {
+            return;
+        }
+        Bitmap bitmap = getBitmap(context, photoRes);
         if (bitmap == null) {
             return;
         }
-        card.setTag(R.id.tag_bg_card, Boolean.TRUE);
+        rememberOriginalCardBackground(card);
+        card.setTag(R.id.tag_bg_card, signature);
         float radius = Math.max(0f, card.getRadius());
         card.setClipToOutline(true);
         card.setBackground(new PhotoBackgroundDrawable(bitmap,
-                cardScrim(card.getContext(), night), radius));
+                cardScrim(context, night), radius));
+    }
+
+    /** Clé de réglage d'une carte de l'accueil (intégrée ou personnalisée). */
+    private static String cardKeyFor(View card) {
+        Object custom = card.getTag(R.id.tag_home_custom);
+        if (custom instanceof String && !((String) custom).isEmpty()) {
+            return (String) custom;
+        }
+        int id = card.getId();
+        if (id == R.id.cardMofonaina) return "mofonaina";
+        if (id == R.id.cardReading) return "reading";
+        if (id == R.id.cardDictionary) return "diksionera";
+        if (id == R.id.cardAina) return "aina";
+        if (id == R.id.cardPerikopa) return "perikopa";
+        if (id == R.id.cardHistory) return "history";
+        if (id == R.id.cardFavorites) return "favorites";
+        return null;
+    }
+
+    /** Mémorise le fond d'origine d'une carte avant de le remplacer. */
+    private static void rememberOriginalCardBackground(MaterialCardView card) {
+        if (card.getTag(R.id.tag_bg_card_original) == null) {
+            card.setTag(R.id.tag_bg_card_original, card.getBackground());
+        }
+    }
+
+    /** Remet le fond d'origine quand une carte revient au fond par défaut. */
+    private static void restoreOriginalCardBackground(MaterialCardView card) {
+        Object original = card.getTag(R.id.tag_bg_card_original);
+        if (original instanceof android.graphics.drawable.Drawable) {
+            card.setBackground((android.graphics.drawable.Drawable) original);
+        }
     }
 
     /** Style "Mainty na fotsy" : fond uni, noir ou blanc selon le thème. */
     private static void applySolidCard(MaterialCardView card, boolean night) {
+        rememberOriginalCardBackground(card);
         card.setTag(R.id.tag_bg_card, null);
         GradientDrawable background = new GradientDrawable();
         background.setColor(ContextCompat.getColor(card.getContext(),

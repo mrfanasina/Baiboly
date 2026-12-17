@@ -36,16 +36,6 @@
         <!-- Icônes de la barre du haut : cliquables ET focusables pour être
              atteignables à la télécommande (Google TV) / au clavier. -->
         <ImageView
-            android:id="@+id/litorjia"
-            android:layout_marginHorizontal="10dp"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:src="@drawable/ic_event"
-            app:tint="?attr/colorOnSurface"
-            android:layout_gravity="end|center_vertical"/>
-        <ImageView
             android:id="@+id/fandaharana"
             android:layout_marginHorizontal="10dp"
             android:layout_width="24dp"

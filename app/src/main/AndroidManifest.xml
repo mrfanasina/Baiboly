@@ -31,9 +31,13 @@
         android:name="android.hardware.camera.autofocus"
         android:required="false" />
 
+    <!-- Le transfert WiFi parle en HTTP simple à l'hôte du hotspot
+         (http://192.168.x.x:8619). Depuis Android 9, sans cette
+         autorisation Android bloque la connexion (CLEARTEXT). -->
     <application
         android:name=".BaibolyApp"
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:banner="@drawable/tv_banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -188,14 +192,26 @@
             android:name=".ui.fandaharana.ProgramDetailActivity"
             android:label="Fandaharana" />
         <activity
+            android:name=".ui.fandaharana.CreateFandaharanaActivity"
+            android:exported="false"
+            android:label="Hamorona Fandaharana" />
+        <activity
+            android:name=".ui.fandaharana.ProgramCulteActivity"
+            android:exported="false"
+            android:label="Fandaharana" />
+        <activity
+            android:name=".ui.fandaharana.NodeEditActivity"
+            android:exported="false"
+            android:label="Ovaina"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.download.DownloadCenterActivity"
             android:exported="false"
             android:label="Downloads" />
         <activity
             android:name=".ui.transfer.TransferActivity"
             android:exported="false"
-            android:configChanges="orientation|screenSize"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:label="Transferto (WiFi)" />
         <!-- Share du fichier téléchargé (APK de mise à jour, data…)
              via l'écran Downloads. -->

@@ -373,6 +373,38 @@ Menu **⋮ → « Famindrana hira »**. Le transfert fonctionne par **Wi-Fi loca
 
 > Autorisez la caméra (scan du QR) et les permissions Wi-Fi. Si aucun expéditeur n'apparaît, vérifiez que les deux appareils sont sur le même réseau et relancez la recherche.
 
+### Transférer une mise à jour (APK)
+
+Les fichiers déjà téléchargés depuis le centre de téléchargement — dont l'**APK** de mise à jour — apparaissent dans la liste d'envoi, marqués « APK · xx MB ». Cochez-les comme n'importe quel autre élément.
+
+À la réception, l'APK est gardé dans le dossier de téléchargement de l'application et devient installable directement :
+
+1. chaque APK terminé affiche un bouton d'installation sur sa ligne de la file ;
+2. à la fin du transfert, une fenêtre « APK voaray » propose **Ampidiro** ;
+3. si Android n'autorise pas encore l'installation, un écran de réglage s'ouvre pour l'activer, puis il suffit de relancer.
+
+> C'est le moyen de mettre à jour un appareil sans Internet : un téléphone à jour envoie l'APK, l'autre l'installe.
+
+### Mofonaina du jour : synchro automatique
+
+Le **mofonaina récupéré en ligne** voyage avec chaque transfert, sans rien cocher :
+
+- l'expéditeur ajoute toujours une entrée « Mofonaina androany » marquée *ho azy*, impossible à décocher ;
+- le récepteur la récupère dans la file (sauf si son propre contenu est plus récent) et **compare les dates** : il ne remplace son mofonaina que par une version **plus récente**, jamais l'inverse ;
+- le sens inverse existe aussi : si c'est le récepteur qui a la version du jour, il la renvoie automatiquement à l'expéditeur à la fin du transfert, qui voit « Mofonaina nohavaozina avy amin'ny namana ».
+
+Tout se fait pendant le transfert, en Wi-Fi local, sans Internet ni action de l'utilisateur. Le widget en ligne est rafraîchi avec le nouveau contenu.
+
+### Journal du transfert (dépannage sans ordinateur)
+
+Dans l'écran **Famindrana**, le menu **⋮ → « Journal du transfert »** montre les derniers événements du transfert : démarrage du partage, adresse IP et port du serveur, QR scanné, connexion Wi-Fi, manifest, chaque élément envoyé ou reçu, erreurs.
+
+- **Zarao** partage le journal (SMS, messagerie…) pour le transmettre ou l'archiver ;
+- **Fafao** l'efface ;
+- il est aussi conservé dans `filesDir/transfer_log.txt` (800 dernières lignes) et survit au redémarrage de l'application.
+
+C'est le moyen de voir ce qui se passe entre deux téléphones sans IDE ni logcat.
+
 ---
 
 ## 17. Les téléchargements et mises à jour
@@ -434,6 +466,12 @@ Certaines références très anciennes ou abrégées peuvent ne pas être reconn
 
 **Le transfert ne trouve aucun appareil.**
 Vérifiez que les deux téléphones sont sur le même Wi-Fi, que le point d'accès de l'expéditeur est actif, et autorisez la caméra et la localisation Wi-Fi.
+
+**L'APK reçu ne s'installe pas.**
+Android demande d'autoriser l'installation depuis cette application : acceptez l'écran de réglage proposé après **Ampidiro**, puis relancez l'installation depuis la ligne de la file.
+
+**Le mofonaina n'a pas été mis à jour par le transfert.**
+C'est normal si l'appareil avait déjà une version plus récente : un contenu récent n'est jamais remplacé par un ancien. Si aucun des deux appareils n'a de mofonaina, ouvrez-le une première fois avec Internet.
 
 **Les contenus Mofonaina ne se mettent pas à jour.**
 Ouvrez la méditation avec Internet actif ; elle sera mise en cache pour une lecture hors ligne. Vérifiez aussi le centre de téléchargement.

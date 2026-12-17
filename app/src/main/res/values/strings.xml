@@ -6,10 +6,10 @@
     <string name="lit_nothing_to_undo">Tsy misy azo averina intsony</string>
     <string name="lit_copied">Voatahiry ao amin\'ny clipboard</string>
     <string name="lit_no_perikopa">Tsy misy perikopa amin\'izy androany</string>
-    <string name="lit_delete_title">Hofafy?</string>
-    <string name="lit_delete_message">Hofafy ilay litorjia?</string>
-    <string name="lit_delete_node_title">Hofafy izany?</string>
-    <string name="lit_delete_node_msg">Hofafy miaraka amin\'ny zanany rehetra. Azonao averina ny famafana.</string>
+    <string name="lit_delete_title">Hofafana?</string>
+    <string name="lit_delete_message">Hofafana ilay litorjia?</string>
+    <string name="lit_delete_node_title">Hofafana izany?</string>
+    <string name="lit_delete_node_msg">Hofafana miaraka amin\'ny zanany rehetra. Azonao averina ny famafana.</string>
     <string name="lit_delete_node_children">%1$d singa ao anatiny no hofafana miaraka.</string>
     <string name="lit_add_element">Hanampy zavatra</string>
     <string name="lit_act_edit">Ovaina</string>
@@ -210,7 +210,7 @@
     <string name="transfer_select_all">Safidio rehetra</string>
     <string name="transfer_select_none">Tsy misy</string>
     <string name="transfer_send_empty">Tsy misy azo alefa voahita</string>
-    <string name="transfer_receive_instruction">Ny namana mandefa hita ao amin\'ny tambajotra : tsindrio mba hifandray</string>
+    <string name="transfer_receive_instruction">Ny namana mandefa hita ao amin\'ny tambajotra : tsindrio mba hifandray. Ny voafidy ao amin\'ny Handefa dia alefa any amin\'ny namana koa.</string>
     <string name="transfer_wifi_settings">Fikirana WiFi</string>
     <string name="transfer_refresh_search">Fitadiavana indray</string>
     <string name="transfer_senders_title">Mpandefa hita</string>
@@ -287,6 +287,15 @@
     <string name="transfer_auto_tag">ho azy</string>
     <string name="transfer_mofonaina_sub">Mofonaina · soloina raha vaovao kokoa</string>
     <string name="transfer_mofonaina_received">Mofonaina nohavaozina avy amin\'ny namana</string>
+    <string name="transfer_pushed_sub">Nalefa tany amin\'ny namana</string>
+    <string name="transfer_pushed_host_sub">Voaray avy amin\'ny namana</string>
+    <string name="transfer_pushed_host_toast">Voaray : %1$s</string>
+    <string name="transfer_pushed_summary">%1$d nalefa tany amin\'ny namana</string>
+    <string name="transfer_log_title">Journal du transfert</string>
+    <string name="transfer_log_share">Zarao</string>
+    <string name="transfer_log_clear">Fafao</string>
+    <string name="transfer_log_empty">Tsy misy na inona ao amin\'ny journal.</string>
+    <string name="transfer_log_cleared">Voafafa ny journal</string>
     <string name="transfer_apk_ready_title">APK voaray</string>
     <string name="transfer_apk_ready_message">Vonona ny fametrahana :\n%1$s\n\nAmpidiro ve izao?</string>
     <string name="transfer_apk_install">Ampidiro</string>
@@ -503,7 +512,7 @@
     <string name="litorjia_list_tsindrio_ny_hamorona_fandaharan_ny_fivoriana">Tsindrio ny \"+\" hamorona fandaharan\'ny fivoriana</string>
     <string name="litorjia_list_tsy_mbola_misy_litorjia">Tsy mbola misy litorjia</string>
     <string name="litorjia_node_averina_ny_perikopa">Averina ny perikopa</string>
-    <string name="litorjia_program_hofafy">Hofafy</string>
+    <string name="litorjia_program_hofafy">Hofafana</string>
     <string name="litorjia_rename_eny">Eny</string>
 
     <!-- mofonaina -->
@@ -568,6 +577,16 @@
     <string name="settings_finday">Finday</string>
     <string name="settings_fomba_ambaratonga_halavany">Fomba, ambaratonga, halavany</string>
     <string name="settings_fon_ny_fandraisana">Fon\'ny fandraisana</string>
+    <string name="settings_fon_ny_onglets">Fon\'ny onglets</string>
+    <string name="settings_onglet_baiboly">Baiboly</string>
+    <string name="settings_onglet_fihirana">Fihirana</string>
+    <string name="settings_onglet_fanekena">Fanekena</string>
+    <string name="settings_karatra_personnalisation">Alamino ity karatra ity</string>
+    <string name="settings_karatra_aseho">Asehoy ity karatra ity</string>
+    <string name="settings_karatra_fon">Fon\'ny karatra</string>
+    <string name="settings_karatra_fon_default">Ara-dalàna</string>
+    <string name="settings_karatra_perikopa_mode">Perikopa : andro misy azy ihany</string>
+    <string name="settings_karatra_perikopa_mode_summary">Raha velona dia tsy aseho raha tsy misy perikopa anio. Raha vonoina dia ny perikopa manaraka no aseho.</string>
     <string name="settings_haben_ny_soratra">Haben\'ny soratra</string>
     <string name="settings_hametraka_andininy_tsirairay_amin_ny_andalana">Hametraka andininy tsirairay amin\'ny andalana manokana</string>
     <string name="settings_ity_no_ohatra_amin_ny_haben_ny_soratra_vaovao">Ity no ohatra amin\'ny haben\'ny soratra vaovao</string>
@@ -583,19 +602,19 @@
     <string name="settings_safidio_ny_sary_hita_eto_amin_ny_fandraisana">Safidio ny sary hita eto amin\'ny fandraisana</string>
     <string name="settings_safidy_amin_ny_famakiana">Safidy amin\'ny famakiana</string>
     <string name="settings_sary">Sary</string>
-    <string name="settings_widget_mofonaina_isan_andro_offline">Widget Mofonaina isan\'andro ( Offline )</string>
+    <string name="settings_widget_mofonaina_isan_andro_offline">Mofonaina isan\'andro</string>
     <string name="settings_widget_mofonaina_online">Widget Mofonaina ( Online )</string>
 
     <!-- noely (mode Noël) -->
     <string name="settings_noely">Endrika Noely</string>
-    <string name="settings_noely_summary">Ranorano sy tselatra rehefa Desambra</string>
+    <string name="settings_noely_summary">Noely</string>
     <string name="settings_noely_disabled">Vonoina</string>
     <string name="settings_afeno_vakiteny_mitovy">Aza aseho ny Vakiteny anio raha mitovy amin\'ny Mofonaina</string>
     <string name="settings_afeno_vakiteny_mitovy_summary">Ny karatra Vakiteny anio dia afenina rehefa mitovy amin\'ny andininy ao amin\'ny Mofonaina an-tserasera</string>
     <string name="settings_perikopa_rehefa_misy">Perikopa amin\'ny andro misy azy ihany</string>
     <string name="settings_perikopa_rehefa_misy_summary">Raha velona dia tsy aseho ny karatra raha tsy misy perikopa anio. Raha vonoina dia ny perikopa manaraka no aseho.</string>
-    <string name="settings_noely_season_off">Ho mavitrika rehefa Desambra</string>
-    <string name="settings_noely_season_on">Mavitrika : mianjera ny ranorano</string>
+    <string name="settings_noely_season_off">Ho avy ny Noely</string>
+    <string name="settings_noely_season_on">Tonga ny Noely, teraka Jesoa</string>
     <string name="home_noely_sambatra">❄ NOELY SAMBATRA ❄</string>
 
     <!-- solfa -->
@@ -603,7 +622,7 @@
 
     <!-- song -->
     <string name="song_andininy_voalohany">Andininy voalohany...</string>
-    <string name="song_detail_playback">Playback</string>
+    <string name="song_detail_playback">Feo-kira</string>
     <string name="song_detail_solfa">Solfa</string>
     <string name="song_header_fihirana">Fihirana</string>
     <string name="song_header_safidy_hira">Safidy hira</string>
@@ -646,11 +665,11 @@
 
     <!-- verses -->
     <string name="verses_hazavao">Hazavao</string>
-    <string name="verses_marquer">Marquer</string>
-    <string name="verses_note">Note</string>
+    <string name="verses_marquer">Mariho</string>
+    <string name="verses_note">Naoty</string>
 
     <!-- widget -->
-    <string name="widget_promo_ampidiro_ny_widget_amin_ny_sehatra_ofisinao_mba">Ampidiro ny widget amin\'ny sehatra ofisinao mba hahitana ny mofonaina sy ny vakiteny amin\'ny alalan\'ny tsy manokatra ny app.</string>
+    <string name="widget_promo_ampidiro_ny_widget_amin_ny_sehatra_ofisinao_mba">Ampidiro ny widget mba hahitana ny mofonaina sy ny vakiteny amin\'ny alalan\'ny tsy manokatra ny app.</string>
 
     <!-- ======================================== -->
     <!-- Textes des écrans (code Java)           -->
@@ -672,11 +691,11 @@
     <string name="aina_of_day_tsy_misy_mofonaina_androany">Tsy misy mofonaina androany</string>
 
     <!-- annotation -->
-    <string name="annotation_clickable_annotation">Annotation</string>
+    <string name="annotation_clickable_annotation">Fanamarihana</string>
     <string name="annotation_clickable_ok">OK</string>
 
     <!-- bible -->
-    <string name="bible_picker_safidio_ny_andininy_na_maromaro">Safidio ny andininy (na maromaro)</string>
+    <string name="bible_picker_safidio_ny_andininy_na_maromaro">Safidio ny andininy (iray na maromaro)</string>
 
     <!-- chapter -->
     <string name="chapter_ampidiro">Ampidiro</string>
@@ -684,18 +703,18 @@
     <string name="chapter_ka_hatramin_ny">Ka hatramin\'ny :</string>
 
     <!-- chat -->
-    <string name="chat_napiesaina">Napiesaina</string>
+    <string name="chat_napiesaina">Miasa</string>
 
     <!-- common -->
     <string name="common_eny">Eny</string>
     <string name="common_fafao_2">Fafao?</string>
-    <string name="common_ffafana_ilay_izy">Ffafana ilay izy ?</string>
+    <string name="common_ffafana_ilay_izy">Fafafana ilay izy ?</string>
     <string name="common_hamafa_2">Hamafa ?</string>
     <string name="common_miandry_2">Miandry…</string>
     <string name="common_mifidiana_sokajy">Mifidiana sokajy</string>
     <string name="common_tsia">Tsia</string>
     <string name="common_tsy_hita">Tsy hita</string>
-    <string name="common_voakopia">Voakopia</string>
+    <string name="common_voakopia">Voadika</string>
 
     <!-- download -->
     <string name="download_center_ajanona">Ajanona</string>
@@ -704,11 +723,11 @@
     <string name="download_center_efa_ao_daholo_ireo_rakitra_ireo">Efa ao daholo ireo rakitra ireo</string>
     <string name="download_center_efa_voasintona">Efa voasintona</string>
     <string name="download_center_update_available">Misy version vaovao azo apetraka</string>
-    <string name="download_center_update_versions">Versiono ankehitriny : %1$s · version stable : %2$s</string>
-    <string name="download_center_version_current_stable">Versiono ankehitriny · mitovy amin\'ny version stable</string>
+    <string name="download_center_update_versions">Versiona ankehitriny : %1$s · versiona stable : %2$s</string>
+    <string name="download_center_version_current_stable">Versiona ankehitriny · mitovy amin\'ny versiona stable</string>
     <string name="download_center_version_new_stable">Fanavaozana vaovao · version stable : %1$s</string>
-    <string name="download_center_version_beta_stable">Beta / Debug · version stable : %1$s</string>
-    <string name="download_center_version_debug_newer">Beta / Debug · manana version vaovao kokoa ianao : %1$s</string>
+    <string name="download_center_version_beta_stable">%1$s</string>
+    <string name="download_center_version_debug_newer">manana version vaovao kokoa ianao : %1$s</string>
     <string name="download_center_starting">Manomboka…</string>
     <string name="download_center_waiting">Miandry…</string>
     <string name="download_center_apk_same_title">Version mitovy</string>
@@ -729,7 +748,7 @@
 
     <!-- fandaharana -->
     <string name="fandaharana_anaran_ny_fanadaharana">Anaran\'ny fanadaharana</string>
-    <string name="fandaharana_hofafy_io_fandaharana_io">Hofafy io fandaharana io?</string>
+    <string name="fandaharana_hofafana_io_fandaharana_io">Hofafana io fandaharana io?</string>
     <string name="fandaharana_manova_anarana">Manova anarana</string>
 
     <!-- history -->
@@ -879,7 +898,7 @@
 Ho voafafa ny rakitra voasintona.</string>
     <string name="fandaharana_item_one">%1$d item</string>
     <string name="fandaharana_item_many">%1$d items</string>
-    <string name="program_detail_delete_message">Hofafy \"%1$s\" ?</string>
+    <string name="program_detail_delete_message">Hofafana \"%1$s\" ?</string>
     <string name="history_manage_delete_message">Hofafina ny %1$d isam-bolana?</string>
     <string name="history_manage_images_count">%1$d sarina</string>
     <string name="history_manage_type_date">%1$s • %2$s</string>
@@ -911,4 +930,58 @@ Ho voafafa amin\'ny finday io rakitra io.</string>
     <string name="type_label_link">Rohy</string>
     <string name="type_label_other">Hafa</string>
     <string name="download_center_redownload">Maka indray</string>
+
+    <!-- Fandaharana unifié (Tsotra, Fianakaviana, Litorjia I–IV) -->
+    <string name="fd_create_title">Hamorona Fandaharana</string>
+    <string name="fd_name">Anaran\'ny fandaharana</string>
+    <string name="fd_date">Daty</string>
+    <string name="fd_type">Karazana</string>
+    <string name="fd_create">Hamorona</string>
+    <string name="fd_type_tsotra">Tsotra</string>
+    <string name="fd_type_tsotra_desc">Fandaharana tsotra : vakiteny, hira, fanekem-pinoana.</string>
+    <string name="fd_type_fianakaviana">Fianakaviana</string>
+    <string name="fd_type_fianakaviana_desc">Singa avy amin\'ny mofonaina anio : fitarihana, hira, vavaka, vakiteny, famaranana.</string>
+    <string name="fd_type_litorjia">Litorjia %1$d</string>
+    <string name="fd_type_litorjia_desc">Filaharana feno ny fivoriana : %1$s</string>
+    <string name="fd_loading_mofonaina">Maka ny mofonaina…</string>
+    <string name="fd_create_failed">Tsy nety ny famoronana ny fandaharana.</string>
+    <string name="fd_menu_rich">Mode riche</string>
+    <string name="fd_menu_simple">Mode tsotra</string>
+    <string name="fd_menu_background">Image de fond</string>
+    <string name="fd_menu_clear_bg">Esory ny sary</string>
+    <string name="fd_menu_edit">Fomba fanovana</string>
+    <string name="fd_menu_read">Fomba famakiana</string>
+    <string name="fd_menu_undo">Averina</string>
+    <string name="fd_menu_rename">Ovao ny anarana</string>
+    <string name="fd_menu_delete">Fafao</string>
+    <string name="fd_menu_export">Zarao JSON</string>
+    <string name="fd_menu_restore_perikopa">Averina ny perikopa</string>
+    <string name="fd_empty">Tsy misy zavatra ao amin\'ity fandaharana ity</string>
+    <string name="fd_empty_add">Hanampy zavatra</string>
+    <string name="fd_hamenoana">hamenoana</string>
+    <string name="fd_todo_count">%1$d hamenoana</string>
+    <string name="fd_item_count">%1$d singa</string>
+    <string name="fd_delete_title">Hofafana?</string>
+    <string name="fd_delete_msg">Hofafana ity fandaharana ity?</string>
+    <string name="fd_delete_node_msg">Hofafana miaraka amin\'ny zanany rehetra?</string>
+    <string name="fd_bg_failed">Tsy nety ny fampidirana ny sary</string>
+    <string name="fd_suggestions">Safidy hafa (tsy fahita matetika)</string>
+    <string name="fd_add_element">Hanampy zavatra</string>
+    <string name="fd_simple_hint">Mode tsotra : ny vakiteny ihany</string>
+    <string name="fd_rich_hint">Mode riche : ny zavatra rehetra</string>
+    <string name="fd_goto_edit">Ovaina</string>
+    <string name="fd_saved">Voatahiry</string>
+    <string name="fd_node_title">Lohateny</string>
+    <string name="fd_node_body">Lahatsoratra</string>
+    <string name="fd_node_note">Fanamarihana</string>
+    <string name="fd_node_kind">Karazana</string>
+    <string name="fd_node_version">Kinova</string>
+    <string name="fd_pick_song">Hisafidy hira</string>
+    <string name="fd_pick_reading">Hanampy vakiteny</string>
+    <string name="fd_no_reading">Tsy mbola misy vakiteny</string>
+    <string name="fd_restore_perikopa">Averina ny perikopa</string>
+    <string name="fd_read">Vakio</string>
+    <string name="fd_save">Tehirizo</string>
+    <string name="fd_delete_node">Fafao</string>
+    <string name="fd_pick_bg_title">Safidio ny sary</string>
 </resources>

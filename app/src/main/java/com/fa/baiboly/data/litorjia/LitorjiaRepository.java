@@ -85,11 +85,21 @@ public class LitorjiaRepository {
     // Programmes
     // =========================================================
 
+    /** Kind d'un gabarit ("litorjia", "fianakaviana"…), null si inconnu. */
+    public String templateKind(String id) {
+        if (id == null) return null;
+        Cursor c = db.rawQuery("SELECT kind FROM program_template WHERE id=?", new String[]{id});
+        String kind = null;
+        if (c != null && c.moveToFirst()) { kind = c.getString(0); c.close(); }
+        return kind;
+    }
+
     /** Liste des programmes, du plus récent au plus ancien (sans arbres). */
     public List<Program> getAllPrograms() {
         List<Program> out = new ArrayList<>();
         Cursor c = db.rawQuery(
-                "SELECT id, title, service_date, template_id, notes, created_at, updated_at " +
+                "SELECT id, title, service_date, template_id, notes, created_at, updated_at, " +
+                        "rich_mode, background " +
                         "FROM program ORDER BY updated_at DESC", null);
         if (c != null) {
             while (c.moveToNext()) {
@@ -102,7 +112,8 @@ public class LitorjiaRepository {
 
     public Program getProgram(String id) {
         Cursor c = db.rawQuery(
-                "SELECT id, title, service_date, template_id, notes, created_at, updated_at " +
+                "SELECT id, title, service_date, template_id, notes, created_at, updated_at, " +
+                        "rich_mode, background " +
                         "FROM program WHERE id=?", new String[]{id});
         Program p = null;
         if (c != null && c.moveToFirst()) {
@@ -122,7 +133,27 @@ public class LitorjiaRepository {
         p.notes = c.getString(4);
         p.createdAt = c.getLong(5);
         p.updatedAt = c.getLong(6);
+        int richIdx = c.getColumnIndex("rich_mode");
+        p.richMode = richIdx >= 0 && c.getInt(richIdx) == 1;
+        int bgIdx = c.getColumnIndex("background");
+        p.background = bgIdx >= 0 ? c.getString(bgIdx) : null;
         return p;
+    }
+
+    /** Active / coupe le mode riche d'un programme. */
+    public void setRichMode(String programId, boolean rich) {
+        ContentValues cv = new ContentValues();
+        cv.put("rich_mode", rich ? 1 : 0);
+        cv.put("updated_at", System.currentTimeMillis());
+        db.update("program", cv, "id=?", new String[]{programId});
+    }
+
+    /** Enregistre (ou efface) l'image de fond d'un programme. */
+    public void setBackground(String programId, String path) {
+        ContentValues cv = new ContentValues();
+        if (path == null) cv.putNull("background");
+        else cv.put("background", path);
+        db.update("program", cv, "id=?", new String[]{programId});
     }
 
     public Program createProgram(String title, String date, String templateId, String notes) {
@@ -356,6 +387,8 @@ public class LitorjiaRepository {
         cv.put("notes", p.notes);
         cv.put("created_at", p.createdAt);
         cv.put("updated_at", p.updatedAt);
+        cv.put("rich_mode", p.richMode ? 1 : 0);
+        cv.put("background", p.background);
         return cv;
     }
 
