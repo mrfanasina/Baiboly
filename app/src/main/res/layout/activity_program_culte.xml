@@ -85,13 +85,28 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRead"
-                android:layout_width="wrap_content"
+            <!-- Interrupteur mode tsotra / mode complet -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/fd_read"
-                android:visibility="gone" />
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/fd_menu_simple"
+                    android:textSize="13sp"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchSimple"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/fd_menu_simple" />
+            </LinearLayout>
         </LinearLayout>
 
         <FrameLayout
@@ -142,16 +157,29 @@
                     android:text="@string/fd_empty_add" />
             </LinearLayout>
         </FrameLayout>
-    </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAdd"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:src="@drawable/ic_add"
-        android:contentDescription="@string/fd_add_element"
-        android:visibility="gone"
-        app:tint="?attr/colorOnPrimary" />
+        <!-- Barre du bas : bouton Vakio -->
+        <LinearLayout
+            android:id="@+id/readBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="?attr/colorSurface"
+            android:elevation="8dp"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRead"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="@string/fd_read"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:cornerRadius="14dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
 </FrameLayout>

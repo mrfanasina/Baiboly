@@ -64,7 +64,8 @@ public class ProgramCulteActivity extends AppCompatActivity {
     private LitorjiaRepository repo;
     private Program program;
     private ProgramNode root;
-    private boolean editMode = false;
+    // Mode édition activé par défaut ; on peut le verrouiller ensuite.
+    private boolean editMode = true;
     private boolean richMode = false;
     private boolean dragArranging = false;
     private CulteCardAdapter adapter;
@@ -89,7 +90,12 @@ public class ProgramCulteActivity extends AppCompatActivity {
     static final class Flat {
         final ProgramNode node;
         final int depth;
-        Flat(ProgramNode node, int depth) { this.node = node; this.depth = depth; }
+        /** Vrai pour la ligne « + » à la fin d'un groupe d'enfants. */
+        final boolean addRow;
+        Flat(ProgramNode node, int depth) { this(node, depth, false); }
+        Flat(ProgramNode node, int depth, boolean addRow) {
+            this.node = node; this.depth = depth; this.addRow = addRow;
+        }
     }
 
     @Override
@@ -109,6 +115,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
         }
         root = program.root;
         richMode = program.richMode;
+        ensureFirstReadingTitle();
 
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) {
@@ -116,9 +123,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayShowTitleEnabled(false);
         }
         binding.toolbar.setNavigationOnClickListener(v -> finish());
-        binding.toolbar.inflateMenu(R.menu.menu_program_culte);
-        toolbarMenu = binding.toolbar.getMenu();
-        binding.toolbar.setOnMenuItemClickListener(this::onMenuItem);
+        syncModeSwitch();
 
         binding.recyclerCards.setLayoutManager(new LinearLayoutManager(this));
         adapter = new CulteCardAdapter();
@@ -126,10 +131,9 @@ public class ProgramCulteActivity extends AppCompatActivity {
         setupDragAndDrop();
 
         binding.btnRead.setOnClickListener(v -> readAll());
-        binding.fabAdd.setOnClickListener(v -> showAddMenu());
         binding.btnEmptyAdd.setOnClickListener(v -> {
             if (!editMode) toggleEditMode();
-            showAddMenu();
+            showAddMenu(root);
         });
 
         pickBackground = registerForActivityResult(
@@ -142,6 +146,42 @@ public class ProgramCulteActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
     }
 
+    /**
+     * Pour Fianakaviana et les Litorjia : la toute première lecture s'appelle
+     * « Fitarihana » par défaut (au lieu de « Vakiteny »).
+     */
+    private void ensureFirstReadingTitle() {
+        String tpl = program.templateId;
+        if (tpl == null) return;
+        if (!"fianakaviana".equals(tpl) && !tpl.startsWith("litorjia")) return;
+        ProgramNode first = firstBible(root);
+        if (first == null || (first.title != null && !first.title.trim().isEmpty())) return;
+        first.title = "Fitarihana";
+        saveNow();
+    }
+
+    private ProgramNode firstBible(ProgramNode parent) {
+        for (ProgramNode c : parent.children) {
+            if (ProgramNode.TYPE_BIBLE.equals(c.type)) return c;
+            ProgramNode deep = firstBible(c);
+            if (deep != null) return deep;
+        }
+        return null;
+    }
+
+    private void syncModeSwitch() {
+        binding.switchSimple.setOnCheckedChangeListener(null);
+        binding.switchSimple.setChecked(!richMode);
+        binding.switchSimple.setOnCheckedChangeListener((btn, checked) -> {
+            boolean simple = checked;
+            if (richMode == !simple) return;
+            richMode = !simple;
+            program.richMode = richMode;
+            repo.setRichMode(program.id, richMode);
+            rebuild();
+        });
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -152,10 +192,28 @@ public class ProgramCulteActivity extends AppCompatActivity {
             program = fresh;
             root = fresh.root;
             richMode = fresh.richMode;
+            syncModeSwitch();
             applyBackground();
             refreshHeader();
             rebuild();
         }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_program_culte, menu);
+        toolbarMenu = menu;
+        updateMenuState();
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return onMenuItem(item) || super.onOptionsItemSelected(item);
     }
 
     // =========================================================
@@ -199,14 +257,19 @@ public class ProgramCulteActivity extends AppCompatActivity {
         flat.clear();
         collect(root, 0);
         adapter.notifyDataSetChanged();
-        boolean empty = flat.isEmpty();
+        boolean anyNode = false;
+        for (Flat f : flat) {
+            if (!f.addRow) { anyNode = true; break; }
+        }
+        boolean empty = !anyNode;
         binding.emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         binding.recyclerCards.setVisibility(empty ? View.GONE : View.VISIBLE);
-        binding.fabAdd.setVisibility(editMode || empty ? View.VISIBLE : View.GONE);
         List<ProgramSession.Item> readable = new ArrayList<>();
         collectReadable(root, readable);
-        binding.btnRead.setVisibility(!editMode && !readable.isEmpty()
-                ? View.VISIBLE : View.GONE);
+        // Le bouton Vakio reste affiché même en mode édition.
+        int readVis = readable.isEmpty() ? View.GONE : View.VISIBLE;
+        binding.btnRead.setVisibility(readVis);
+        binding.readBar.setVisibility(readVis);
         refreshHeader();
     }
 
@@ -234,10 +297,14 @@ public class ProgramCulteActivity extends AppCompatActivity {
 
     /** Ajoute les items lisibles d'un seul noeud (pas de récursion). */
     private void collectNodeReadable(ProgramNode n, List<ProgramSession.Item> out) {
+        // Un élément vide (à remplir) n'est pas lu.
+        if (n.isIncomplete()) return;
         if (ProgramNode.TYPE_BIBLE.equals(n.type)) {
             for (ProgramNode.BibleRef r : n.bibleRefs()) {
                 String ref = r.display();
                 if (ref == null || ref.trim().isEmpty()) continue;
+                if (r.book == null || r.book.trim().isEmpty()) continue;
+                if (r.chapter == null || r.chapter.trim().isEmpty()) continue;
                 String label = r.label != null && !r.label.isEmpty()
                         ? r.label : n.displayTitle();
                 out.add(new ProgramSession.Item("verse", ref.trim(), label));
@@ -277,7 +344,8 @@ public class ProgramCulteActivity extends AppCompatActivity {
             return;
         }
         if (anchor < 0) {
-            ProgramSession.openReader(this, ProgramSession.encode(session), 0);
+            // Carte vide (non encore remplie) : on ne lit pas.
+            Toast.makeText(this, R.string.fd_nothing_to_read, Toast.LENGTH_SHORT).show();
             return;
         }
         int runStart = ProgramSession.runStart(session, anchor);
@@ -292,25 +360,44 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 flat.add(new Flat(n, depth));
                 collect(n, depth + 1);
             } else {
-                // Mode tsotra : lectures bibliques ; pour Fianakaviana, les
-                // chants sont aussi affiches.
-                boolean fianakaviana = "fianakaviana".equals(program.templateId);
+                // Mode tsotra : vakiteny (y compris le Salamo hofenoana),
+                // hira (même vides) et fanekem-pinoana.
                 if (ProgramNode.TYPE_BIBLE.equals(n.type)
-                        || (fianakaviana && ProgramNode.TYPE_HYMN.equals(n.type))) {
+                        || ProgramNode.TYPE_HYMN.equals(n.type)
+                        || ProgramNode.TYPE_CREED.equals(n.type)) {
                     flat.add(new Flat(n, depth));
                 }
                 collect(n, depth + 1);
             }
         }
+        // En mode édition : bouton « + » à la fin de chaque groupe d'enfants
+        // pour ajouter au même niveau (y compris tout en bas, au niveau racine).
+        if (editMode && (parent == root || hasVisibleChild(parent))) {
+            flat.add(new Flat(parent, depth, true));
+        }
+    }
+
+    private boolean hasVisibleChild(ProgramNode n) {
+        for (ProgramNode c : n.children) {
+            if (!c.hidden) return true;
+        }
+        return false;
+    }
+
+    private boolean rootHasVisibleChild() {
+        return hasVisibleChild(root);
     }
 
     private void updateMenuState() {
         if (toolbarMenu == null) return;
-        MenuItem rich = toolbarMenu.findItem(R.id.menu_rich);
-        if (rich != null) rich.setTitle(richMode ? R.string.fd_menu_simple : R.string.fd_menu_rich);
+        MenuItem add = toolbarMenu.findItem(R.id.menu_add);
+        if (add != null) {
+            add.setVisible(editMode || !rootHasVisibleChild());
+        }
         MenuItem edit = toolbarMenu.findItem(R.id.menu_edit_toggle);
         if (edit != null) {
             edit.setTitle(editMode ? R.string.fd_menu_read : R.string.fd_menu_edit);
+            edit.setIcon(editMode ? R.drawable.ic_lock_open : R.drawable.ic_lock);
         }
         MenuItem clearBg = toolbarMenu.findItem(R.id.menu_clear_bg);
         if (clearBg != null) {
@@ -362,15 +449,13 @@ public class ProgramCulteActivity extends AppCompatActivity {
 
     private boolean onMenuItem(MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.menu_edit_toggle) {
-            toggleEditMode();
+        if (id == R.id.menu_add) {
+            if (!editMode) toggleEditMode();
+            showAddMenu(root);
             return true;
         }
-        if (id == R.id.menu_rich) {
-            richMode = !richMode;
-            program.richMode = richMode;
-            repo.setRichMode(program.id, richMode);
-            rebuild();
+        if (id == R.id.menu_edit_toggle) {
+            toggleEditMode();
             return true;
         }
         if (id == R.id.menu_background) {
@@ -498,7 +583,8 @@ public class ProgramCulteActivity extends AppCompatActivity {
     // Ajout d'élément (types + suggestions cas rares)
     // =========================================================
 
-    private void showAddMenu() {
+    private void showAddMenu(ProgramNode parent) {
+        final ProgramNode target = parent == null ? root : parent;
         final String[] labels = {
                 getString(R.string.lit_add_section),
                 getString(R.string.lit_add_title),
@@ -526,36 +612,56 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 .setItems(all.toArray(new String[0]), (d, which) -> {
                     if (which < 0) return;
                     if (which < types.length) {
-                        addNode(types[which], null);
+                        addNode(types[which], null, target);
                     } else if (which == types.length) {
                         // En-tête de la section suggestions : rien à ajouter
                     } else {
                         int idx = which - types.length - 1;
                         if (idx >= 0 && idx < suggestions.size()) {
                             TemplateCatalog.Suggestion s = suggestions.get(idx);
-                            addNode(s.type, s.label);
+                            addNode(s.type, s.label, target);
                         }
                     }
                 })
                 .show();
     }
 
-    private void addNode(String type, String presetTitle) {
+    private void addNode(String type, String presetTitle, ProgramNode parent) {
         if (!editMode) toggleEditMode();
-        pushUndoState();
-        ProgramNode n = new ProgramNode();
-        n.id = UUID.randomUUID().toString();
-        n.parentId = root.id;
-        n.position = root.children.size();
-        n.type = type;
-        n.origin = ProgramNode.ORIGIN_MANUAL;
-        n.title = presetTitle;
-        n.expanded = true;
+        final ProgramNode target = parent == null ? root : parent;
+        // Chant : le sélecteur de chant s'ouvre directement, sans écran
+        // d'édition. Le titre par défaut est la catégorie (sokajy) du chant.
         if (ProgramNode.TYPE_HYMN.equals(type)) {
-            n.payload = NodePayloadParser.hymnPayload(null, null, null, null);
-        } else if (ProgramNode.TYPE_BIBLE.equals(type)) {
-            n.payload = NodePayloadParser.biblePayload(new ArrayList<>());
-        } else if (ProgramNode.TYPE_PRAYER.equals(type)) {
+            new SongPickerSheet(song -> {
+                ProgramNode n = appendNode(ProgramNode.TYPE_HYMN, song.getCategory(), target);
+                n.payload = NodePayloadParser.hymnPayload(song.getCategory(),
+                        song.getNumber(), new ArrayList<>(), song.getTitle());
+                saveNow();
+                rebuild();
+            }).show(getSupportFragmentManager(), "culte_song_picker");
+            return;
+        }
+        // Lecture : le sélecteur Bible s'ouvre directement, sans écran
+        // d'édition. Pas de titre pour l'instant (la catégorie du livre
+        // sert de titre par défaut à l'affichage).
+        if (ProgramNode.TYPE_BIBLE.equals(type)) {
+            new BiblePickerSheet((reference, title) -> {
+                List<ProgramNode.BibleRef> parsed = PerikopaFiller.parse(reference,
+                        new ReferenceResolver(this));
+                if (parsed.isEmpty()) {
+                    ProgramNode.BibleRef raw = new ProgramNode.BibleRef();
+                    raw.book = reference;
+                    parsed.add(raw);
+                }
+                ProgramNode n = appendNode(ProgramNode.TYPE_BIBLE, null, target);
+                n.payload = NodePayloadParser.biblePayload(parsed);
+                saveNow();
+                rebuild();
+            }).show(getSupportFragmentManager(), "culte_bible_picker");
+            return;
+        }
+        ProgramNode n = appendNode(type, presetTitle, target);
+        if (ProgramNode.TYPE_PRAYER.equals(type)) {
             n.payload = NodePayloadParser.prayerPayload(null, null);
         } else if (ProgramNode.TYPE_CREED.equals(type)) {
             n.payload = NodePayloadParser.creedPayload(
@@ -564,10 +670,25 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 || ProgramNode.TYPE_OFFERING.equals(type) || ProgramNode.TYPE_CUSTOM.equals(type)) {
             n.payload = NodePayloadParser.bodyPayload("");
         }
-        root.children.add(n);
         saveNow();
         rebuild();
         NodeEditActivity.open(this, program.id, n.id);
+    }
+
+    /** Ajoute un nouveau noeud à la fin des enfants de {@code target}. */
+    private ProgramNode appendNode(String type, String presetTitle, ProgramNode target) {
+        pushUndoState();
+        ProgramNode n = new ProgramNode();
+        n.id = UUID.randomUUID().toString();
+        n.parentId = target.id;
+        n.position = target.children.size();
+        n.type = type;
+        n.origin = ProgramNode.ORIGIN_MANUAL;
+        n.title = presetTitle;
+        n.expanded = true;
+        target.children.add(n);
+        target.expanded = true;
+        return n;
     }
 
     // =========================================================
@@ -580,6 +701,10 @@ public class ProgramCulteActivity extends AppCompatActivity {
             @Override
             public int getMovementFlags(@NonNull RecyclerView rv,
                                         @NonNull RecyclerView.ViewHolder vh) {
+                int pos = posOf(vh);
+                if (pos < 0 || pos >= flat.size() || flat.get(pos).addRow) {
+                    return makeMovementFlags(0, 0);
+                }
                 // Toujours autorisé ; le mode tsotra utilise ce même comportement.
                 return makeMovementFlags(
                         ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
@@ -593,6 +718,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 int toPos = posOf(target);
                 if (fromPos == RecyclerView.NO_POSITION || toPos == RecyclerView.NO_POSITION
                         || fromPos >= flat.size() || toPos >= flat.size()) return false;
+                if (flat.get(fromPos).addRow || flat.get(toPos).addRow) return false;
                 ProgramNode from = flat.get(fromPos).node;
                 ProgramNode to = flat.get(toPos).node;
                 boolean after = toPos > fromPos;
@@ -701,18 +827,41 @@ public class ProgramCulteActivity extends AppCompatActivity {
     // Adapter des cartes
     // =========================================================
 
-    class CulteCardAdapter extends RecyclerView.Adapter<CulteCardAdapter.VH> {
+    class CulteCardAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+        private static final int VIEW_NODE = 0;
+        private static final int VIEW_ADD = 1;
+
+        @Override
+        public int getItemViewType(int position) {
+            return flat.get(position).addRow ? VIEW_ADD : VIEW_NODE;
+        }
 
         @NonNull
         @Override
-        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new VH(LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.item_cult_node, parent, false));
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LayoutInflater inf = LayoutInflater.from(parent.getContext());
+            if (viewType == VIEW_ADD) {
+                return new AddVH(inf.inflate(R.layout.item_cult_add, parent, false));
+            }
+            return new VH(inf.inflate(R.layout.item_cult_node, parent, false));
         }
 
         @Override
-        public void onBindViewHolder(@NonNull VH h, int position) {
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             Flat fn = flat.get(position);
+            if (fn.addRow) {
+                AddVH ah = (AddVH) holder;
+                int indent = Math.min(fn.depth, 4) * 12;
+                ViewGroup.MarginLayoutParams lp =
+                        (ViewGroup.MarginLayoutParams) ah.itemView.getLayoutParams();
+                lp.setMarginStart(dp(12 + indent));
+                ah.itemView.setLayoutParams(lp);
+                final ProgramNode parentNode = fn.node;
+                ah.btnAdd.setOnClickListener(v -> showAddMenu(parentNode));
+                return;
+            }
+            VH h = (VH) holder;
             ProgramNode n = fn.node;
 
             int indent = Math.min(fn.depth, 4) * 12;
@@ -721,8 +870,12 @@ public class ProgramCulteActivity extends AppCompatActivity {
             lp.setMarginStart(dp(12 + indent));
             h.card.setLayoutParams(lp);
 
-            h.textTitle.setText(n.displayTitle());
-            h.textType.setText(typeLabel(n));
+            String titleText = n.displayTitle();
+            String typeText = typeLabel(n);
+            h.textTitle.setText(titleText);
+            h.textType.setText(typeText);
+            h.textType.setVisibility(typeText.equalsIgnoreCase(titleText)
+                    ? View.GONE : View.VISIBLE);
             h.icon.setImageResource(n.iconRes());
             int color = ContextCompat.getColor(h.itemView.getContext(),
                     colorResOf(n.type));
@@ -760,6 +913,12 @@ public class ProgramCulteActivity extends AppCompatActivity {
             h.dragHandle.setVisibility(View.VISIBLE);
             h.btnDelete.setVisibility(View.VISIBLE);
             h.btnDelete.setOnClickListener(v -> confirmDelete(n));
+            // Bouton « + » dans le parent : ajouter un enfant (mode édition).
+            h.btnAddChild.setVisibility(editMode ? View.VISIBLE : View.GONE);
+            h.btnAddChild.setOnClickListener(v -> {
+                if (!editMode) toggleEditMode();
+                showAddMenu(n);
+            });
             h.dragHandle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN
                         && touchHelper != null) {
@@ -790,7 +949,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
         class VH extends RecyclerView.ViewHolder {
             com.google.android.material.card.MaterialCardView card;
             View iconBg;
-            ImageView icon, dragHandle, btnDelete;
+            ImageView icon, dragHandle, btnDelete, btnAddChild;
             TextView textTitle, textType, textSummary, badgeTodo;
 
             VH(@NonNull View v) {
@@ -800,10 +959,20 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 icon = v.findViewById(R.id.typeIcon);
                 dragHandle = v.findViewById(R.id.dragHandle);
                 btnDelete = v.findViewById(R.id.btnDelete);
+                btnAddChild = v.findViewById(R.id.btnAddChild);
                 textTitle = v.findViewById(R.id.textTitle);
                 textType = v.findViewById(R.id.textType);
                 textSummary = v.findViewById(R.id.textSummary);
                 badgeTodo = v.findViewById(R.id.badgeTodo);
+            }
+        }
+
+        class AddVH extends RecyclerView.ViewHolder {
+            com.google.android.material.button.MaterialButton btnAdd;
+
+            AddVH(@NonNull View v) {
+                super(v);
+                btnAdd = v.findViewById(R.id.btnAddSibling);
             }
         }
     }
@@ -817,7 +986,10 @@ public class ProgramCulteActivity extends AppCompatActivity {
             case ProgramNode.TYPE_SECTION: return "Sampana";
             case ProgramNode.TYPE_TITLE: return "Lohateny";
             case ProgramNode.TYPE_HYMN: return "Hira";
-            case ProgramNode.TYPE_BIBLE: return "Vakiteny";
+            case ProgramNode.TYPE_BIBLE: {
+                String cat = n.bibleCategoryTitle();
+                return cat != null ? cat : "Vakiteny";
+            }
             case ProgramNode.TYPE_PRAYER: return "Vavaka";
             case ProgramNode.TYPE_CREED: return "Fanekem-pinoana";
             case ProgramNode.TYPE_CHOIR: return "Antsan'ny Salema";

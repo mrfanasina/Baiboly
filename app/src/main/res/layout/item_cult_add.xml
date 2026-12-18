@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="12dp"
+    android:layout_marginVertical="4dp"
+    android:orientation="horizontal"
+    android:gravity="start|center_vertical">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnAddSibling"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:text="@string/litorjia_detail_hanampy"
+        android:textAllCaps="false"
+        android:textSize="13sp"
+        app:icon="@drawable/ic_add"
+        app:iconSize="18dp"
+        app:iconGravity="textStart" />
+</LinearLayout>

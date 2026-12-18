@@ -160,6 +160,11 @@ public final class TemplateCatalog {
 
     /** Lecture biblique à compléter (livre seul, sans chapitre). */
     private static JSONObject bibleToFill(String book) {
+        return bibleToFill(book, null);
+    }
+
+    /** Lecture biblique à compléter, avec un titre par défaut optionnel. */
+    private static JSONObject bibleToFill(String book, String title) {
         List<ProgramNode.BibleRef> refs = new ArrayList<>();
         ProgramNode.BibleRef r = new ProgramNode.BibleRef();
         if (book != null) {
@@ -167,7 +172,7 @@ public final class TemplateCatalog {
             r.bookNumber = com.fa.baiboly.data.parser.BibleRefParser.resolveBookNumber(book);
         }
         refs.add(r);
-        return node(ProgramNode.TYPE_BIBLE, null,
+        return node(ProgramNode.TYPE_BIBLE, title,
                 NodePayloadParser.biblePayload(refs));
     }
 
@@ -239,7 +244,7 @@ public final class TemplateCatalog {
                 return arr(
                         lohahevitraNode(lohahevitra),
                         sep(),
-                        sec("Fiderana", bibleToFill("Salamo"), hymnEmpty(),
+                        sec("Fiderana", bibleToFill("Salamo", "Fitarihana"), hymnEmpty(),
                                 prayer("fiderana")),
                         sec("Fanambarana / Vavaka Sitrapon'Andriamanitra",
                                 bibleToFill(null), hymnEmpty()),
@@ -262,7 +267,7 @@ public final class TemplateCatalog {
                 return arr(
                         lohahevitraNode(lohahevitra),
                         sep(),
-                        sec("Fiarabana apostolika", bibleToFill("Salamo"), hymnEmpty()),
+                        sec("Fiarabana apostolika", bibleToFill("Salamo", "Fitarihana"), hymnEmpty()),
                         sec("Fiderana", bibleToFill("Salamo"), hymnEmpty(),
                                 prayer("fiderana")),
                         sec("Tenin'Andriamanitra / Fanambarana ny Tenin'Andriamanitra",
@@ -282,7 +287,7 @@ public final class TemplateCatalog {
                 return arr(
                         lohahevitraNode(lohahevitra),
                         sep(),
-                        sec("Fiarahabana sy Fiderana", bibleToFill("Salamo"),
+                        sec("Fiarahabana sy Fiderana", bibleToFill("Salamo", "Fitarihana"),
                                 hymnEmpty(), prayer("fiderana")),
                         sec("Fanambarana ny Tenin'Andriamanitra",
                                 readingsSection(), hymnEmpty(), title("Toriteny"),
@@ -303,7 +308,7 @@ public final class TemplateCatalog {
                         sep(),
                         sec("Fiarabana apostolika"),
                         sec("Fiderana", hymnEmpty()),
-                        sec("Raharaham-piangonana", bibleToFill("Salamo")),
+                        sec("Raharaham-piangonana", bibleToFill("Salamo", "Fitarihana")),
                         sec("Fanambarana ny Tenin'Andriamanitra",
                                 readingsSection(), hymnEmpty(), title("Toriteny"),
                                 prayer("fangatahana"), custom("Fampianaram-pinoana")),

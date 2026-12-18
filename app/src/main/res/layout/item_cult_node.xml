@@ -111,6 +111,17 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/btnAddChild"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_add"
+            android:padding="8dp"
+            android:contentDescription="@string/lit_act_add_child"
+            app:tint="?attr/colorPrimary"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/btnDelete"
             android:layout_width="36dp"
             android:layout_height="36dp"

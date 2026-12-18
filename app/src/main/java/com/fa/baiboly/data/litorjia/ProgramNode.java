@@ -222,13 +222,37 @@ public class ProgramNode {
         }
     }
 
+    /**
+     * Catégorie d'une lecture biblique complète (livre + chapitre) :
+     * 1–39 Testamenta Taloha, 40–43 Filazantsara, 44–66 Epistily.
+     * Null si aucun livre résolu ou lecture incomplète.
+     */
+    public String bibleCategoryTitle() {
+        if (!TYPE_BIBLE.equals(type)) return null;
+        for (BibleRef r : bibleRefs()) {
+            if (r == null) continue;
+            if (r.chapter == null || r.chapter.trim().isEmpty()) continue;
+            Integer bn = r.bookNumber != null ? r.bookNumber
+                    : com.fa.baiboly.data.parser.BibleRefParser
+                            .resolveBookNumber(r.book);
+            if (bn == null) continue;
+            if (bn <= 39) return "Testamenta Taloha";
+            if (bn <= 43) return "Filazantsara";
+            if (bn <= 66) return "Epistily";
+        }
+        return null;
+    }
+
     /** Libellé par défaut du type quand le titre est vide. */
     public String defaultTitle() {
         switch (type) {
             case TYPE_SECTION:  return "Andinin-t sampana";
             case TYPE_TITLE:    return "Lohateny";
             case TYPE_HYMN:     return "Hira";
-            case TYPE_BIBLE:    return "Vakiteny";
+            case TYPE_BIBLE: {
+                String cat = bibleCategoryTitle();
+                return cat != null ? cat : "Vakiteny";
+            }
             case TYPE_PRAYER:   return "Vavaka";
             case TYPE_CREED:    return "Fanekem-pinoana";
             case TYPE_CHOIR:    return "Antsan'ny Salema";

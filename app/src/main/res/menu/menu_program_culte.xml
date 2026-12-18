@@ -3,14 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/menu_edit_toggle"
-        android:icon="@drawable/ic_edit"
-        android:title="@string/fd_menu_edit"
+        android:id="@+id/menu_add"
+        android:icon="@drawable/ic_add"
+        android:title="@string/fd_add_element"
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/menu_rich"
-        android:title="@string/fd_menu_rich"
+        android:id="@+id/menu_edit_toggle"
+        android:icon="@drawable/ic_edit"
+        android:title="@string/fd_menu_edit"
         app:showAsAction="always" />
 
     <item
