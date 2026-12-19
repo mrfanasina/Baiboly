@@ -61,6 +61,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
     private ItemAdapter adapter;
     private ItemTouchHelper touchHelper;
     private String searchQuery = "";
+    private int dragTouchSlop = 24;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,6 +85,7 @@ public class ProgramDetailActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.toolbarTitle.setText(programName);
 
+        dragTouchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
         binding.recyclerItems.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ItemAdapter();
         binding.recyclerItems.setAdapter(adapter);
@@ -473,7 +475,10 @@ public class ProgramDetailActivity extends AppCompatActivity {
 
             holder.textTitle.setText(item.getTitle() != null
                     ? item.getTitle() : item.getReference());
-            holder.textType.setText(ProgramContentTypes.labelResOf(item.getType()));
+            String typeLabel = getString(ProgramContentTypes.labelResOf(item.getType()));
+            String refLabel = itemReferenceLabel(item);
+            holder.textType.setText(refLabel.isEmpty()
+                    ? typeLabel : typeLabel + " · " + refLabel);
 
             if (item.getDescription() != null && !item.getDescription().isEmpty()) {
                 holder.textDescription.setText(item.getDescription());
@@ -524,8 +529,56 @@ public class ProgramDetailActivity extends AppCompatActivity {
                 return false;
             });
 
+            // Glisser-déposer depuis toute la carte (pas seulement la poignée).
+            holder.card.setOnTouchListener((v, event) -> {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        holder.downX = event.getRawX();
+                        holder.downY = event.getRawY();
+                        holder.startingDrag = false;
+                        return false;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!holder.startingDrag
+                                && Math.hypot(event.getRawX() - holder.downX,
+                                        event.getRawY() - holder.downY) > dragTouchSlop) {
+                            holder.startingDrag = true;
+                            touchHelper.startDrag(holder);
+                            return true;
+                        }
+                        return holder.startingDrag;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        boolean wasDragging = holder.startingDrag;
+                        holder.startingDrag = false;
+                        return wasDragging;
+                    default:
+                        return false;
+                }
+            });
+
             holder.btnRemove.setOnClickListener(v ->
                     confirmDelete(item));
+        }
+
+        /** Référence affichée : verset (Jao 3:16), chant (FFPM 171)… */
+        private String itemReferenceLabel(ProgramItem item) {
+            String ref = item.getReference();
+            if (ref == null || ref.trim().isEmpty()) return "";
+            if ("song".equals(item.getType())) {
+                // Référence stockée : "<sokajy>_<laharana>" (ex. ffpm_171).
+                int sep = ref.indexOf('_');
+                String book = sep > 0 ? ref.substring(0, sep) : ref;
+                String number = sepNumber(ref);
+                String label = com.fa.baiboly.data.litorjia.ReferenceResolver
+                        .displaySongBook(book);
+                return number.isEmpty() ? label : label + " " + number;
+            }
+            return ref.trim();
+        }
+
+        private String sepNumber(String ref) {
+            int sep = ref.indexOf('_');
+            return sep > 0 && sep + 1 < ref.length() ? ref.substring(sep + 1) : "";
         }
 
         @Override
@@ -539,6 +592,8 @@ public class ProgramDetailActivity extends AppCompatActivity {
             ImageView dragHandle;
             ImageButton btnRemove, btnFavorite, btnDuplicate;
             TextView textTitle, textType, textDescription;
+            float downX, downY;
+            boolean startingDrag;
             VH(View view) {
                 super(view);
                 card = view.findViewById(R.id.cardItem);

@@ -84,7 +84,7 @@
                     android:layout_marginStart="6dp"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="1dp"
-                    android:background="@drawable/bg_badge_chant"
+                    android:background="@drawable/bg_badge_todo"
                     android:textSize="11sp"
                     android:textColor="@color/badge_todo_text"
                     android:visibility="gone" />

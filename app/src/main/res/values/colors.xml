@@ -190,7 +190,7 @@
     <color name="ai_option_pink">#C40E5A</color>
     <color name="ai_option_cyan">#0891B2</color>
     <color name="ai_option_violet">#7C3AED</color>
-    <color name="badge_todo_text">#EF6C00</color>
+    <color name="badge_todo_text">#1565C0</color>
     <color name="verse_highlight_night">#3CB9AA46</color>
     <color name="verse_highlight_green_night">#3C5AAA64</color>
     <color name="verse_highlight_blue_night">#3C505AC8</color>

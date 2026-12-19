@@ -67,6 +67,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
     // Mode édition activé par défaut ; on peut le verrouiller ensuite.
     private boolean editMode = true;
     private boolean richMode = false;
+    private int dragTouchSlop = 24;
     private boolean dragArranging = false;
     private CulteCardAdapter adapter;
     private ItemTouchHelper touchHelper;
@@ -125,6 +126,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         syncModeSwitch();
 
+        dragTouchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
         binding.recyclerCards.setLayoutManager(new LinearLayoutManager(this));
         adapter = new CulteCardAdapter();
         binding.recyclerCards.setAdapter(adapter);
@@ -328,8 +330,64 @@ public class ProgramCulteActivity extends AppCompatActivity {
         }
     }
 
+    /** Vrai si le nœud est (ou est dans) une section « Asa vavolombelona ». */
+    private boolean isInsideAsaVavolombelona(ProgramNode target) {
+        ProgramNode cur = target;
+        while (cur != null) {
+            String title = cur.title == null ? "" : cur.title.trim().toLowerCase();
+            if (title.contains("asa vavolombelona")) return true;
+            cur = findParent(root, cur.id);
+        }
+        return false;
+    }
+
+    /** Carte vide : toast non bloquant puis choix direct (chant ou vakiteny). */
+    private void fillNode(ProgramNode target) {
+        if (ProgramNode.TYPE_HYMN.equals(target.type)) {
+            Toast.makeText(this, R.string.fd_fill_hymn,
+                    Toast.LENGTH_SHORT).show();
+            new SongPickerSheet(song -> {
+                pushUndoState();
+                target.payload = NodePayloadParser.hymnPayload(song.getCategory(),
+                        song.getNumber(), target.hymnStanzas(), song.getTitle());
+                if (target.title == null || target.title.trim().isEmpty()
+                        || target.title.equalsIgnoreCase("hira")) {
+                    target.title = song.getTitle();
+                }
+                saveNow();
+                rebuild();
+            }, target.hymnBook(), target.hymnNumber())
+                    .show(getSupportFragmentManager(), "fill_song_picker");
+            return;
+        }
+        if (ProgramNode.TYPE_BIBLE.equals(target.type)) {
+            Toast.makeText(this, R.string.fd_fill_bible,
+                    Toast.LENGTH_SHORT).show();
+            new BiblePickerSheet((reference, title) -> {
+                pushUndoState();
+                List<ProgramNode.BibleRef> parsed = PerikopaFiller.parse(reference,
+                        new ReferenceResolver(this));
+                if (parsed.isEmpty()) {
+                    ProgramNode.BibleRef raw = new ProgramNode.BibleRef();
+                    raw.book = reference;
+                    parsed.add(raw);
+                }
+                target.payload = NodePayloadParser.biblePayload(parsed);
+                saveNow();
+                rebuild();
+            }).show(getSupportFragmentManager(), "fill_bible_picker");
+            return;
+        }
+        // Autres types incomplets : ouverture de l'écran d'édition.
+        NodeEditActivity.open(this, program.id, target.id);
+    }
+
     /** Mode simple : clic sur une carte -> lecture directe de cet élément. */
     private void openNodeRead(ProgramNode target) {
+        if (target.isIncomplete()) {
+            fillNode(target);
+            return;
+        }
         List<ProgramSession.Item> session = new ArrayList<>();
         int anchor = -1;
         for (Flat f : flat) {
@@ -353,27 +411,36 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 runStart, anchor - runStart);
     }
 
+    /** Types que l'application sait ouvrir directement dans un lecteur. */
+    private static boolean isReadableType(String type) {
+        return ProgramNode.TYPE_BIBLE.equals(type)
+                || ProgramNode.TYPE_HYMN.equals(type)
+                || ProgramNode.TYPE_CREED.equals(type);
+    }
+
     private void collect(ProgramNode parent, int depth) {
-        for (ProgramNode n : parent.children) {
-            if (n.hidden) continue;
-            if (richMode || editMode) {
+        if (richMode) {
+            // Mode complet : arbre hiérarchique tel quel.
+            for (ProgramNode n : parent.children) {
+                if (n.hidden) continue;
                 flat.add(new Flat(n, depth));
                 collect(n, depth + 1);
-            } else {
-                // Mode tsotra : vakiteny (y compris le Salamo hofenoana),
-                // hira (même vides) et fanekem-pinoana.
-                if (ProgramNode.TYPE_BIBLE.equals(n.type)
-                        || ProgramNode.TYPE_HYMN.equals(n.type)
-                        || ProgramNode.TYPE_CREED.equals(n.type)) {
-                    flat.add(new Flat(n, depth));
-                }
-                collect(n, depth + 1);
             }
+            // En mode édition : bouton « + » à la fin de chaque groupe d'enfants
+            // pour ajouter au même niveau (y compris tout en bas, au niveau racine).
+            if (editMode && (parent == root || hasVisibleChild(parent))) {
+                flat.add(new Flat(parent, depth, true));
+            }
+            return;
         }
-        // En mode édition : bouton « + » à la fin de chaque groupe d'enfants
-        // pour ajouter au même niveau (y compris tout en bas, au niveau racine).
-        if (editMode && (parent == root || hasVisibleChild(parent))) {
-            flat.add(new Flat(parent, depth, true));
+        // Mode simple : seulement les éléments lisibles (vakiteny, hira,
+        // fanekem-pinoana), à plat, sans hiérarchie ni titres.
+        for (ProgramNode n : parent.children) {
+            if (n.hidden) continue;
+            if (isReadableType(n.type) && !n.isIncomplete()) {
+                flat.add(new Flat(n, 0));
+            }
+            collect(n, 0);
         }
     }
 
@@ -602,7 +669,12 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 ProgramNode.TYPE_BIBLE, ProgramNode.TYPE_PRAYER, ProgramNode.TYPE_CREED,
                 ProgramNode.TYPE_CHOIR, ProgramNode.TYPE_TEXT, ProgramNode.TYPE_OFFERING,
                 ProgramNode.TYPE_CUSTOM, ProgramNode.TYPE_SEPARATOR};
-        final List<TemplateCatalog.Suggestion> suggestions = TemplateCatalog.rareSuggestions();
+        final boolean inAsa = isInsideAsaVavolombelona(target);
+        final String date = program.serviceDate != null && !program.serviceDate.isEmpty()
+                ? program.serviceDate : TemplateCatalog.todayIso();
+        final boolean firstSunday = TemplateCatalog.isFirstSundayOfMonth(date);
+        final List<TemplateCatalog.Suggestion> suggestions =
+                TemplateCatalog.rareSuggestions(inAsa, firstSunday);
         List<String> all = new ArrayList<>();
         for (String l : labels) all.add(l);
         all.add(getString(R.string.fd_suggestions));
@@ -633,7 +705,7 @@ public class ProgramCulteActivity extends AppCompatActivity {
         // d'édition. Le titre par défaut est la catégorie (sokajy) du chant.
         if (ProgramNode.TYPE_HYMN.equals(type)) {
             new SongPickerSheet(song -> {
-                ProgramNode n = appendNode(ProgramNode.TYPE_HYMN, song.getCategory(), target);
+                ProgramNode n = appendNode(ProgramNode.TYPE_HYMN, song.getTitle(), target);
                 n.payload = NodePayloadParser.hymnPayload(song.getCategory(),
                         song.getNumber(), new ArrayList<>(), song.getTitle());
                 saveNow();
@@ -864,7 +936,8 @@ public class ProgramCulteActivity extends AppCompatActivity {
             VH h = (VH) holder;
             ProgramNode n = fn.node;
 
-            int indent = Math.min(fn.depth, 4) * 12;
+            // Mode simple : liste à plat, sans indentation hiérarchique.
+            int indent = richMode ? Math.min(fn.depth, 4) * 12 : 0;
             ViewGroup.MarginLayoutParams lp =
                     (ViewGroup.MarginLayoutParams) h.card.getLayoutParams();
             lp.setMarginStart(dp(12 + indent));
@@ -910,11 +983,12 @@ public class ProgramCulteActivity extends AppCompatActivity {
             h.badgeTodo.setVisibility(n.isIncomplete() ? View.VISIBLE : View.GONE);
             h.badgeTodo.setText(R.string.fd_hamenoana);
 
-            h.dragHandle.setVisibility(View.VISIBLE);
-            h.btnDelete.setVisibility(View.VISIBLE);
+            // Contrôles d'édition masqués en mode simple.
+            h.dragHandle.setVisibility(richMode ? View.VISIBLE : View.GONE);
+            h.btnDelete.setVisibility(richMode ? View.VISIBLE : View.GONE);
             h.btnDelete.setOnClickListener(v -> confirmDelete(n));
             // Bouton « + » dans le parent : ajouter un enfant (mode édition).
-            h.btnAddChild.setVisibility(editMode ? View.VISIBLE : View.GONE);
+            h.btnAddChild.setVisibility(richMode && editMode ? View.VISIBLE : View.GONE);
             h.btnAddChild.setOnClickListener(v -> {
                 if (!editMode) toggleEditMode();
                 showAddMenu(n);
@@ -928,10 +1002,43 @@ public class ProgramCulteActivity extends AppCompatActivity {
                 return false;
             });
 
-            // Mode tsotra : clic = lecture directe ; appui long = modification.
-            // Mode riche (ou édition) : clic = écran d'édition plein écran.
+            // Glisser-déposer depuis toute la carte : on démarre le drag dès
+            // que le doigt se déplace au-delà du seuil tactile.
+            h.card.setOnTouchListener((v, event) -> {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        h.downX = event.getRawX();
+                        h.downY = event.getRawY();
+                        h.startingDrag = false;
+                        return false;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!h.startingDrag
+                                && Math.hypot(event.getRawX() - h.downX,
+                                        event.getRawY() - h.downY) > dragTouchSlop) {
+                            h.startingDrag = true;
+                            if (touchHelper != null) {
+                                touchHelper.startDrag(h);
+                                return true;
+                            }
+                        }
+                        return h.startingDrag;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        boolean wasDragging = h.startingDrag;
+                        h.startingDrag = false;
+                        return wasDragging;
+                    default:
+                        return false;
+                }
+            });
+
+            // Chants, lectures et fanekem-pinoana : clic = ouverture directe
+            // dans le lecteur (appui long = modification).
+            // Autres types : clic = édition en mode complet.
             h.card.setOnClickListener(v -> {
-                if (richMode || editMode) {
+                if (isReadableType(n.type)) {
+                    openNodeRead(n);
+                } else if (richMode || editMode) {
                     NodeEditActivity.open(ProgramCulteActivity.this, program.id, n.id);
                 } else {
                     openNodeRead(n);
@@ -951,6 +1058,8 @@ public class ProgramCulteActivity extends AppCompatActivity {
             View iconBg;
             ImageView icon, dragHandle, btnDelete, btnAddChild;
             TextView textTitle, textType, textSummary, badgeTodo;
+            float downX, downY;
+            boolean startingDrag;
 
             VH(@NonNull View v) {
                 super(v);

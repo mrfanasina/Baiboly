@@ -166,8 +166,8 @@ public class ProgramNode {
             case TYPE_HYMN: {
                 Integer n = hymnNumber();
                 String line = "";
-                if (n == null) return "hamenoana"; // à compléter
-                line = hymnBook() + " " + n;
+                if (n == null) return "Hofenoana"; // à compléter
+                line = ReferenceResolver.displaySongBook(hymnBook()) + " " + n;
                 List<Integer> st = hymnStanzas();
                 if (!st.isEmpty()) {
                     StringBuilder sb = new StringBuilder(" · ");
