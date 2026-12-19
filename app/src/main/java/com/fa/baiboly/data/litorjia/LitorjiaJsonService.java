@@ -281,7 +281,7 @@ public final class LitorjiaJsonService {
                 } else {
                     n.payload = NodePayloadParser.hymnPayload(null, null, null, null);
                     report.warnings.add(new Warning(self + "hymn",
-                            "Hira tsy feno (tsy misy laharana) — \"hamenoana\""));
+                            "Hira tsy feno (tsy misy laharana) — \"hofenoana\""));
                 }
                 break;
             }
@@ -316,10 +316,10 @@ public final class LitorjiaJsonService {
                 }
                 if (refs.isEmpty()) {
                     report.warnings.add(new Warning(self + "bible",
-                            "Vakiteny tsy misy — \"hamenoana\""));
+                            "Vakiteny tsy misy — \"hofenoana\""));
                 } else if (firstRefBad(refs)) {
                     report.warnings.add(new Warning(self + "bible",
-                            "Boky tsy fantatra : " + refs.get(0).book + " — \"hamenoana\""));
+                            "Boky tsy fantatra : " + refs.get(0).book + " — \"hofenoana\""));
                 }
                 n.payload = NodePayloadParser.biblePayload(refs);
                 break;

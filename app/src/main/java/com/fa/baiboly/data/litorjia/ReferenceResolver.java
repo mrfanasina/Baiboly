@@ -95,15 +95,62 @@ public class ReferenceResolver {
         public int stanzaCount;  // nombre de couplets
     }
 
+    /**
+     * Sokajy canonique d'un chant (celui de la base) :
+     * - vide / inconnu => FFPM ("ffpm") ;
+     * - FIF et SAFIF => "safif" ;
+     * - FF et Fihirana Fanampiny => "ff" ;
+     * - les autres sokajy (antema, tsanta…) => en minuscules.
+     */
+    public static String normalizeSongBook(String book) {
+        if (book == null) return "ffpm";
+        String b = book.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace('\u2019', '\'');
+        if (b.isEmpty()) return "ffpm";
+        switch (b) {
+            case "fif":
+            case "safif":
+                return "safif";
+            case "ff":
+            case "fanampiny":
+            case "fihirana fanampiny":
+            case "fihirana fanampiny (ff)":
+            case "fihirana fanampiny ff":
+                return "ff";
+            case "ffpm":
+            case "fihirana ffpm":
+            case "fihirana ffpm (ffpm)":
+                return "ffpm";
+            default:
+                return b;
+        }
+    }
+
+    /** Libellé court affiché du sokajy (FFPM, SAFIF, FF, ANTEMA…). */
+    public static String displaySongBook(String book) {
+        return normalizeSongBook(book).toUpperCase(java.util.Locale.ROOT);
+    }
+
     /** Chant existant dans la base ? (recueil + numéro) */
     public SongInfo findSong(String book, Integer number) {
-        if (book == null || number == null) return null;
+        if (number == null) return null;
+        String category = normalizeSongBook(book);
+        // Le sokajy peut être stocké avec une autre casse dans la base :
+        // on prend la première écriture disponible qui correspond.
+        if (!songBooks().contains(category)) {
+            for (String candidate : songBooks()) {
+                if (candidate.equalsIgnoreCase(category)) {
+                    category = candidate;
+                    break;
+                }
+            }
+        }
         SongInfo info = null;
-        Cursor c = fihirana.getSongByNumberAndCategory(number, book);
+        Cursor c = fihirana.getSongByNumberAndCategory(number, category);
         if (c != null && c.moveToFirst()) {
             info = new SongInfo();
             info.id = c.getString(c.getColumnIndexOrThrow("id"));
-            info.book = book;
+            info.book = category;
             info.number = number;
             info.title = c.getString(c.getColumnIndexOrThrow("lohateny"));
             Cursor v = fihirana.getSongVerses(info.id);

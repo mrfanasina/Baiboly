@@ -1,18 +1,21 @@
 package com.fa.baiboly.ui.fandaharana;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fa.baiboly.R;
@@ -23,8 +26,10 @@ import com.fa.baiboly.data.litorjia.LitorjiaRepository;
 import com.fa.baiboly.data.litorjia.Program;
 import com.fa.baiboly.data.litorjia.ProgramGenerator;
 import com.fa.baiboly.data.litorjia.TemplateCatalog;
+import com.fa.baiboly.data.perikopa.PerikopaService;
 import com.fa.baiboly.databinding.ActivityCreateFandaharanaBinding;
 import com.fa.baiboly.models.MofonainaData;
+import com.fa.baiboly.models.PerikopaDay;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -34,18 +39,24 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Écran « Hamorona Fandaharana » : choix du type — Tsotra, Fianakaviana,
- * Litorjia I à IV — puis nom et date, avant création.
+ * Écran « Hamorona Fandaharana » en deux étapes :
+ * 1. Nom + date (anio, Alahady ho avy, Perikopa ho avy, ou date voafidy)
+ * 2. Choix du type en grille (2 colonnes portrait, 4 paysage) — un appui crée directement.
  */
 public class CreateFandaharanaActivity extends AppCompatActivity {
 
     private ActivityCreateFandaharanaBinding binding;
     private final List<Choice> choices = new ArrayList<>();
-    private ChoiceAdapter adapter;
-    private String selectedId = "tsotra";
+    private TypeAdapter adapter;
     private String isoDate;
     private boolean creating = false;
+    private boolean onStep2 = false;
 
+    private boolean settingName = false;
+    private boolean nameEdited = false;
+    private String lastAutoName = "";
+
+    private final SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
     private static final String MOFONAINA_URL = "https://www.fjkm.mg";
 
     static final class Choice {
@@ -70,36 +81,154 @@ public class CreateFandaharanaActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(false);
             getSupportActionBar().setDisplayShowTitleEnabled(false);
         }
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        binding.toolbar.setNavigationOnClickListener(v -> {
+            if (onStep2) showStep1();
+            else finish();
+        });
 
-        buildChoices();
-        binding.recyclerTypes.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new ChoiceAdapter();
-        binding.recyclerTypes.setAdapter(adapter);
+        initNameInput();
+        initDateSelection();
+        initTypeRecycler();
+        showStep1();
 
-        // Date : par défaut le prochain dimanche
-        SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        Calendar cal = Calendar.getInstance();
-        int today = cal.get(Calendar.DAY_OF_WEEK);
-        int daysToSunday = (Calendar.SUNDAY - today + 7) % 7;
-        cal.add(Calendar.DAY_OF_MONTH, daysToSunday);
-        Date initial = cal.getTime();
-        isoDate = fmt.format(initial);
-        binding.inputDate.setText(displayDate(initial));
-        fillDefaultName();
-        binding.inputDate.setOnClickListener(v -> {
+        // Default: next Sunday
+        binding.chipNextSunday.setChecked(true);
+    }
+
+    private void initNameInput() {
+        binding.inputName.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (settingName) return;
+                String text = s.toString().trim();
+                nameEdited = !text.isEmpty() && !text.equals(lastAutoName);
+            }
+        });
+    }
+
+    private void initDateSelection() {
+        binding.chipToday.setOnCheckedChangeListener((b, checked) -> {
+            if (checked) onDateSelected(new Date());
+        });
+
+        binding.chipNextSunday.setOnCheckedChangeListener((b, checked) -> {
+            if (checked) onDateSelected(nextSunday());
+        });
+
+        binding.chipNextPerikopa.setOnCheckedChangeListener((b, checked) -> {
+            if (!checked) return;
+            PerikopaDay next = null;
+            try {
+                next = new PerikopaService(this).getNextPerikopa();
+            } catch (Exception ignored) {}
+            if (next != null && next.getDate() != null && !next.getDate().isEmpty()) {
+                Date d = parseDate(next.getDate());
+                onDateSelected(d);
+                String nm = next.getName();
+                if (nm != null && !nm.isEmpty() && !"Tsy misy perikopa".equals(nm)) {
+                    binding.textSelectedDate.setText(nm + " · " + displayDate(d));
+                }
+            } else {
+                // Fallback : next Sunday
+                onDateSelected(nextSunday());
+                binding.chipGroupDate.setSingleSelection(true);
+                binding.chipNextSunday.setChecked(true);
+            }
+        });
+
+        binding.btnSpecificDate.setOnClickListener(v -> {
             Calendar c = Calendar.getInstance();
-            try { c.setTime(fmt.parse(isoDate)); } catch (Exception ignored) {}
-            new android.app.DatePickerDialog(this, (dp, y, m, d) -> {
+            if (isoDate != null) {
+                try { c.setTime(isoFmt.parse(isoDate)); } catch (Exception ignored) {}
+            }
+            new DatePickerDialog(this, (dp, y, m, d) -> {
                 c.set(y, m, d);
-                isoDate = fmt.format(c.getTime());
-                binding.inputDate.setText(displayDate(c.getTime()));
-                fillDefaultName();
+                binding.chipGroupDate.clearCheck();
+                onDateSelected(c.getTime());
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
                     c.get(Calendar.DAY_OF_MONTH)).show();
         });
 
-        binding.btnCreate.setOnClickListener(v -> confirmCreate());
+        binding.btnContinue.setOnClickListener(v -> continueToStep2());
+    }
+
+    private void onDateSelected(Date date) {
+        isoDate = isoFmt.format(date);
+        binding.textSelectedDate.setText(displayDate(date));
+        autoFillName();
+    }
+
+    private Date nextSunday() {
+        Calendar cal = Calendar.getInstance();
+        int today = cal.get(Calendar.DAY_OF_WEEK);
+        int daysToSunday = (Calendar.SUNDAY - today + 7) % 7;
+        cal.add(Calendar.DAY_OF_MONTH, daysToSunday);
+        return cal.getTime();
+    }
+
+    private void autoFillName() {
+        if (nameEdited) return;
+        String guess = defaultName(isoDate);
+        lastAutoName = guess;
+        settingName = true;
+        binding.inputName.setText(guess);
+        binding.inputName.setSelection(guess.length());
+        settingName = false;
+    }
+
+    private void continueToStep2() {
+        if (creating) return;
+        if (isoDate == null) {
+            onDateSelected(nextSunday());
+        }
+        String name = textOfName();
+        if (name.isEmpty()) {
+            Toast.makeText(this, R.string.fd_name, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        showStep2();
+    }
+
+    private String textOfName() {
+        return binding.inputName.getText() == null
+                ? "" : binding.inputName.getText().toString().trim();
+    }
+
+    private void showStep1() {
+        onStep2 = false;
+        binding.step1Container.setVisibility(View.VISIBLE);
+        binding.step2Container.setVisibility(View.GONE);
+        binding.stepDot1.setBackgroundResource(R.drawable.bg_step_dot_active);
+        binding.stepDot2.setBackgroundResource(R.drawable.bg_step_dot_inactive);
+    }
+
+    private void showStep2() {
+        onStep2 = true;
+        binding.step1Container.setVisibility(View.GONE);
+        binding.step2Container.setVisibility(View.VISIBLE);
+        binding.stepDot1.setBackgroundResource(R.drawable.bg_step_dot_inactive);
+        binding.stepDot2.setBackgroundResource(R.drawable.bg_step_dot_active);
+
+        String name = textOfName();
+        String dateLabel = isoDate != null ? displayDate(parseDate(isoDate)) : "";
+        binding.textStep2Subtitle.setText(dateLabel.isEmpty() ? name : name + " · " + dateLabel);
+
+        binding.recyclerTypes.setLayoutManager(new GridLayoutManager(this, spanCount()));
+        buildChoices();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void initTypeRecycler() {
+        binding.recyclerTypes.setLayoutManager(new GridLayoutManager(this, spanCount()));
+        adapter = new TypeAdapter();
+        binding.recyclerTypes.setAdapter(adapter);
+    }
+
+    private int spanCount() {
+        // 2 colonnes en portrait, 4 en paysage
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 4 : 2;
     }
 
     private void buildChoices() {
@@ -108,6 +237,7 @@ public class CreateFandaharanaActivity extends AppCompatActivity {
                 getString(R.string.fd_type_tsotra_desc), R.drawable.ic_bible));
         choices.add(new Choice("fianakaviana", getString(R.string.fd_type_fianakaviana),
                 getString(R.string.fd_type_fianakaviana_desc), R.drawable.ic_note));
+
         LitorjiaRepository repo = new LitorjiaRepository(this);
         for (TemplateCatalog.TemplateInfo t : repo.templates()) {
             if (!"litorjia".equals(t.kind)) continue;
@@ -121,13 +251,108 @@ public class CreateFandaharanaActivity extends AppCompatActivity {
         }
     }
 
-    private void fillDefaultName() {
-        String guess = defaultName(isoDate);
-        if (binding.inputName.getText() == null || binding.inputName.getText().length() == 0
-                || binding.inputName.getTag() != null) {
-            binding.inputName.setText(guess);
-            binding.inputName.setTag("auto");
+    @Override
+    public void onBackPressed() {
+        if (onStep2) {
+            showStep1();
+            return;
         }
+        super.onBackPressed();
+    }
+
+    // =========================================================
+    // Adapter des cartes de type (grille adaptative)
+    // =========================================================
+
+    class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.VH> {
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new VH(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_create_type, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            Choice c = choices.get(position);
+            h.title.setText(c.title);
+            h.desc.setText(c.desc);
+            h.icon.setImageResource(c.iconRes);
+            // Un appui crée directement le fandaharana, sans sélection préalable.
+            h.card.setOnClickListener(v -> {
+                if (creating) return;
+                navigateByType(c.id);
+            });
+        }
+
+        @Override
+        public int getItemCount() { return choices.size(); }
+
+        class VH extends RecyclerView.ViewHolder {
+            com.google.android.material.card.MaterialCardView card;
+            ImageView icon;
+            TextView title, desc;
+
+            VH(View v) {
+                super(v);
+                card = (com.google.android.material.card.MaterialCardView) v;
+                icon = v.findViewById(R.id.typeIcon);
+                title = v.findViewById(R.id.typeTitle);
+                desc = v.findViewById(R.id.typeDesc);
+            }
+        }
+    }
+
+    private void navigateByType(String typeId) {
+        String rawName = textOfName();
+        final String name = rawName.isEmpty() ? defaultName(isoDate) : rawName;
+
+        if ("tsotra".equals(typeId)) {
+            long id = new FandaharanaService(this).createProgram(name);
+            Intent i = new Intent(this, ProgramDetailActivity.class);
+            i.putExtra("programId", id);
+            i.putExtra("programName", name);
+            startActivity(i);
+            finish();
+        } else if ("fianakaviana".equals(typeId)) {
+            creating = true;
+            binding.textLoading.setVisibility(View.VISIBLE);
+            new Thread(() -> {
+                MofonainaData data = null;
+                try {
+                    MofonainaRepository repo = new MofonainaRepository(getApplicationContext());
+                    try { data = repo.getFromCache(); } catch (Exception ignored) {}
+                    if (data == null) {
+                        try { data = repo.get(MOFONAINA_URL); } catch (Exception ignored) {}
+                    }
+                } catch (Exception ignored) {}
+                final MofonainaData result = data;
+                runOnUiThread(() -> {
+                    Program p = new ProgramGenerator(CreateFandaharanaActivity.this)
+                            .generateFianakaviana(CreateFandaharanaActivity.this,
+                                    isoDate, name, result);
+                    finishCreation(p);
+                });
+            }, "fianakaviana-gen").start();
+        } else {
+            Program p = new ProgramGenerator(this).generate(this, isoDate, typeId, name);
+            finishCreation(p);
+        }
+    }
+
+    private void finishCreation(Program p) {
+        creating = false;
+        binding.textLoading.setVisibility(View.GONE);
+        if (p == null) {
+            Toast.makeText(this, R.string.fd_create_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        startActivity(ProgramCulteActivity.intent(this, p.id));
+        finish();
+    }
+
+    private Date parseDate(String iso) {
+        try { return isoFmt.parse(iso); } catch (Exception e) { return new Date(); }
     }
 
     private String defaultName(String iso) {
@@ -159,107 +384,5 @@ public class CreateFandaharanaActivity extends AppCompatActivity {
                 "Novambra", "Desambra"};
         return c.get(Calendar.DAY_OF_MONTH) + " " + months[c.get(Calendar.MONTH)]
                 + " " + c.get(Calendar.YEAR);
-    }
-
-    private void confirmCreate() {
-        if (creating) return;
-        EditText nameInput = binding.inputName;
-        String name = nameInput.getText() == null ? "" : nameInput.getText().toString().trim();
-        if (name.isEmpty()) {
-            Toast.makeText(this, R.string.fd_name, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if ("tsotra".equals(selectedId)) {
-            long id = new FandaharanaService(this).createProgram(name);
-            Intent i = new Intent(this, ProgramDetailActivity.class);
-            i.putExtra("programId", id);
-            i.putExtra("programName", name);
-            startActivity(i);
-            finish();
-            return;
-        }
-        if ("fianakaviana".equals(selectedId)) {
-            creating = true;
-            binding.btnCreate.setEnabled(false);
-            binding.btnCreate.setText(R.string.fd_loading_mofonaina);
-            new Thread(() -> {
-                MofonainaData data = null;
-                try {
-                    MofonainaRepository repo = new MofonainaRepository(getApplicationContext());
-                    try { data = repo.getFromCache(); } catch (Exception ignored) {}
-                    if (data == null) {
-                        try { data = repo.get(MOFONAINA_URL); } catch (Exception ignored) {}
-                    }
-                } catch (Exception ignored) {}
-                final MofonainaData result = data;
-                runOnUiThread(() -> {
-                    Program p = new ProgramGenerator(CreateFandaharanaActivity.this)
-                            .generateFianakaviana(CreateFandaharanaActivity.this,
-                                    isoDate, name, result);
-                    finishCreation(p);
-                });
-            }, "fianakaviana-gen").start();
-            return;
-        }
-        Program p = new ProgramGenerator(this).generate(this, isoDate, selectedId, name);
-        finishCreation(p);
-    }
-
-    private void finishCreation(com.fa.baiboly.data.litorjia.Program p) {
-        creating = false;
-        binding.btnCreate.setEnabled(true);
-        binding.btnCreate.setText(R.string.fd_create);
-        if (p == null) {
-            Toast.makeText(this, R.string.fd_create_failed, Toast.LENGTH_LONG).show();
-            return;
-        }
-        startActivity(ProgramCulteActivity.intent(this, p.id));
-        finish();
-    }
-
-    // =========================================================
-    // Adapter des 6 cartes de type
-    // =========================================================
-
-    class ChoiceAdapter extends RecyclerView.Adapter<ChoiceAdapter.VH> {
-        @NonNull
-        @Override
-        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new VH(LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.item_create_type, parent, false));
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull VH h, int position) {
-            Choice c = choices.get(position);
-            h.title.setText(c.title);
-            h.desc.setText(c.desc);
-            h.icon.setImageResource(c.iconRes);
-            boolean on = c.id.equals(selectedId);
-            h.card.setStrokeWidth(on ? 3 : 1);
-            h.card.setStrokeColor(androidx.core.content.ContextCompat.getColor(
-                    h.itemView.getContext(), on ? R.color.teal_200 : R.color.card_stroke));
-            h.card.setAlpha(on ? 1f : 0.85f);
-            h.card.setOnClickListener(v -> {
-                selectedId = c.id;
-                notifyDataSetChanged();
-            });
-        }
-
-        @Override
-        public int getItemCount() { return choices.size(); }
-
-        class VH extends RecyclerView.ViewHolder {
-            com.google.android.material.card.MaterialCardView card;
-            ImageView icon;
-            TextView title, desc;
-            VH(View v) {
-                super(v);
-                card = (com.google.android.material.card.MaterialCardView) v;
-                icon = v.findViewById(R.id.typeIcon);
-                title = v.findViewById(R.id.typeTitle);
-                desc = v.findViewById(R.id.typeDesc);
-            }
-        }
     }
 }

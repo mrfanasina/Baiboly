@@ -54,6 +54,16 @@ public final class TemplateCatalog {
      * suggestion, jamais insérés directement dans un gabarit.
      */
     public static List<Suggestion> rareSuggestions() {
+        return rareSuggestions(false, false);
+    }
+
+    /**
+     * Suggestions contextuelles : « Fiarahabana tsingerin'androm-pahasoavana »
+     * n'est proposée que dans « Asa vavolombelona » et le premier dimanche
+     * du mois.
+     */
+    public static List<Suggestion> rareSuggestions(boolean inAsaVavolombelona,
+                                                   boolean firstSundayOfMonth) {
         List<Suggestion> out = new ArrayList<>();
         out.add(new Suggestion("Famela-keloka", ProgramNode.TYPE_SECTION));
         out.add(new Suggestion("Firaisana latabatra amin'i Tompo", ProgramNode.TYPE_SECTION));
@@ -62,16 +72,47 @@ public final class TemplateCatalog {
         out.add(new Suggestion("Fiaiken-keloka", ProgramNode.TYPE_SECTION));
         out.add(new Suggestion("Lavatin'kira", ProgramNode.TYPE_CUSTOM));
         out.add(new Suggestion("Fandatsa / Fanaterana ny valopy", ProgramNode.TYPE_CUSTOM));
-        out.add(new Suggestion("Fiarahabana tsingerin'androm-pahasoavana", ProgramNode.TYPE_CUSTOM));
+        if (inAsaVavolombelona && firstSundayOfMonth) {
+            out.add(new Suggestion("Fiarahabana tsingerin'androm-pahasoavana",
+                    ProgramNode.TYPE_CUSTOM));
+        }
         out.add(new Suggestion("Asa fampaherezana", ProgramNode.TYPE_CUSTOM));
         out.add(new Suggestion("Fampianaram-pinoana", ProgramNode.TYPE_CUSTOM));
         out.add(new Suggestion("Fanamarihana", ProgramNode.TYPE_TEXT));
         out.add(new Suggestion("Fandaharana iombonana", ProgramNode.TYPE_TITLE));
         out.add(new Suggestion("Fiarahabana ny vahiny", ProgramNode.TYPE_CUSTOM));
         out.add(new Suggestion("Fidirana", ProgramNode.TYPE_TITLE));
-        out.add(new Suggestion("Filazan-draharaha / Famakiana ny hafatra", ProgramNode.TYPE_TITLE));
         out.add(new Suggestion("Hira Tanora", ProgramNode.TYPE_HYMN));
         return out;
+    }
+
+    /** Date ISO (yyyy-MM-dd) du jour. */
+    public static String todayIso() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        return String.format(java.util.Locale.ROOT, "%04d-%02d-%02d",
+                cal.get(java.util.Calendar.YEAR),
+                cal.get(java.util.Calendar.MONTH) + 1,
+                cal.get(java.util.Calendar.DAY_OF_MONTH));
+    }
+
+    /** Vrai si la date ISO est le premier dimanche de son mois. */
+    public static boolean isFirstSundayOfMonth(String isoDate) {
+        if (isoDate == null || isoDate.trim().isEmpty()) return false;
+        try {
+            String[] p = isoDate.trim().split("[-/]");
+            if (p.length < 3) return false;
+            int year = Integer.parseInt(p[0]);
+            int month = Integer.parseInt(p[1]);
+            int day = Integer.parseInt(p[2]);
+            if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.set(year, month - 1, day, 12, 0, 0);
+            cal.set(java.util.Calendar.MILLISECOND, 0);
+            return cal.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SUNDAY
+                    && day <= 7;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** Version par défaut du Fanekem-pinoana par gabarit. */
@@ -160,6 +201,11 @@ public final class TemplateCatalog {
 
     /** Lecture biblique à compléter (livre seul, sans chapitre). */
     private static JSONObject bibleToFill(String book) {
+        return bibleToFill(book, null);
+    }
+
+    /** Lecture biblique à compléter, avec un titre par défaut optionnel. */
+    private static JSONObject bibleToFill(String book, String title) {
         List<ProgramNode.BibleRef> refs = new ArrayList<>();
         ProgramNode.BibleRef r = new ProgramNode.BibleRef();
         if (book != null) {
@@ -167,7 +213,7 @@ public final class TemplateCatalog {
             r.bookNumber = com.fa.baiboly.data.parser.BibleRefParser.resolveBookNumber(book);
         }
         refs.add(r);
-        return node(ProgramNode.TYPE_BIBLE, null,
+        return node(ProgramNode.TYPE_BIBLE, title,
                 NodePayloadParser.biblePayload(refs));
     }
 
@@ -239,7 +285,7 @@ public final class TemplateCatalog {
                 return arr(
                         lohahevitraNode(lohahevitra),
                         sep(),
-                        sec("Fiderana", bibleToFill("Salamo"), hymnEmpty(),
+                        sec("Fiderana", bibleToFill("Salamo", "Fitarihana"), hymnEmpty(),
                                 prayer("fiderana")),
                         sec("Fanambarana / Vavaka Sitrapon'Andriamanitra",
                                 bibleToFill(null), hymnEmpty()),
@@ -262,7 +308,7 @@ public final class TemplateCatalog {
                 return arr(
                         lohahevitraNode(lohahevitra),
                         sep(),
-                        sec("Fiarabana apostolika", bibleToFill("Salamo"), hymnEmpty()),
+                        sec("Fiarabana apostolika", bibleToFill("Salamo", "Fitarihana"), hymnEmpty()),
                         sec("Fiderana", bibleToFill("Salamo"), hymnEmpty(),
                                 prayer("fiderana")),
                         sec("Tenin'Andriamanitra / Fanambarana ny Tenin'Andriamanitra",
@@ -271,8 +317,7 @@ public final class TemplateCatalog {
                         sec("Asan'ny Fiangonana / Asan'Andriamanitra",
                                 custom("Raharahan'ny Fiangonana"), offering(),
                                 hymnEmpty(), custom("Fanolorana ny rakitra")),
-                        sec("Asa vavolombelona", custom("Harona mamangy"),
-                                custom("Lavatin'kira")),
+                        sec("Asa vavolombelona", custom("Harona mamangy")),
                         sec("Famarana", hymnEmpty()),
                         title("Tsodrano"),
                         title("Soli Deo Gloria")
@@ -282,7 +327,7 @@ public final class TemplateCatalog {
                 return arr(
                         lohahevitraNode(lohahevitra),
                         sep(),
-                        sec("Fiarahabana sy Fiderana", bibleToFill("Salamo"),
+                        sec("Fiarahabana sy Fiderana", bibleToFill("Salamo", "Fitarihana"),
                                 hymnEmpty(), prayer("fiderana")),
                         sec("Fanambarana ny Tenin'Andriamanitra",
                                 readingsSection(), hymnEmpty(), title("Toriteny"),
@@ -303,7 +348,7 @@ public final class TemplateCatalog {
                         sep(),
                         sec("Fiarabana apostolika"),
                         sec("Fiderana", hymnEmpty()),
-                        sec("Raharaham-piangonana", bibleToFill("Salamo")),
+                        sec("Raharaham-piangonana", bibleToFill("Salamo", "Fitarihana")),
                         sec("Fanambarana ny Tenin'Andriamanitra",
                                 readingsSection(), hymnEmpty(), title("Toriteny"),
                                 prayer("fangatahana"), custom("Fampianaram-pinoana")),

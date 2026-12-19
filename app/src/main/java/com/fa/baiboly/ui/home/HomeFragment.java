@@ -592,12 +592,66 @@ public class HomeFragment extends Fragment {
         List<String> verses = perikopa.getVerses();
         binding.perikopaContainer.removeAllViews();
 
-        if (verses != null) {
-            for (String verse : verses) {
+        if (verses == null || verses.isEmpty()) return;
+
+        // 3 catégories fixes, toujours dans cet ordre :
+        // Testamenta Taloha, Filazantsara, Epistily.
+        final String[] labels = {
+                getString(R.string.perikopa_cat_testamenta_taloha),
+                getString(R.string.perikopa_cat_filazantsara),
+                getString(R.string.perikopa_cat_epistily)
+        };
+        List<List<String>> groups = new ArrayList<>();
+        for (int i = 0; i < 3; i++) groups.add(new ArrayList<>());
+        List<String> others = new ArrayList<>();
+
+        for (String verse : verses) {
+            if (verse == null || verse.trim().isEmpty()) continue;
+            int cat = perikopaCategory(verse);
+            if (cat < 0 || cat > 2) others.add(verse);
+            else groups.get(cat).add(verse);
+        }
+
+        for (int i = 0; i < 3; i++) {
+            List<String> group = groups.get(i);
+            if (group.isEmpty()) continue;
+            addPerikopaCategoryHeader(binding.perikopaContainer, labels[i], data.color);
+            for (String verse : group) {
                 addPerikopaRow(binding.perikopaContainer, verse, data.color,
                         v -> openHomeSession(GROUP_PERIKOPA, "verse", verse));
             }
         }
+        for (String verse : others) {
+            addPerikopaRow(binding.perikopaContainer, verse, data.color,
+                    v -> openHomeSession(GROUP_PERIKOPA, "verse", verse));
+        }
+    }
+
+    /** Catégorie d'une lecture : 0 Testamenta Taloha, 1 Filazantsara,
+     *  2 Epistily (reste du NT), -1 si la référence est illisible. */
+    private static int perikopaCategory(String verse) {
+        com.fa.baiboly.data.parser.BibleRefParser.ParsedRef ref =
+                com.fa.baiboly.data.parser.BibleRefParser.parse(verse);
+        if (ref == null) return -1;
+        int book = ref.bookNumber;
+        if (book <= 39) return 0;
+        if (book <= 43) return 1;
+        return 2;
+    }
+
+    /** Petit titre de catégorie au-dessus d'un groupe de lectures. */
+    private void addPerikopaCategoryHeader(ViewGroup container, String label, int seasonColor) {
+        TextView header = new TextView(requireContext());
+        header.setText(label.toUpperCase());
+        header.setTextSize(11f);
+        header.setTypeface(null, Typeface.BOLD);
+        header.setLetterSpacing(0.08f);
+        header.setTextColor(seasonColor);
+        int top = Math.round(6 * getResources().getDisplayMetrics().density);
+        int bottom = Math.round(4 * getResources().getDisplayMetrics().density);
+        header.setPadding(0, top, 0, bottom);
+        container.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /**

@@ -4,11 +4,11 @@
     <!-- ========================= -->
     <string name="lit_todo_badge">zavatra azo fenoina</string>
     <string name="lit_nothing_to_undo">Tsy misy azo averina intsony</string>
-    <string name="lit_copied">Voatahiry ao amin\'ny clipboard</string>
-    <string name="lit_no_perikopa">Tsy misy perikopa amin\'izy androany</string>
+    <string name="lit_copied">Voatahiry</string>
+    <string name="lit_no_perikopa">Tsy misy perikopa  androany</string>
     <string name="lit_delete_title">Hofafana?</string>
     <string name="lit_delete_message">Hofafana ilay litorjia?</string>
-    <string name="lit_delete_node_title">Hofafana izany?</string>
+    <string name="lit_delete_node_title">Hofafana tokoa?</string>
     <string name="lit_delete_node_msg">Hofafana miaraka amin\'ny zanany rehetra. Azonao averina ny famafana.</string>
     <string name="lit_delete_node_children">%1$d singa ao anatiny no hofafana miaraka.</string>
     <string name="lit_add_element">Hanampy zavatra</string>
@@ -35,7 +35,7 @@
     <string name="lit_menu_expand">Rehetra itsiranona</string>
     <string name="lit_menu_collapse">Rehetra hikatezina</string>
     <string name="lit_menu_numbers">Isa (1, 1.1, 1.2…)</string>
-    <string name="lit_menu_rename">Anaran\'ny fivoriana</string>
+    <string name="lit_menu_rename">Anaran\'ny fandaharana</string>
     <string name="lit_menu_restore_perikopa">Averina ny perikopa</string>
     <string name="lit_menu_import_here">Ampidiro JSON ato</string>
     <string name="lit_menu_export">Zarao ny JSON</string>
@@ -47,9 +47,9 @@
     <string name="lit_share_json">Litorjia JSON</string>
     <string name="lit_title">Litorjia</string>
     <string name="lit_item_count">%1$d singa</string>
-    <string name="lit_badge_todo">hamenoana</string>
+    <string name="lit_badge_todo">Hofenoana</string>
     <string name="lit_drag_handle">Tarito hanovana toerana</string>
-    <string name="lit_todo_badge_count">%1$d hamenoana</string>
+    <string name="lit_todo_badge_count">%1$d Hofenoana</string>
     <string name="lit_empty_program">Tsy misy zavatra ao amin\'ity litorjia ity</string>
     <string name="lit_empty_add">Hanampy zavatra</string>
     <string name="lit_empty_import">Ampidiro JSON</string>
@@ -496,6 +496,9 @@
     <string name="home_mofonaina">MOFONAINA</string>
     <string name="home_novakiana_farany">NOVAKIANA FARANY</string>
     <string name="home_perikopa">PERIKOPA</string>
+    <string name="perikopa_cat_testamenta_taloha">Testamenta Taloha</string>
+    <string name="perikopa_cat_filazantsara">Filazantsara</string>
+    <string name="perikopa_cat_epistily">Epistily</string>
     <string name="home_row_row_icon">Row Icon</string>
     <string name="home_vakiteny_anio">Vakiteny anio</string>
 
@@ -935,6 +938,12 @@ Ho voafafa amin\'ny finday io rakitra io.</string>
     <string name="fd_create_title">Hamorona Fandaharana</string>
     <string name="fd_name">Anaran\'ny fandaharana</string>
     <string name="fd_date">Daty</string>
+    <string name="fd_date_label">Daty</string>
+    <string name="fd_date_today">Anio</string>
+    <string name="fd_date_next_sunday">Alahady ho avy</string>
+    <string name="fd_date_next_perikopa">Perikopa ho avy</string>
+    <string name="fd_date_specific">Daty voafidy</string>
+    <string name="fd_continue">Manaraka</string>
     <string name="fd_type">Karazana</string>
     <string name="fd_create">Hamorona</string>
     <string name="fd_type_tsotra">Tsotra</string>
@@ -958,8 +967,8 @@ Ho voafafa amin\'ny finday io rakitra io.</string>
     <string name="fd_menu_restore_perikopa">Averina ny perikopa</string>
     <string name="fd_empty">Tsy misy zavatra ao amin\'ity fandaharana ity</string>
     <string name="fd_empty_add">Hanampy zavatra</string>
-    <string name="fd_hamenoana">hamenoana</string>
-    <string name="fd_todo_count">%1$d hamenoana</string>
+    <string name="fd_hamenoana">Hofenoana</string>
+    <string name="fd_todo_count">%1$d Hofenoana</string>
     <string name="fd_item_count">%1$d singa</string>
     <string name="fd_delete_title">Hofafana?</string>
     <string name="fd_delete_msg">Hofafana ity fandaharana ity?</string>
@@ -967,7 +976,11 @@ Ho voafafa amin\'ny finday io rakitra io.</string>
     <string name="fd_bg_failed">Tsy nety ny fampidirana ny sary</string>
     <string name="fd_suggestions">Safidy hafa (tsy fahita matetika)</string>
     <string name="fd_add_element">Hanampy zavatra</string>
-    <string name="fd_simple_hint">Mode tsotra : ny vakiteny ihany</string>
+    <string name="fd_simple_hint">Mode tsotra : vakiteny, hira, fanekem-pinoana</string>
+    <string name="fd_nothing_to_read">Tsy misy azonvakiana eto</string>
+    <string name="fd_fill_msg">Tsy mbola feno ity singa ity. Hovaina ve izy?</string>
+    <string name="fd_fill_hymn">Hofenoana ity hira ity</string>
+    <string name="fd_fill_bible">Hofenoana ity vakiteny ity</string>
     <string name="fd_rich_hint">Mode riche : ny zavatra rehetra</string>
     <string name="fd_goto_edit">Ovaina</string>
     <string name="fd_saved">Voatahiry</string>
@@ -984,4 +997,18 @@ Ho voafafa amin\'ny finday io rakitra io.</string>
     <string name="fd_save">Tehirizo</string>
     <string name="fd_delete_node">Fafao</string>
     <string name="fd_pick_bg_title">Safidio ny sary</string>
+    <string name="fd_node_suggestions">Soso-kevitra (tsy fahita matetika)</string>
+    <string name="fd_node_suggestions_hint">Tsindrio ny soso-kevitra mba hamenoana ny lohateny</string>
+    <string name="fd_node_refs">Vakiteny</string>
+    <string name="fd_node_desc_section">Sampana iray ao amin\'ny fandaharana</string>
+    <string name="fd_node_desc_title">Lohateny aseho eo amin\'ny fandaharana</string>
+    <string name="fd_node_desc_hymn">Hira hovakiana</string>
+    <string name="fd_node_desc_bible">Vakiteny avy ao amin\'ny Baiboly</string>
+    <string name="fd_node_desc_prayer">Vavaka</string>
+    <string name="fd_node_desc_creed">Fanekem-pinoana</string>
+    <string name="fd_node_desc_choir">Antsan\'ny Salema na hira safidy</string>
+    <string name="fd_node_desc_text">Lahatsoratra na fanamarihana</string>
+    <string name="fd_node_desc_offering">Rakitra / fanolorana</string>
+    <string name="fd_node_desc_custom">Zavatra hafa ao amin\'ny fandaharana</string>
+    <string name="fd_node_desc_separator">Fasaka eo anelanelan\'ny singa</string>
 </resources>
